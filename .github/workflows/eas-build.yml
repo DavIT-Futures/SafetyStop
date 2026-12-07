@@ -1,12 +1,12 @@
 # Builds an installable Android APK in the Expo cloud (EAS Build).
 # Run it by hand: GitHub → Actions → "EAS build" → Run workflow,
-# or push a tag named build-* (Android, preview profile).
+# or push to main with "[build]" in the commit message (Android, preview profile).
 # Needs the repository secret EXPO_TOKEN (expo.dev → Account settings → Access tokens).
 name: EAS build
 
 on:
   push:
-    tags: ['build-*']
+    branches: [main]
   workflow_dispatch:
     inputs:
       platform:
@@ -22,6 +22,7 @@ on:
 
 jobs:
   build:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[build]')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

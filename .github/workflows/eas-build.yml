@@ -1,9 +1,12 @@
 # Builds an installable Android APK in the Expo cloud (EAS Build).
-# Run it by hand: GitHub → Actions → "EAS build" → Run workflow.
+# Run it by hand: GitHub → Actions → "EAS build" → Run workflow,
+# or push a tag named build-* (Android, preview profile).
 # Needs the repository secret EXPO_TOKEN (expo.dev → Account settings → Access tokens).
 name: EAS build
 
 on:
+  push:
+    tags: ['build-*']
   workflow_dispatch:
     inputs:
       platform:
@@ -58,7 +61,7 @@ jobs:
         env:
           EAS_NO_VCS: 1
         run: |
-          eas build --platform ${{ inputs.platform }} --profile ${{ inputs.profile }} --non-interactive --no-wait --json > build.json
+          eas build --platform ${{ inputs.platform || 'android' }} --profile ${{ inputs.profile || 'preview' }} --non-interactive --no-wait --json > build.json
           cat build.json
           URL=$(node -e 'const b=require("./build.json");const x=Array.isArray(b)?b[0]:b;console.log(`https://expo.dev/accounts/${x.project.ownerAccount.name}/projects/${x.project.slug}/builds/${x.id}`)')
           echo "Build: $URL"

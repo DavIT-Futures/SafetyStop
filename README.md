@@ -2,7 +2,7 @@
 
 Cross-platform (Android + iOS) logbook nurkowy dla komputerów Aqualung, alternatywa dla DiverLog+.
 
-## Stan (wersja 0.2.0)
+## Stan (wersja 1.1.0)
 
 - ✅ Zgrywanie nurkowań z Aqualung i330R przez Bluetooth (przetestowane: 53 nurkowania), parowanie PIN-em
 - ✅ Przyrostowe zgrywanie: tylko nowe nurkowania (fingerprint najnowszego nurkowania per komputer)
@@ -81,7 +81,9 @@ npx eas-cli@latest build --profile development --platform android
 Aplikacja przy każdym starcie sprawdza, czy jest nowa wersja kodu JS, pobiera ją w tle i pokazuje baner „Uruchom ponownie”.
 
 - Zmiany tylko w TypeScript/UI → commit z `[update]` w opisie (albo *Actions → EAS update*). Pobranie to zwykle kilka MB.
-- Zmiany natywne (Kotlin, Swift, C, nowe paczki natywne) → nowy APK: commit z `[build]`. `runtimeVersion` liczony z fingerprintu pilnuje, żeby aktualizacja nie trafiła do niezgodnego buildu.
+- Zmiany natywne (Kotlin, Swift, C, nowe paczki natywne, `app.json`, także numer wersji) → nowy APK: commit z `[build]`.
+- Zawczasu dołączone moduły natywne, żeby nowe funkcje mogły przyjść w tle: keep-awake, image-picker, document-picker, WebView (mapa OSM), clipboard, haptics.
+- Wersjonowanie: `1.x` = build natywny (podbijany tylko przy nowym APK), aktualizacje JS rozpoznawane po identyfikatorze aktualizacji (Więcej → O aplikacji). `runtimeVersion` liczony z fingerprintu pilnuje, żeby aktualizacja nie trafiła do niezgodnego buildu.
 - APK zawiera tylko arm64-v8a (wszystkie współczesne telefony), więc jest kilka razy mniejszy.
 
 Testy rdzenia natywnego (Linux/macOS, cmake):

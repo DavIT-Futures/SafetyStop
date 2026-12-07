@@ -1,4 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
+import * as Clipboard from 'expo-clipboard';
+import * as Haptics from 'expo-haptics';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, Share, StyleSheet, Switch, Text, View } from 'react-native';
 
@@ -110,6 +112,15 @@ export default function DiagnosticsScreen() {
           }}
         />
         <Button title="Udostępnij log" icon="share-outline" variant="secondary" onPress={() => share(readCurrentLog())} />
+        <Button
+          title="Kopiuj log"
+          icon="copy-outline"
+          variant="secondary"
+          onPress={async () => {
+            await Clipboard.setStringAsync(readCurrentLog().slice(-60000));
+            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+          }}
+        />
         {previous.log ? (
           <Button title="Udostępnij log poprzedniego uruchomienia" icon="time-outline" variant="secondary" onPress={() => share(previous.log ?? '')} />
         ) : null}

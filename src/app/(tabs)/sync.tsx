@@ -1,4 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
+import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -53,6 +55,7 @@ export default function SyncScreen() {
     () => () => {
       endScan();
       download.current?.cancel();
+      deactivateKeepAwake('sync').catch(() => {});
     },
     [endScan],
   );
@@ -62,6 +65,8 @@ export default function SyncScreen() {
       endScan();
       diag('UI', `Selected ${computer.model} ${computer.bleName}${fullResync ? ' (full resync)' : ''}`);
       setPhase('downloading');
+      // Screen-off during a download can drop the Bluetooth link.
+      activateKeepAwakeAsync('sync').catch(() => {});
       setProgress(0);
       setCounts({ received: 0, added: 0 });
       setWarnings([]);
@@ -86,6 +91,7 @@ export default function SyncScreen() {
           },
           requestPin: () =>
             new Promise((resolve) => {
+              Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
               pinResolver.current = resolve;
               setPinVisible(true);
             }),
@@ -95,6 +101,8 @@ export default function SyncScreen() {
       download.current = handle;
       handle.promise.then((report) => {
         download.current = null;
+        deactivateKeepAwake('sync').catch(() => {});
+        Haptics.notificationAsync(report.ok ? Haptics.NotificationFeedbackType.Success : Haptics.NotificationFeedbackType.Error).catch(() => {});
         setStatus(report.message);
         setPhase('idle');
         setFullResync(false);

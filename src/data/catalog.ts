@@ -16,6 +16,8 @@ export type CatalogSite = {
   maxDepth: number | null;
   /** Tagged as a dive site in OSM; false = named reef or wreck that may be one. */
   diveSite: boolean;
+  /** Other names, e.g. "Lankan Paradise Manta Point". */
+  aliases: string[];
 };
 
 type Dataset = {
@@ -23,7 +25,7 @@ type Dataset = {
   generated: string;
   source: string;
   countries: Record<string, string>;
-  sites: [string, string, number, number, string, string, number | null, (0 | 1)?][];
+  sites: [string, string, number, number, string, string, number | null, (0 | 1)?, string?][];
 };
 
 export type CatalogInfo = { count: number; generated: string; source: string };
@@ -33,7 +35,7 @@ let cache: { sites: CatalogSite[]; info: CatalogInfo; countries: Record<string, 
 function load() {
   if (!cache) {
     const data = require('./diveSites.json') as Dataset;
-    const sites = data.sites.map(([id, name, lat, lon, cc, type, maxDepth, diveSite]) => ({
+    const sites = data.sites.map(([id, name, lat, lon, cc, type, maxDepth, diveSite, aliases]) => ({
       id,
       name,
       lat,
@@ -43,6 +45,7 @@ function load() {
       type,
       maxDepth,
       diveSite: diveSite !== 0,
+      aliases: aliases ? aliases.split('|') : [],
     }));
     cache = { sites, countries: data.countries, info: { count: sites.length, generated: data.generated, source: data.source } };
   }
@@ -111,13 +114,29 @@ function tokens(s: string): string[] {
  * against it ("Lankan Manta Point" is not just any "Manta Point").
  * Generic words (reef, point, thila…) weigh less.
  */
+const prepared = new Map<string, { norm: string; tokens: string[] }>();
+
+/** Normalized form and tokens of a name, cached (catalog names repeat in every search). */
+function prepare(name: string) {
+  let p = prepared.get(name);
+  if (!p) {
+    p = { norm: normalizeName(name), tokens: [...new Set(tokens(name))] };
+    prepared.set(name, p);
+  }
+  return p;
+}
+
 export function nameScore(query: string, candidate: string): number {
-  const nq = normalizeName(query);
-  const nc = normalizeName(candidate);
+  const pq = prepare(query);
+  const pc = prepare(candidate);
+  const nq = pq.norm;
+  const nc = pc.norm;
   if (!nq || !nc) return 0;
   if (nq === nc) return 1;
-  const tq = [...new Set(tokens(query))];
-  const tc = [...new Set(tokens(candidate))];
+  const tq = pq.tokens;
+  const tc = pc.tokens;
+  // Quick reject: no shared word and no substring match possible.
+  if (!(nq.length >= 4 && nc.includes(nq)) && !tq.some((t) => tc.includes(t))) return 0;
   const weight = (t: string) => (STOP_WORDS.has(t) ? 0.3 : 1);
   const sum = (ts: string[]) => ts.reduce((n, t) => n + weight(t), 0);
   const inCandidate = new Set(tc);
@@ -145,7 +164,8 @@ export function searchCatalog(
   if (q.length < 2) return [];
   const scored: Match[] = [];
   for (const s of load().sites) {
-    const score = nameScore(q, s.name);
+    let score = nameScore(q, s.name);
+    for (const alias of s.aliases) score = Math.max(score, nameScore(q, alias));
     if (score < minScore) continue;
     const km = near ? approxKm(near.lat, near.lon, s.lat, s.lon) : NaN;
     scored.push({ item: s, km, score });

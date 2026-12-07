@@ -1,8 +1,13 @@
 #!/usr/bin/env python3
 """
-Builds src/data/diveSites.json: dive sites of the whole world from
-OpenStreetMap (© OpenStreetMap contributors, ODbL), with the country of each
-site from Natural Earth (public domain).
+Builds src/data/diveSites.json: dive sites of the whole world.
+
+Sources (all open data):
+- OpenStreetMap (© OpenStreetMap contributors, ODbL): sites tagged as dive
+  sites, plus named reefs and wrecks as candidates
+- GeoNames (CC BY 4.0): named reefs and wrecks as candidates
+- scripts/extra_sites.json: hand-checked sites missing from both, with aliases
+- Natural Earth (public domain): country of each site
 
 Usage:
   build_dive_sites.py --out src/data/diveSites.json            # fetch everything
@@ -23,6 +28,9 @@ OVERPASS_URLS = [
     "https://overpass.kumi.systems/api/interpreter",
     "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
 ]
+GEONAMES = "https://download.geonames.org/export/dump/allCountries.zip"
+# Reefs, coral reefs, submerged reefs, wrecks.
+GEONAMES_CODES = {"RF", "RFC", "RFSU", "RFX", "WRCK"}
 NATURAL_EARTH = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_50m_admin_0_countries.geojson"
 
 QUERY = """
@@ -132,7 +140,31 @@ def parse_depth(tags):
     return None
 
 
-def build(osm, countries_geojson):
+def fetch_geonames(path=None):
+    """Named reefs and wrecks from the GeoNames dump: (id, name, lat, lon, cc, code)."""
+    import io
+    import zipfile
+
+    if path is None:
+        log("GeoNames: downloading allCountries.zip")
+        path = "/tmp/allCountries.zip"
+        urllib.request.urlretrieve(GEONAMES, path)
+    out = []
+    with zipfile.ZipFile(path) as z:
+        with z.open("allCountries.txt") as f:
+            for raw in io.TextIOWrapper(f, encoding="utf-8"):
+                cols = raw.rstrip("\n").split("\t")
+                if len(cols) < 9 or cols[7] not in GEONAMES_CODES:
+                    continue
+                name = cols[1] or cols[2]
+                if not name:
+                    continue
+                out.append((cols[0], name, float(cols[4]), float(cols[5]), cols[8], cols[7]))
+    log(f"GeoNames reefs/wrecks: {len(out)}")
+    return out
+
+
+def build(osm, countries_geojson, geonames=(), extra=()):
     from shapely.geometry import Point, shape
     from shapely.strtree import STRtree
 
@@ -187,14 +219,52 @@ def build(osm, countries_geojson):
         cc = country(lat, lon)
         sites.append([f"{el['type'][0]}{el['id']}", name, round(lat, 5), round(lon, 5), cc, site_type(tags), parse_depth(tags), 1 if is_explicit(tags) else 0])
 
+    def norm(n):
+        return re.sub(r"[^a-z0-9]+", " ", n.lower()).strip()
+
+    def near_same(name, lat, lon, km):
+        n = norm(name)
+        deg = km / 111.0
+        for dk in [(round(lat, 1) + a, round(lon, 1) + b) for a in (-0.1, 0, 0.1) for b in (-0.1, 0, 0.1)]:
+            for other in byname.get((round(dk[0], 1), round(dk[1], 1)), []):
+                if other[0] == n and abs(other[1] - lat) < deg and abs(other[2] - lon) < deg:
+                    return True
+        return False
+
+    byname = {}
+    for s_ in sites:
+        byname.setdefault((round(s_[2], 1), round(s_[3], 1)), []).append((norm(s_[1]), s_[2], s_[3]))
+
+    added_gn = 0
+    for gid, name, lat, lon, cc, code in geonames:
+        if near_same(name, lat, lon, 3):
+            skipped["dupe"] += 1
+            continue
+        cc = cc or country(lat, lon)
+        sites.append([f"g{gid}", name, round(lat, 5), round(lon, 5), cc, "w" if code == "WRCK" else "r", None, 0])
+        byname.setdefault((round(lat, 1), round(lon, 1)), []).append((norm(name), lat, lon))
+        added_gn += 1
+    log(f"added from GeoNames: {added_gn}")
+
+    for i, e in enumerate(extra):
+        sites.append([f"x{i + 1}", e["name"], round(e["lat"], 5), round(e["lon"], 5), e.get("country") or country(e["lat"], e["lon"]),
+                      e.get("type", ""), e.get("maxDepth"), 1, "|".join(e.get("aliases", []))])
+    log(f"added hand-checked: {len(extra)}")
+
+    for s_ in sites:
+        while len(s_) < 9:
+            s_.append(0 if len(s_) == 7 else "")
+        if s_[4] and s_[4] not in names:
+            names[s_[4]] = s_[4]
+
     sites.sort(key=lambda s: (s[4], s[1].lower()))
     used = {s[4] for s in sites if s[4]}
     log(f"sites: {len(sites)} (tagged as dive sites: {sum(s[7] for s in sites)}), skipped: {skipped}, countries: {len(used)}")
     return {
-        "v": 2,
+        "v": 3,
         "generated": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d"),
-        "source": "© OpenStreetMap contributors (ODbL), kraje: Natural Earth",
-        "fields": ["id", "name", "lat", "lon", "country", "type", "maxDepth", "diveSite"],
+        "source": "© OpenStreetMap contributors (ODbL), GeoNames (CC BY 4.0), kraje: Natural Earth",
+        "fields": ["id", "name", "lat", "lon", "country", "type", "maxDepth", "diveSite", "aliases"],
         "countries": {cc: names[cc] for cc in sorted(used)},
         "sites": sites,
     }
@@ -205,13 +275,17 @@ def main():
     ap.add_argument("--overpass", help="Overpass JSON file (default: fetch)")
     ap.add_argument("--countries", help="Natural Earth admin-0 GeoJSON (default: fetch)")
     ap.add_argument("--out", required=True)
+    ap.add_argument("--geonames", help="GeoNames allCountries.zip (default: download; 'none' to skip)")
+    ap.add_argument("--extra", default="scripts/extra_sites.json", help="hand-checked sites")
     ap.add_argument("--min", type=int, default=0, help="fail if fewer sites")
     args = ap.parse_args()
 
     osm = json.load(open(args.overpass)) if args.overpass else fetch_overpass()
     log(f"OSM elements: {len(osm.get('elements', []))}")
     ne = json.load(open(args.countries)) if args.countries else fetch_json(NATURAL_EARTH)
-    result = build(osm, ne)
+    geonames = [] if args.geonames == "none" else fetch_geonames(args.geonames)
+    extra = json.load(open(args.extra)) if args.extra and args.extra != "none" else []
+    result = build(osm, ne, geonames, extra)
     if len(result["sites"]) < args.min:
         raise SystemExit(f"Only {len(result['sites'])} sites, expected at least {args.min}")
     with open(args.out, "w", encoding="utf-8") as f:

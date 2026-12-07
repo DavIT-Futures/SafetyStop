@@ -3,6 +3,7 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { DivePhotos } from '@/components/DivePhotos';
 import { ProfileChart, ProfileLegend } from '@/components/ProfileChart';
 import { Card, Row, SectionTitle, Stat } from '@/components/ui';
 import { adoptCatalogSite, deleteDive, DiveDetail, getDive, getPreviousDive, listSites, updateDive } from '@/db/database';
@@ -116,6 +117,9 @@ export default function DiveScreen() {
           </Text>
         ))}
       </Card>
+
+      <SectionTitle>Zdjęcia</SectionTitle>
+      <DivePhotos diveId={dive.id} hasGps={dive.lat !== null} />
 
       <SectionTitle>Notatki</SectionTitle>
       <DiveNotes key={dive.id} id={dive.id} buddy={dive.buddy} notes={dive.notes} rating={dive.rating} />

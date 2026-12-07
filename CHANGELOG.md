@@ -1,0 +1,69 @@
+# Historia wersji
+
+Pełna historia z funkcjami i commitami jest na stronie projektu:
+https://davit-futures.github.io/SafetyStop/#wersje
+
+Źródło danych: [`src/data/changelog.json`](src/data/changelog.json) (ten sam plik zasila ekran „Co nowego” w aplikacji).
+
+Numeracja: `1.1.x` = build APK 1.1.0 + aktualizacje w tle (x). Pierwsze buildy miały domyślny numer 1.0.0 z szablonu, dlatego 0.2.0 jest późniejsza.
+
+## 1.1.3 — No-fly, statystyki, zdjęcia
+
+_2026-12-08 · aktualizacja w tle_
+
+- Karta „Nie leć przed…” z odliczaniem po nurkowaniach (minimalne przerwy wg DAN: 12 h, 18 h, 24 h po dekompresji)
+- Ekran statystyk: podsumowanie, rekordy (najgłębsze, najdłuższe, najzimniejsze, najszybsze wynurzanie), lata, kraje, najczęstsze miejsca
+- Statystyki wynurzania: odsetek nurkowań z alarmem i za szybkim wynurzaniem, ostatnie 10 nurkowań na tle całości
+- Zdjęcia do nurkowań: z galerii lub aparatu, podgląd pełnoekranowy, usuwanie
+- Położenie nurkowania z GPS zapisanego w zdjęciu (EXIF), gdy nurkowanie nie ma GPS
+- Ekran „Co nowego” z historią wersji i numer wersji aplikacji (1.1.x) w zakładce Więcej
+
+## 1.1.2 — Baza ~20 tys. miejsc nurkowych
+
+_2026-12-07 · aktualizacja w tle_
+
+- 19 771 miejsc: OpenStreetMap + GeoNames (rafy, wraki) + ręcznie sprawdzone
+- Lankan Manta Point z aliasami (Lankan Paradise Manta Point, Lankanfinolhu Faru)
+- Wyszukiwanie po aliasach nazw, ~5 ms na wyszukiwanie, bez przycinania przy pisaniu
+
+## 1.1.1 — Miejsca nurkowe świata, GPS i mapa
+
+_2026-12-07 · aktualizacja w tle_
+
+- Wbudowana baza miejsc nurkowych świata z OpenStreetMap, z krajem każdego miejsca (Natural Earth)
+- GPS telefonu przy zgrywaniu zapisywany nurkowaniom z ostatnich 12 godzin
+- „Gdzie to było?” — podpowiedzi najbliższych miejsc w szczegółach nurkowania
+- Podpowiedź położenia i kraju po nazwie miejsca (baza + geokodowanie)
+- Mapa OpenStreetMap (Leaflet): baza świata w klastrach, moje miejsca, nurkowania bez miejsca, wybór punktu
+
+## 1.1.0 — Moduły natywne na zapas, wersjonowanie 1.x
+
+_2026-12-07 · nowy APK (build 3)_
+
+- Ekran nie gaśnie podczas zgrywania (Bluetooth się nie zrywa)
+- Wibracja przy prośbie o PIN i po zgraniu
+- „Kopiuj log” w diagnostyce
+- Moduły natywne na zapas: zdjęcia, pliki, WebView (mapa), schowek, wibracje — kolejne funkcje mogą przychodzić w tle
+
+## 0.2.0 — Logbook, profil nurkowania, miejsca, diagnostyka
+
+_2026-12-07 · nowy APK (build 2)_
+
+- Logbook w SQLite z numeracją i statystykami
+- Przyrostowe zgrywanie — tylko nowe nurkowania
+- Wykres profilu z prędkością wynurzania (limit Aqualung 9/18 m/min), alarmami komputera i strefą 3–6 m
+- Przerwa powierzchniowa, przystanek bezpieczeństwa, notatki, partner, ocena
+- Miejsca nurkowe z GPS, przypisywanie do wszystkich nurkowań z dnia
+- Diagnostyka: pogrupowane komunikaty z opisami po polsku, „Profiles are not continuous” jako informacja, nie ostrzeżenie
+- Eksport logbooka do JSON, ikona, splash screen, ciemny motyw
+
+## 1.0.0 — Pierwsze zgrywanie nurkowań z i330R
+
+_2026-12-07 · nowy APK (build 1)_
+
+- Zgrywanie nurkowań przez Bluetooth z Aqualung i330R i i770R (libdivecomputer)
+- Parowanie PIN-em i zapamiętany kod dostępu
+- Log odporny na crash z natywnym backtrace
+- Naprawa crasha (R8 zmieniał nazwy metod JNI)
+- Aktualizacje w tle (EAS Update), APK tylko arm64
+

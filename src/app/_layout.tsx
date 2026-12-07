@@ -7,9 +7,10 @@ import { versionLabel } from '@/components/UpdateBanner';
 import { getDb } from '@/db/database';
 import { diag, startDiagnostics } from '@/diagnostics';
 import { colors } from '@/theme';
+import { APP_VERSION } from '@/version';
 
 startDiagnostics();
-diag('APP', versionLabel());
+diag('APP', `SafetyStop ${APP_VERSION} · ${versionLabel()}`);
 SplashScreen.preventAutoHideAsync().catch(() => {});
 SplashScreen.setOptions({ duration: 300, fade: true });
 
@@ -37,6 +38,8 @@ export default function RootLayout() {
         <Stack.Screen name="site-edit" options={{ title: 'Miejsce nurkowe', presentation: 'modal' }} />
         <Stack.Screen name="diagnostics" options={{ title: 'Diagnostyka' }} />
         <Stack.Screen name="map-pick" options={{ title: 'Wskaż na mapie' }} />
+        <Stack.Screen name="stats" options={{ title: 'Statystyki' }} />
+        <Stack.Screen name="changelog" options={{ title: 'Co nowego' }} />
       </Stack>
     </>
   );

@@ -14,6 +14,12 @@ declare class DiveComputerModule extends NativeModule<DiveComputerModuleEvents> 
   /** Answer onPincodeRequest; null aborts. */
   setPincode(session: number, pincode: string | null): void;
   cancel(session: number): void;
+  /** Opens the crash-proof log file; returns the previous run's log and (Android 11+) why it ended. */
+  startDiagnostics(): { previousLog: string | null; lastExit: string | null } | null;
+  /** Appends one timestamped line to the log file (synchronous, survives crashes). */
+  appendLog(tag: string, message: string): void;
+  /** Current run's log file contents (tail). */
+  readLog(): string | null;
 }
 
 export default requireNativeModule<DiveComputerModule>('DiveComputer');

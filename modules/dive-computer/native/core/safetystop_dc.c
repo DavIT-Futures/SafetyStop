@@ -65,14 +65,20 @@ struct ss_session_t {
 static void
 ss_log (ss_session_t *s, int level, const char *fmt, ...)
 {
-	if (!s->cbs.log || level > s->loglevel)
+	if (level > s->loglevel)
 		return;
-	char buf[512];
+	char buf[1024];
 	va_list ap;
 	va_start (ap, fmt);
 	vsnprintf (buf, sizeof (buf), fmt, ap);
 	va_end (ap);
-	s->cbs.log (s->cbs.userdata, level, buf);
+
+	static const char *const tags[] = { "-", "E", "W", "I", "D", "D" };
+	ss_diag_write (tags[level >= 0 && level <= 5 ? level : 0], buf);
+
+	/* Only warnings and errors go to the app: I/O traces stay in the file. */
+	if (s->cbs.log && level <= SS_LOG_WARNING)
+		s->cbs.log (s->cbs.userdata, level, buf);
 }
 
 static void

@@ -1,10 +1,19 @@
 package com.davitfutures.safetystop.divecomputer
 
+import android.app.ActivityManager
+import android.app.ApplicationExitInfo
+import android.content.Context
+import android.os.Build
 import android.util.Base64
+import android.util.Log
 import expo.modules.kotlin.Promise
 import expo.modules.kotlin.exception.CodedException
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
+import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import java.util.concurrent.atomic.AtomicInteger
 
 class UnsupportedDeviceException(name: String) :
@@ -21,6 +30,40 @@ class DiveComputerModule : Module() {
     synchronized(lock) { sessions[id]?.let(block) }
   }
 
+  private var logFile: File? = null
+
+  private fun installCrashHandler() {
+    if (crashHandlerInstalled) return
+    crashHandlerInstalled = true
+    val previous = Thread.getDefaultUncaughtExceptionHandler()
+    Thread.setDefaultUncaughtExceptionHandler { thread, error ->
+      try {
+        NativeCore.diagWrite("CRASH", "Uncaught in ${thread.name}: ${Log.getStackTraceString(error)}")
+      } catch (_: Throwable) {
+      }
+      previous?.uncaughtException(thread, error)
+    }
+  }
+
+  /** Why the previous run of the app ended (Android 11+). */
+  private fun lastExitInfo(context: Context): String? {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return null
+    val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager ?: return null
+    val info = am.getHistoricalProcessExitReasons(context.packageName, 0, 1).firstOrNull() ?: return null
+    val reason = when (info.reason) {
+      ApplicationExitInfo.REASON_CRASH -> "crash (Java/Kotlin/JS)"
+      ApplicationExitInfo.REASON_CRASH_NATIVE -> "crash (native)"
+      ApplicationExitInfo.REASON_ANR -> "ANR (app not responding)"
+      ApplicationExitInfo.REASON_LOW_MEMORY -> "low memory"
+      ApplicationExitInfo.REASON_EXIT_SELF -> "app exited"
+      ApplicationExitInfo.REASON_USER_REQUESTED -> "closed by user"
+      ApplicationExitInfo.REASON_SIGNALED -> "killed by signal"
+      else -> "reason ${info.reason}"
+    }
+    val time = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date(info.timestamp))
+    return "$time $reason, status ${info.status}: ${info.description ?: ""}"
+  }
+
   private fun emit(id: Int, event: String, body: Map<String, Any?> = emptyMap()) {
     sendEvent(event, body + ("session" to id))
   }
@@ -29,6 +72,34 @@ class DiveComputerModule : Module() {
     Name("DiveComputer")
 
     Events("onWrite", "onPincodeRequest", "onAccessCode", "onDevInfo", "onProgress", "onDive", "onLog")
+
+    // Opens the crash-proof log file. Returns the previous run's log and exit reason.
+    Function("startDiagnostics") {
+      val context = appContext.reactContext ?: return@Function null
+      val current = File(context.filesDir, "safetystop-log.txt")
+      val previous = File(context.filesDir, "safetystop-log-prev.txt")
+      val previousLog = if (current.exists()) current.readText().takeLast(LOG_LIMIT) else null
+      if (current.exists()) {
+        previous.delete()
+        current.renameTo(previous)
+      }
+      NativeCore.diagOpen(current.absolutePath)
+      logFile = current
+      installCrashHandler()
+      NativeCore.diagWrite(
+        "APP",
+        "Start: ${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})",
+      )
+      mapOf("previousLog" to previousLog, "lastExit" to lastExitInfo(context))
+    }
+
+    Function("appendLog") { tag: String, message: String ->
+      NativeCore.diagWrite(tag, message)
+    }
+
+    Function("readLog") {
+      logFile?.takeIf { it.exists() }?.readText()?.takeLast(LOG_LIMIT)
+    }
 
     Function("identify") { bleName: String ->
       NativeCore.identify(bleName)
@@ -92,3 +163,8 @@ class DiveComputerModule : Module() {
     }
   }
 }
+
+private const val LOG_LIMIT = 200_000
+
+@Volatile
+private var crashHandlerInstalled = false

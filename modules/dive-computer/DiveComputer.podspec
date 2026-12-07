@@ -17,6 +17,7 @@ Pod::Spec.new do |s|
   s.source_files = [
     'ios/**/*.swift',
     'native/core/safetystop_dc.{h,c}',
+    'native/core/ss_diag.c',
     'native/core/config/**/*.h',
     "#{dc}/src/*.{c,h}",
     "#{dc}/include/libdivecomputer/*.h",

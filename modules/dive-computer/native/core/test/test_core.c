@@ -23,10 +23,14 @@ on_write (void *ud, const unsigned char *data, size_t size)
 	return 0;
 }
 
+static int warnings_seen = 0;
+
 static void
 on_log (void *ud, int level, const char *msg)
 {
 	(void) ud;
+	if (level == SS_LOG_WARNING || strstr (msg, "response code (13)"))
+		warnings_seen++;
 	printf ("  log[%d] %s\n", level, msg);
 }
 
@@ -191,6 +195,8 @@ run_i330r_pairing (const char *stored_code)
 	assert (emu_session);
 	if (stored_code)
 		assert (ss_session_set_accesscode (emu_session, stored_code) == 0);
+	ss_session_set_loglevel (emu_session, SS_LOG_WARNING);
+	warnings_seen = 0;
 	emu_pin_requests = emu_paired = 0;
 	emu_accesscode[0] = 0;
 
@@ -198,6 +204,8 @@ run_i330r_pairing (const char *stored_code)
 	printf ("i330R pairing (stored code: %s) -> rc=%d pin_requests=%d accesscode=%s paired=%d\n",
 		stored_code ? "yes" : "no", rc, emu_pin_requests, emu_accesscode, emu_paired);
 	assert (emu_paired);
+	/* "Access denied, no access code" is normal pairing, not a warning. */
+	assert (warnings_seen == 0);
 	ss_session_free (emu_session);
 }
 

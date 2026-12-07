@@ -1,9 +1,10 @@
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
-import { Characteristic, Device, Subscription } from 'react-native-ble-plx';
+import { Characteristic, Device as BleDevice, Subscription } from 'react-native-ble-plx';
 
 import DiveComputer, { LogLevel, RawDive } from '@modules/dive-computer';
 
+import { insertDive, setMeta, updateDevice, upsertDevice } from '@/db/database';
 import { diag } from '@/diagnostics';
 
 import { getBleManager } from './bleManager';
@@ -16,41 +17,51 @@ const PELAGIC_SERVICES = [
 
 export type DownloadCallbacks = {
   onStatus?: (text: string) => void;
+  /** 0..1, throttled to whole percents. */
   onProgress?: (fraction: number) => void;
-  onDevInfo?: (info: { model: number; firmware: number; serial: number }) => void;
-  onDive?: (dive: RawDive) => void;
-  onLog?: (level: LogLevel, message: string) => void;
+  /** A dive arrived: total received so far and how many of them were new. */
+  onDive?: (received: number, added: number, dive: RawDive) => void;
+  /** Warnings and errors that still matter after filtering out normal behaviour. */
+  onWarning?: (level: 'warning' | 'error', message: string) => void;
   /** The dive computer shows a PIN. Resolve with what the user typed, or null to abort. */
   requestPin: () => Promise<string | null>;
 };
 
-export type DownloadResult = {
+export type DownloadOptions = {
+  /** Ignore the stored fingerprint and download every dive again. */
+  fullResync?: boolean;
+  /** Write every Bluetooth packet to the log (large). */
+  verbose?: boolean;
+};
+
+export type SyncReport = {
+  at: string;
+  bleName: string;
+  model: string;
   ok: boolean;
   message: string;
-  dives: RawDive[];
+  received: number;
+  added: number;
+  warnings: number;
+  errors: number;
+  durationSec: number;
+  incremental: boolean;
 };
 
 export type DownloadHandle = {
-  promise: Promise<DownloadResult>;
+  promise: Promise<SyncReport>;
   cancel: () => void;
 };
 
 const accessCodeKey = (bleName: string) => `accesscode.${bleName}`;
 
-async function findPipes(device: Device): Promise<{ write: Characteristic; notify: Characteristic }> {
+async function findPipes(device: BleDevice): Promise<{ write: Characteristic; notify: Characteristic }> {
   const services = await device.services();
   diag('BLE', `Services: ${services.map((s) => s.uuid).join(', ')}`);
   const service = services.find((s) => PELAGIC_SERVICES.includes(s.uuid.toLowerCase()));
   if (!service) throw new Error('Nie znaleziono usługi Bluetooth komputera nurkowego');
 
   const chars = await service.characteristics();
-  for (const c of chars) {
-    diag(
-      'BLE',
-      `Char ${c.uuid}: write=${c.isWritableWithResponse} writeNoResp=${c.isWritableWithoutResponse} ` +
-        `notify=${c.isNotifiable} indicate=${c.isIndicatable} read=${c.isReadable}`,
-    );
-  }
   const write = chars.find((c) => c.isWritableWithoutResponse || c.isWritableWithResponse);
   const notify = chars.find((c) => c.isNotifiable || c.isIndicatable);
   if (!write || !notify) throw new Error('Brak charakterystyk do zapisu/odczytu');
@@ -59,14 +70,16 @@ async function findPipes(device: Device): Promise<{ write: Characteristic; notif
 }
 
 /**
- * Connects to a dive computer and downloads its dives with libdivecomputer.
- * The app owns the BLE link; the native core runs the protocol.
+ * Connects to a dive computer, downloads new dives with libdivecomputer and
+ * saves them in the logbook. The app owns the BLE link; the native core runs
+ * the protocol.
  */
 export function downloadDives(
-  deviceId: string,
+  bleDeviceId: string,
   bleName: string,
+  model: string,
   cb: DownloadCallbacks,
-  options: { fingerprint?: string | null; logLevel?: LogLevel } = {},
+  options: DownloadOptions = {},
 ): DownloadHandle {
   let cancelled = false;
   let session: number | null = null;
@@ -76,14 +89,22 @@ export function downloadDives(
     if (session !== null) DiveComputer.cancel(session);
   };
 
-  const run = async (): Promise<DownloadResult> => {
+  const run = async (): Promise<SyncReport> => {
+    const started = Date.now();
     const ble = getBleManager();
-    const dives: RawDive[] = [];
     const subs: { remove(): void }[] = [];
     let monitor: Subscription | null = null;
-    let device: Device | null = null;
+    let device: BleDevice | null = null;
+    let finished = false;
 
-    // Every step goes to the crash-proof log file.
+    let received = 0;
+    let added = 0;
+    let warnings = 0;
+    let errors = 0;
+    let newestFingerprint: string | null = null;
+    let lastPercent = -1;
+    let saveChain: Promise<unknown> = Promise.resolve();
+
     const step = (text: string) => diag('DL', text);
     const guard = <T>(name: string, fn: (e: T) => void) => (e: T) => {
       try {
@@ -92,30 +113,38 @@ export function downloadDives(
         diag('JS-ERROR', `${name}: ${(err as Error).message}\n${(err as Error).stack ?? ''}`);
       }
     };
-    let writes = 0;
-    let notifications = 0;
+
+    const record = await upsertDevice(bleName, model);
+    const fingerprint = options.fullResync ? null : record.fingerprint;
+
+    const report = (ok: boolean, message: string): SyncReport => ({
+      at: new Date().toISOString(),
+      bleName,
+      model,
+      ok,
+      message,
+      received,
+      added,
+      warnings,
+      errors,
+      durationSec: Math.round((Date.now() - started) / 1000),
+      incremental: !!fingerprint,
+    });
 
     try {
-      step(`Start: ${bleName} (${deviceId})`);
+      step(`Start: ${model} ${bleName} (${bleDeviceId}), ${fingerprint ? 'only new dives' : 'all dives'}`);
       cb.onStatus?.('Łączenie…');
       // Larger MTU: the i330R sends packets of up to 260 bytes. iOS negotiates it itself.
-      device = await ble.connectToDevice(deviceId, Platform.OS === 'android' ? { requestMTU: 517 } : undefined);
+      device = await ble.connectToDevice(bleDeviceId, Platform.OS === 'android' ? { requestMTU: 517 } : undefined);
       step(`Connected, MTU ${device.mtu}`);
       await device.discoverAllServicesAndCharacteristics();
-      step('Services discovered');
       const { write, notify } = await findPipes(device);
       if (cancelled) throw new Error('Anulowano');
 
       const accessCode = await SecureStore.getItemAsync(accessCodeKey(bleName));
       step(`Stored access code: ${accessCode ? 'yes' : 'no'}`);
-      const id = DiveComputer.createSession(
-        bleName,
-        accessCode,
-        options.fingerprint ?? null,
-        options.logLevel ?? LogLevel.Info,
-      );
+      const id = DiveComputer.createSession(bleName, accessCode, fingerprint, options.verbose ? LogLevel.Info : LogLevel.Warning);
       session = id;
-      step(`Session ${id} created`);
 
       // Writes must reach the device in order, one at a time.
       let writeChain: Promise<unknown> = Promise.resolve();
@@ -125,16 +154,12 @@ export function downloadDives(
 
       subs.push(
         DiveComputer.addListener('onWrite', mine(guard('onWrite', (e) => {
-          if (++writes <= 20) step(`→ write #${writes}: ${e.data}`);
           writeChain = writeChain
-            .then(() =>
-              write.isWritableWithoutResponse
-                ? write.writeWithoutResponse(e.data)
-                : write.writeWithResponse(e.data),
-            )
+            .then(() => (write.isWritableWithoutResponse ? write.writeWithoutResponse(e.data) : write.writeWithResponse(e.data)))
             .catch((err: Error) => {
               step(`BLE write failed: ${err.message}`);
-              cb.onLog?.(LogLevel.Error, `BLE write: ${err.message}`);
+              errors++;
+              cb.onWarning?.('error', `BLE write: ${err.message}`);
               DiveComputer.cancel(id);
             });
         }))),
@@ -143,6 +168,7 @@ export function downloadDives(
           cb.onStatus?.('Wpisz PIN z ekranu komputera');
           cb.requestPin().then((pin) => {
             step(pin ? 'PIN entered' : 'PIN cancelled');
+            if (pin) cb.onStatus?.('Zgrywanie…');
             DiveComputer.setPincode(id, pin);
           });
         }))),
@@ -152,52 +178,86 @@ export function downloadDives(
         }))),
         DiveComputer.addListener('onDevInfo', mine(guard('onDevInfo', (e) => {
           step(`Device: model 0x${e.model.toString(16)}, firmware ${e.firmware}, serial ${e.serial}`);
-          cb.onDevInfo?.(e);
+          updateDevice(record.id, { serial: e.serial, firmware: e.firmware }).catch(() => {});
         }))),
         DiveComputer.addListener('onProgress', mine(guard('onProgress', (e) => {
-          if (e.maximum > 0) cb.onProgress?.(e.current / e.maximum);
+          if (e.maximum <= 0) return;
+          const percent = Math.floor((e.current / e.maximum) * 100);
+          if (percent !== lastPercent) {
+            lastPercent = percent;
+            cb.onProgress?.(percent / 100);
+          }
         }))),
         DiveComputer.addListener('onDive', mine(guard('onDive', (e) => {
           const dive = JSON.parse(e.json) as RawDive;
-          dives.push(dive);
-          step(`Dive ${dives.length}: ${dive.datetime} ${dive.maxDepth} m`);
-          cb.onDive?.(dive);
+          received++;
+          // Dives arrive newest first: the first one is the next stop point.
+          if (!newestFingerprint) newestFingerprint = dive.fingerprint;
+          const n = received;
+          saveChain = saveChain
+            .then(async () => {
+              if (await insertDive(record.id, dive)) added++;
+              cb.onDive?.(n, added, dive);
+            })
+            .catch((err: Error) => diag('JS-ERROR', `Saving dive ${n}: ${err.message}`));
+          step(`Dive ${received}: ${dive.datetime} ${dive.maxDepth} m`);
         }))),
-        DiveComputer.addListener('onLog', mine(guard('onLog', (e) => cb.onLog?.(e.level, e.message)))),
+        DiveComputer.addListener('onLog', mine(guard('onLog', (e) => {
+          if (e.level === LogLevel.Error) errors++;
+          else warnings++;
+          cb.onWarning?.(e.level === LogLevel.Error ? 'error' : 'warning', e.message);
+        }))),
       );
 
       monitor = notify.monitor((error, c) => {
         if (error) {
+          if (finished) return; // Normal: we stop listening at the end.
           step(`BLE notify error: ${error.message} (code ${error.errorCode})`);
-          cb.onLog?.(LogLevel.Error, `BLE notify: ${error.message}`);
           DiveComputer.cancel(id);
           return;
         }
-        if (c?.value) {
-          if (++notifications <= 20) step(`← notify #${notifications}: ${c.value}`);
-          DiveComputer.push(id, c.value);
-        }
+        if (c?.value) DiveComputer.push(id, c.value);
       });
-      step('Notifications enabled');
 
       subs.push(
         device.onDisconnected((error) => {
+          if (finished) return;
           step(`Disconnected${error ? `: ${error.message}` : ''}`);
-          cb.onLog?.(LogLevel.Warning, 'Komputer się rozłączył');
+          warnings++;
+          cb.onWarning?.('warning', 'Komputer się rozłączył');
           DiveComputer.cancel(id);
         }),
       );
 
-      cb.onStatus?.('Zgrywanie…');
-      step('Running session');
+      cb.onStatus?.(fingerprint ? 'Szukam nowych nurkowań…' : 'Zgrywanie wszystkich nurkowań…');
       const result = await DiveComputer.runSession(id);
+      finished = true;
+      await saveChain;
+
       const ok = result.status === 0;
-      step(`Session finished: ${result.status} ${result.message}, dives ${dives.length}, writes ${writes}, notifications ${notifications}`);
-      return { ok, message: ok ? `Zgrano ${dives.length} nurkowań` : `Błąd: ${result.message}`, dives };
+      step(`Session finished: ${result.status} ${result.message}, received ${received}, new ${added}`);
+      if (ok) {
+        await updateDevice(record.id, {
+          lastSync: new Date().toISOString(),
+          ...(newestFingerprint ? { fingerprint: newestFingerprint } : {}),
+        });
+      }
+      const message = ok
+        ? added === 0
+          ? 'Brak nowych nurkowań'
+          : `Nowe nurkowania: ${added}`
+        : cancelled
+          ? `Przerwano. Zapisane nurkowania: ${added}`
+          : `Błąd: ${result.message}. Zapisane nurkowania: ${added}`;
+      return report(ok, message);
     } catch (err) {
+      finished = true;
+      await saveChain.catch(() => {});
       step(`Failed: ${(err as Error).message}`);
-      return { ok: false, message: (err as Error).message, dives };
+      errors++;
+      return report(false, (err as Error).message);
     } finally {
+      finished = true;
       session = null;
       monitor?.remove();
       subs.forEach((s) => s.remove());
@@ -205,10 +265,30 @@ export function downloadDives(
     }
   };
 
-  return { promise: run(), cancel };
+  const promise = run()
+    .catch(
+      (err: Error): SyncReport => ({
+        at: new Date().toISOString(),
+        bleName,
+        model,
+        ok: false,
+        message: err.message,
+        received: 0,
+        added: 0,
+        warnings: 0,
+        errors: 1,
+        durationSec: 0,
+        incremental: false,
+      }),
+    )
+    .then(async (r) => {
+    await setMeta('lastSyncReport', JSON.stringify(r)).catch(() => {});
+    return r;
+  });
+  return { promise, cancel };
 }
 
-/** Forget the stored access code, e.g. after the user re-paired the computer. */
-export async function forgetDevice(bleName: string): Promise<void> {
+/** Forget the stored PIN pairing, e.g. after the computer was reset. */
+export async function forgetPairing(bleName: string): Promise<void> {
   await SecureStore.deleteItemAsync(accessCodeKey(bleName));
 }

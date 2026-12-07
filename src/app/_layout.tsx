@@ -1,14 +1,25 @@
+import * as SplashScreen from 'expo-splash-screen';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
 
 import { versionLabel } from '@/components/UpdateBanner';
+import { getDb } from '@/db/database';
 import { diag, startDiagnostics } from '@/diagnostics';
 import { colors } from '@/theme';
 
 startDiagnostics();
 diag('APP', versionLabel());
+SplashScreen.preventAutoHideAsync().catch(() => {});
+SplashScreen.setOptions({ duration: 300, fade: true });
 
 export default function RootLayout() {
+  useEffect(() => {
+    getDb()
+      .catch((e: Error) => diag('E', `Database: ${e.message}`))
+      .finally(() => SplashScreen.hideAsync().catch(() => {}));
+  }, []);
+
   return (
     <>
       <StatusBar style="light" />
@@ -16,10 +27,15 @@ export default function RootLayout() {
         screenOptions={{
           headerStyle: { backgroundColor: colors.background },
           headerTintColor: colors.text,
+          headerShadowVisible: false,
           contentStyle: { backgroundColor: colors.background },
         }}
       >
-        <Stack.Screen name="index" options={{ title: 'SafetyStop' }} />
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="dive/[id]" options={{ title: 'Nurkowanie' }} />
+        <Stack.Screen name="site-picker" options={{ title: 'Wybierz miejsce', presentation: 'modal' }} />
+        <Stack.Screen name="site-edit" options={{ title: 'Miejsce nurkowe', presentation: 'modal' }} />
+        <Stack.Screen name="diagnostics" options={{ title: 'Diagnostyka' }} />
       </Stack>
     </>
   );

@@ -2,26 +2,29 @@
   "expo": {
     "name": "SafetyStop",
     "slug": "safetystop",
-    "version": "1.0.0",
+    "version": "0.2.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "dark",
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.davitfutures.safetystop",
       "infoPlist": {
-        "NSBluetoothAlwaysUsageDescription": "SafetyStop łączy się z komputerem nurkowym przez Bluetooth, żeby zgrać nurkowania."
-      }
+        "NSBluetoothAlwaysUsageDescription": "SafetyStop łączy się z komputerem nurkowym przez Bluetooth, żeby zgrać nurkowania.",
+        "NSLocationWhenInUseUsageDescription": "SafetyStop zapisuje położenie miejsca nurkowego i podpowiada najbliższe zapisane miejsca."
+      },
+      "buildNumber": "2"
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#06141F",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.davitfutures.safetystop"
+      "package": "com.davitfutures.safetystop",
+      "versionCode": 2
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -51,6 +54,24 @@
             "extraProguardRules": "-keep class com.davitfutures.safetystop.divecomputer.** { *; }"
           }
         }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 180,
+          "resizeMode": "contain",
+          "backgroundColor": "#06141F"
+        }
+      ],
+      "expo-sqlite",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "SafetyStop zapisuje położenie miejsca nurkowego i podpowiada najbliższe zapisane miejsca.",
+          "isAndroidBackgroundLocationEnabled": false,
+          "isIosBackgroundLocationEnabled": false
+        }
       ]
     ],
     "owner": "davit-futures-team",
@@ -66,6 +87,7 @@
       "eas": {
         "projectId": "e48c8df7-6d62-41ca-acca-56237ab64749"
       }
-    }
+    },
+    "backgroundColor": "#06141F"
   }
 }

@@ -88,6 +88,14 @@ int ss_session_run (ss_session_t *session);
 /* Human readable text for a status returned by ss_session_run(). */
 const char *ss_status_string (int status);
 
+/* Diagnostics: open an append-only log file that survives crashes and
+ * install fatal signal handlers that write a native backtrace to it.
+ * Sessions log everything up to their log level into this file. */
+int ss_diag_open (const char *path);
+
+/* Append one timestamped line to the diagnostics file (any thread). */
+void ss_diag_write (const char *tag, const char *message);
+
 /* Free the session. ss_session_run() must have returned. */
 void ss_session_free (ss_session_t *session);
 

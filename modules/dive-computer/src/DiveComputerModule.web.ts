@@ -7,6 +7,13 @@ class DiveComputerModule extends NativeModule<DiveComputerModuleEvents> {
   identify(): string | null {
     return null;
   }
+  startDiagnostics() {
+    return null;
+  }
+  appendLog() {}
+  readLog(): string | null {
+    return null;
+  }
 }
 
 export default registerWebModule(DiveComputerModule, 'DiveComputerModule');

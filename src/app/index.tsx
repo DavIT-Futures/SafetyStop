@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 
 import type { RawDive } from '@modules/dive-computer';
 import { LogLevel } from '@modules/dive-computer';
@@ -7,6 +7,7 @@ import { LogLevel } from '@modules/dive-computer';
 import { FoundComputer, requestBluetoothPermissions, scanForDiveComputers, waitForBluetooth } from '@/ble/bleManager';
 import { DownloadHandle, downloadDives } from '@/ble/download';
 import { PinPrompt } from '@/components/PinPrompt';
+import { diag, getPreviousRun, readCurrentLog } from '@/diagnostics';
 import { ascentWarnings, formatDateTime, formatDuration, minTemperature } from '@/dive/summary';
 import { colors } from '@/theme';
 
@@ -25,12 +26,23 @@ export default function DownloadScreen() {
   const [log, setLog] = useState<string[]>([]);
   const [showLog, setShowLog] = useState(false);
   const [pinVisible, setPinVisible] = useState(false);
+  const [previousRun] = useState(getPreviousRun);
+  const [fileLog, setFileLog] = useState('');
 
   const stopScan = useRef<(() => void) | null>(null);
   const download = useRef<DownloadHandle | null>(null);
   const pinResolver = useRef<((pin: string | null) => void) | null>(null);
 
   const addLog = useCallback((line: string) => setLog((l) => [...l.slice(-300), line]), []);
+
+  const toggleLog = () => {
+    if (!showLog) setFileLog(readCurrentLog());
+    setShowLog((v) => !v);
+  };
+
+  const shareLog = (text: string) => {
+    Share.share({ message: text.slice(-60000) }).catch(() => {});
+  };
 
   useEffect(() => () => {
     stopScan.current?.();
@@ -67,6 +79,7 @@ export default function DownloadScreen() {
   };
 
   const start = (computer: FoundComputer) => {
+    diag('UI', `Selected ${computer.model} ${computer.bleName}`);
     stopScan.current?.();
     stopScan.current = null;
     setPhase('downloading');
@@ -103,6 +116,16 @@ export default function DownloadScreen() {
 
   return (
     <View style={styles.screen}>
+      {previousRun.crashed && previousRun.log ? (
+        <View style={styles.crash}>
+          <Text style={styles.crashTitle}>Poprzednie uruchomienie zakończyło się błędem</Text>
+          {previousRun.lastExit ? <Text style={styles.crashText}>{previousRun.lastExit}</Text> : null}
+          <Pressable onPress={() => shareLog(`${previousRun.lastExit ?? ''}\n\n${previousRun.log}`)}>
+            <Text style={styles.crashAction}>Udostępnij log błędu</Text>
+          </Pressable>
+        </View>
+      ) : null}
+
       {phase === 'idle' || phase === 'done' ? (
         <Pressable style={styles.primary} onPress={startScan}>
           <Text style={styles.primaryText}>{phase === 'done' ? 'Zgraj ponownie' : 'Szukaj komputera'}</Text>
@@ -144,16 +167,26 @@ export default function DownloadScreen() {
           keyExtractor={(d, i) => d.fingerprint || String(i)}
           renderItem={({ item }) => <DiveRow dive={item} />}
           ListFooterComponent={
-            log.length ? (
-              <Pressable onPress={() => setShowLog((v) => !v)}>
-                <Text style={styles.logToggle}>{showLog ? 'Ukryj log' : `Pokaż log (${log.length})`}</Text>
+            <View>
+              {log.length ? <Text style={styles.warningsTitle}>Ostrzeżenia: {log.length}</Text> : null}
+              <View style={styles.logRow}>
+                <Pressable onPress={toggleLog}>
+                  <Text style={styles.logToggle}>{showLog ? 'Ukryj log' : 'Pokaż log'}</Text>
+                </Pressable>
                 {showLog ? (
-                  <ScrollView style={styles.log}>
-                    <Text style={styles.logText}>{log.join('\n')}</Text>
-                  </ScrollView>
+                  <Pressable onPress={() => shareLog(fileLog)}>
+                    <Text style={styles.logToggle}>Udostępnij</Text>
+                  </Pressable>
                 ) : null}
-              </Pressable>
-            ) : undefined
+              </View>
+              {showLog ? (
+                <ScrollView style={styles.log}>
+                  <Text style={styles.logText} selectable>
+                    {fileLog.slice(-20000)}
+                  </Text>
+                </ScrollView>
+              ) : null}
+            </View>
           }
         />
       )}
@@ -200,6 +233,12 @@ const styles = StyleSheet.create({
   cardMeta: { color: colors.muted, fontSize: 15, marginTop: 4 },
   warning: { color: colors.warning, fontSize: 14, marginTop: 6 },
   logToggle: { color: colors.accent, fontSize: 14, paddingVertical: 8 },
+  logRow: { flexDirection: 'row', justifyContent: 'space-between' },
+  warningsTitle: { color: colors.warning, fontSize: 13, marginTop: 8 },
+  crash: { backgroundColor: '#3A1418', borderRadius: 12, padding: 12, gap: 4 },
+  crashTitle: { color: colors.error, fontWeight: '700', fontSize: 15 },
+  crashText: { color: colors.text, fontSize: 13 },
+  crashAction: { color: colors.accent, fontSize: 15, fontWeight: '600', paddingTop: 4 },
   log: { maxHeight: 300, backgroundColor: colors.surface, borderRadius: 8, padding: 8 },
   logText: { color: colors.muted, fontSize: 11, fontFamily: 'monospace' },
 });

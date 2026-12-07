@@ -1,7 +1,10 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 
+import { startDiagnostics } from '@/diagnostics';
 import { colors } from '@/theme';
+
+startDiagnostics();
 
 export default function RootLayout() {
   return (

@@ -8,7 +8,7 @@ set(DC_ROOT ${CMAKE_CURRENT_LIST_DIR}/../libdivecomputer)
 file(GLOB DC_SOURCES ${DC_ROOT}/src/*.c)
 list(FILTER DC_SOURCES EXCLUDE REGEX ".*/serial_win32\\.c$")
 
-add_library(safetystop_dc STATIC ${DC_SOURCES} ${CMAKE_CURRENT_LIST_DIR}/safetystop_dc.c)
+add_library(safetystop_dc STATIC ${DC_SOURCES} ${CMAKE_CURRENT_LIST_DIR}/safetystop_dc.c ${CMAKE_CURRENT_LIST_DIR}/ss_diag.c)
 set_property(TARGET safetystop_dc PROPERTY POSITION_INDEPENDENT_CODE ON)
 set_property(TARGET safetystop_dc PROPERTY C_STANDARD 99)
 
@@ -18,7 +18,7 @@ target_include_directories(safetystop_dc
   PUBLIC ${CMAKE_CURRENT_LIST_DIR} ${CMAKE_CURRENT_LIST_DIR}/config ${DC_ROOT}/include)
 
 find_package(Threads REQUIRED)
-target_link_libraries(safetystop_dc PUBLIC Threads::Threads m)
+target_link_libraries(safetystop_dc PUBLIC Threads::Threads m ${CMAKE_DL_LIBS})
 
 if(SAFETYSTOP_BUILD_TESTS)
   add_executable(test_core ${CMAKE_CURRENT_LIST_DIR}/test/test_core.c)

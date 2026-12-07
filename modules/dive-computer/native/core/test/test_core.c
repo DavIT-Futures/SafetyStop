@@ -4,6 +4,8 @@
 #include <stdio.h>
 #include <string.h>
 #include <unistd.h>
+#include <sys/wait.h>
+#include <signal.h>
 
 #include "safetystop_dc.h"
 
@@ -199,6 +201,47 @@ run_i330r_pairing (const char *stored_code)
 	ss_session_free (emu_session);
 }
 
+static int
+file_contains (const char *path, const char *needle)
+{
+	static char buf[65536];
+	FILE *f = fopen (path, "r");
+	if (!f)
+		return 0;
+	size_t n = fread (buf, 1, sizeof (buf) - 1, f);
+	fclose (f);
+	buf[n] = 0;
+	return strstr (buf, needle) != NULL;
+}
+
+static void __attribute__((noinline))
+crash_here (volatile int *p)
+{
+	*p = 42;
+}
+
+static void
+test_diagnostics (void)
+{
+	const char *path = "/tmp/safetystop_diag_test.txt";
+	unlink (path);
+
+	pid_t pid = fork ();
+	if (pid == 0) {
+		ss_diag_open (path);
+		ss_diag_write ("JS", "about to crash");
+		crash_here (NULL);
+		_exit (0);
+	}
+	int status = 0;
+	waitpid (pid, &status, 0);
+	printf ("diagnostics: child %s\n", WIFSIGNALED (status) ? "crashed as expected" : "did not crash");
+	assert (WIFSIGNALED (status) && WTERMSIG (status) == SIGSEGV);
+	assert (file_contains (path, "[JS] about to crash"));
+	assert (file_contains (path, "*** FATAL SIGSEGV"));
+	assert (file_contains (path, "#00"));
+}
+
 int
 main (void)
 {
@@ -222,6 +265,8 @@ main (void)
 	/* Next connection: stored code is accepted, no PIN needed. */
 	run_i330r_pairing ("0102030405060708090a0b0c0d0e0f10");
 	assert (emu_pin_requests == 0);
+
+	test_diagnostics ();
 
 	printf ("OK\n");
 	return 0;

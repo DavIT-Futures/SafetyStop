@@ -289,3 +289,22 @@ FN(free) (JNIEnv *env, jclass cls, jlong handle)
 	(*env)->DeleteGlobalRef (env, j->listener);
 	free (j);
 }
+
+JNIEXPORT jint JNICALL
+FN(diagOpen) (JNIEnv *env, jclass cls, jstring path)
+{
+	const char *cpath = (*env)->GetStringUTFChars (env, path, NULL);
+	int rc = ss_diag_open (cpath);
+	(*env)->ReleaseStringUTFChars (env, path, cpath);
+	return rc;
+}
+
+JNIEXPORT void JNICALL
+FN(diagWrite) (JNIEnv *env, jclass cls, jstring tag, jstring message)
+{
+	const char *ctag = (*env)->GetStringUTFChars (env, tag, NULL);
+	const char *cmsg = (*env)->GetStringUTFChars (env, message, NULL);
+	ss_diag_write (ctag, cmsg);
+	(*env)->ReleaseStringUTFChars (env, message, cmsg);
+	(*env)->ReleaseStringUTFChars (env, tag, ctag);
+}

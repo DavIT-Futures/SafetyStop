@@ -1,4 +1,5 @@
 import ExpoModulesCore
+import UIKit
 
 /// One download from one dive computer. Owns the C session and runs it on a
 /// dedicated thread; every C callback fires on that thread.
@@ -23,7 +24,17 @@ private func session(_ ud: UnsafeMutableRawPointer?) -> DiveSession {
   return Unmanaged<DiveSession>.fromOpaque(ud!).takeUnretainedValue()
 }
 
+private let logLimit = 200_000
+
+private func readTail(_ url: URL) -> String? {
+  guard let data = try? Data(contentsOf: url) else { return nil }
+  return String(decoding: data.suffix(logLimit), as: UTF8.self)
+}
+
+private var exceptionHandlerInstalled = false
+
 public class DiveComputerModule: Module {
+  private var logURL: URL?
   private var sessions: [Int: DiveSession] = [:]
   private var nextId = 1
   private let lock = NSLock()
@@ -48,6 +59,39 @@ public class DiveComputerModule: Module {
     Name("DiveComputer")
 
     Events("onWrite", "onPincodeRequest", "onAccessCode", "onDevInfo", "onProgress", "onDive", "onLog")
+
+    // Opens the crash-proof log file. Returns the previous run's log.
+    Function("startDiagnostics") { () -> [String: String?] in
+      let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+      let current = dir.appendingPathComponent("safetystop-log.txt")
+      let previous = dir.appendingPathComponent("safetystop-log-prev.txt")
+      let previousLog = readTail(current)
+      if previousLog != nil {
+        try? FileManager.default.removeItem(at: previous)
+        try? FileManager.default.moveItem(at: current, to: previous)
+      }
+      ss_diag_open(current.path)
+      self.logURL = current
+      if !exceptionHandlerInstalled {
+        exceptionHandlerInstalled = true
+        NSSetUncaughtExceptionHandler { exception in
+          let text = "\(exception.name.rawValue): \(exception.reason ?? "")\n\(exception.callStackSymbols.joined(separator: "\n"))"
+          ss_diag_write("CRASH", text)
+        }
+      }
+      let device = UIDevice.current
+      ss_diag_write("APP", "Start: \(device.model), \(device.systemName) \(device.systemVersion)")
+      return ["previousLog": previousLog, "lastExit": nil]
+    }
+
+    Function("appendLog") { (tag: String, message: String) in
+      ss_diag_write(tag, message)
+    }
+
+    Function("readLog") { () -> String? in
+      guard let url = self.logURL else { return nil }
+      return readTail(url)
+    }
 
     // Returns "Aqualung i330R" etc. for a BLE advertised name, or nil.
     Function("identify") { (bleName: String) -> String? in

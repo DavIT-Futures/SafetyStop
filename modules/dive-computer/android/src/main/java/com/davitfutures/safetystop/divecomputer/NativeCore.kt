@@ -28,4 +28,6 @@ internal object NativeCore {
   @JvmStatic external fun setPincode(handle: Long, pin: String?)
   @JvmStatic external fun cancel(handle: Long)
   @JvmStatic external fun free(handle: Long)
+  @JvmStatic external fun diagOpen(path: String): Int
+  @JvmStatic external fun diagWrite(tag: String, message: String)
 }

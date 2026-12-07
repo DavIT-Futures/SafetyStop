@@ -31,6 +31,8 @@ QUERY = """
   nwr["sport"="scuba_diving"];
   nwr["scuba_diving:divespot"="yes"];
   nwr["sport"="free_diving"]["natural"];
+  nwr["natural"="reef"]["name"];
+  nwr["historic"="wreck"]["name"];
 );
 out center tags;
 """
@@ -74,6 +76,11 @@ def fetch_overpass():
 def fetch_json(url):
     with urllib.request.urlopen(url, timeout=300) as r:
         return json.load(r)
+
+
+def is_explicit(tags):
+    """Tagged as a dive site (as opposed to a named reef or wreck that may be one)."""
+    return tags.get("sport") in ("scuba_diving", "free_diving") or tags.get("scuba_diving:divespot") == "yes"
 
 
 def is_dive_site(tags):
@@ -178,16 +185,16 @@ def build(osm, countries_geojson):
             continue
         grid.setdefault(key, []).append((name, lat, lon))
         cc = country(lat, lon)
-        sites.append([f"{el['type'][0]}{el['id']}", name, round(lat, 5), round(lon, 5), cc, site_type(tags), parse_depth(tags)])
+        sites.append([f"{el['type'][0]}{el['id']}", name, round(lat, 5), round(lon, 5), cc, site_type(tags), parse_depth(tags), 1 if is_explicit(tags) else 0])
 
     sites.sort(key=lambda s: (s[4], s[1].lower()))
     used = {s[4] for s in sites if s[4]}
-    log(f"sites: {len(sites)}, skipped: {skipped}, countries: {len(used)}")
+    log(f"sites: {len(sites)} (tagged as dive sites: {sum(s[7] for s in sites)}), skipped: {skipped}, countries: {len(used)}")
     return {
-        "v": 1,
+        "v": 2,
         "generated": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d"),
         "source": "© OpenStreetMap contributors (ODbL), kraje: Natural Earth",
-        "fields": ["id", "name", "lat", "lon", "country", "type", "maxDepth"],
+        "fields": ["id", "name", "lat", "lon", "country", "type", "maxDepth", "diveSite"],
         "countries": {cc: names[cc] for cc in sorted(used)},
         "sites": sites,
     }

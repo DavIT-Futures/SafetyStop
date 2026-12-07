@@ -7,6 +7,7 @@ import { LogLevel } from '@modules/dive-computer';
 import { FoundComputer, requestBluetoothPermissions, scanForDiveComputers, waitForBluetooth } from '@/ble/bleManager';
 import { DownloadHandle, downloadDives } from '@/ble/download';
 import { PinPrompt } from '@/components/PinPrompt';
+import { UpdateBanner, versionLabel } from '@/components/UpdateBanner';
 import { diag, getPreviousRun, readCurrentLog } from '@/diagnostics';
 import { ascentWarnings, formatDateTime, formatDuration, minTemperature } from '@/dive/summary';
 import { colors } from '@/theme';
@@ -116,6 +117,8 @@ export default function DownloadScreen() {
 
   return (
     <View style={styles.screen}>
+      <UpdateBanner />
+
       {previousRun.crashed && previousRun.log ? (
         <View style={styles.crash}>
           <Text style={styles.crashTitle}>Poprzednie uruchomienie zakończyło się błędem</Text>
@@ -186,6 +189,7 @@ export default function DownloadScreen() {
                   </Text>
                 </ScrollView>
               ) : null}
+              <Text style={styles.version}>{versionLabel()}</Text>
             </View>
           }
         />
@@ -233,6 +237,7 @@ const styles = StyleSheet.create({
   cardMeta: { color: colors.muted, fontSize: 15, marginTop: 4 },
   warning: { color: colors.warning, fontSize: 14, marginTop: 6 },
   logToggle: { color: colors.accent, fontSize: 14, paddingVertical: 8 },
+  version: { color: colors.muted, fontSize: 11, textAlign: 'center', marginTop: 16, opacity: 0.7 },
   logRow: { flexDirection: 'row', justifyContent: 'space-between' },
   warningsTitle: { color: colors.warning, fontSize: 13, marginTop: 8 },
   crash: { backgroundColor: '#3A1418', borderRadius: 12, padding: 12, gap: 4 },

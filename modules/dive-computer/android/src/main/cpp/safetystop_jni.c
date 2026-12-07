@@ -6,6 +6,8 @@
  */
 #include <jni.h>
 #include <stdint.h>
+#include <stddef.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <android/log.h>
@@ -154,20 +156,33 @@ FN(create) (JNIEnv *env, jclass cls, jstring name, jobject listener)
 	if (!j)
 		return 0;
 
+	/* Each lookup is checked right away: calling JNI with an exception
+	 * pending aborts the whole app. */
 	jclass lc = (*env)->GetObjectClass (env, listener);
-	j->on_write = (*env)->GetMethodID (env, lc, "onWrite", "([B)Z");
-	j->on_pincode = (*env)->GetMethodID (env, lc, "onPincodeRequest", "()V");
-	j->on_accesscode = (*env)->GetMethodID (env, lc, "onAccessCode", "(Ljava/lang/String;)V");
-	j->on_devinfo = (*env)->GetMethodID (env, lc, "onDevInfo", "(III)V");
-	j->on_progress = (*env)->GetMethodID (env, lc, "onProgress", "(II)V");
-	j->on_dive = (*env)->GetMethodID (env, lc, "onDive", "(Ljava/lang/String;)V");
-	j->on_log = (*env)->GetMethodID (env, lc, "onLog", "(ILjava/lang/String;)V");
-	(*env)->DeleteLocalRef (env, lc);
-	if (check_exception (env) || !j->on_write || !j->on_pincode || !j->on_accesscode ||
-		!j->on_devinfo || !j->on_progress || !j->on_dive || !j->on_log) {
-		free (j);
-		return 0;
+	static const struct { const char *name, *sig; size_t offset; } methods[] = {
+		{ "onWrite", "([B)Z", offsetof (jni_session_t, on_write) },
+		{ "onPincodeRequest", "()V", offsetof (jni_session_t, on_pincode) },
+		{ "onAccessCode", "(Ljava/lang/String;)V", offsetof (jni_session_t, on_accesscode) },
+		{ "onDevInfo", "(III)V", offsetof (jni_session_t, on_devinfo) },
+		{ "onProgress", "(II)V", offsetof (jni_session_t, on_progress) },
+		{ "onDive", "(Ljava/lang/String;)V", offsetof (jni_session_t, on_dive) },
+		{ "onLog", "(ILjava/lang/String;)V", offsetof (jni_session_t, on_log) },
+	};
+	for (size_t i = 0; i < sizeof (methods) / sizeof (methods[0]); i++) {
+		jmethodID id = (*env)->GetMethodID (env, lc, methods[i].name, methods[i].sig);
+		if (!id || (*env)->ExceptionCheck (env)) {
+			(*env)->ExceptionClear (env);
+			char msg[160];
+			snprintf (msg, sizeof (msg), "JNI: listener method %s%s not found", methods[i].name, methods[i].sig);
+			ss_diag_write ("E", msg);
+			__android_log_print (ANDROID_LOG_ERROR, TAG, "%s", msg);
+			(*env)->DeleteLocalRef (env, lc);
+			free (j);
+			return 0;
+		}
+		*(jmethodID *) ((char *) j + methods[i].offset) = id;
 	}
+	(*env)->DeleteLocalRef (env, lc);
 
 	ss_callbacks_t cbs = {
 		.userdata = j,

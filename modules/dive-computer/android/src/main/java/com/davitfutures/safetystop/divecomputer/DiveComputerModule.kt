@@ -17,7 +17,7 @@ import java.util.Locale
 import java.util.concurrent.atomic.AtomicInteger
 
 class UnsupportedDeviceException(name: String) :
-  CodedException("ERR_UNSUPPORTED_DEVICE", "Unsupported dive computer: $name", null)
+  CodedException("ERR_SESSION", "Cannot create a session for $name (unsupported device or native error, see log)", null)
 
 class DiveComputerModule : Module() {
   // Guarded by `lock`: a handle is freed under the lock, so calls made while

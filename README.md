@@ -2,30 +2,75 @@
 
 Cross-platform (Android + iOS) logbook nurkowy dla komputerów Aqualung, alternatywa dla DiverLog+.
 
-## Stack
+## Stan
 
-- React Native + Expo (development build — Bluetooth wymaga kodu natywnego, Expo Go nie wystarczy)
-- TypeScript
-- libdivecomputer (C, LGPL-2.1) jako natywny moduł C++ — komunikacja i parsowanie nurkowań
-- BLE po stronie aplikacji (react-native-ble-plx), podpięte do libdivecomputer przez custom I/O (`dc_custom_open`)
+- ✅ Rdzeń natywny (libdivecomputer + warstwa `safetystop_dc`) — testy na Linuksie, w tym emulator parowania i330R (PIN → access code)
+- ✅ Moduł Expo `modules/dive-computer` (Swift + Kotlin/JNI), most JNI przetestowany na JVM
+- ✅ Warstwa BLE w TypeScript (react-native-ble-plx) + ekran testowy zgrywania
+- ⏳ Pierwszy test na prawdziwym telefonie z i330R
+- ⏳ Zapis nurkowań, baza dive sites, wykres profilu, UDDF
 
-## Wspierane komputery (cel)
+## Architektura
 
-| Model | Backend libdivecomputer | Uwagi |
-|---|---|---|
-| Aqualung i330R | `i330r` (od v0.9.0) | Osobny protokół; wymaga firmware R1.004+ (recall 2022) |
-| Aqualung i770R | `atom2` (rodzina Oceanic Atom2) | Parser uzupełniany w 2026 |
+```
+React Native (TS)                     Natywnie (Swift / Kotlin)            C
+─────────────────                     ─────────────────────────            ─
+react-native-ble-plx  ── notify ──▶   DiveComputer.push()       ──▶  ss_session_push()
+     ▲                                                                      │
+     └──── write ◀── onWrite event ◀── callback ◀────────────────  libdivecomputer (wątek w tle)
+                                                                            │
+UI ◀── onDive / onProgress / onPincodeRequest ◀──────────────────────────────┘
+```
 
-## MVP
+- Aplikacja zarządza połączeniem Bluetooth (skan, połączenie, GATT), libdivecomputer obsługuje protokół komputera.
+- `ss_session_run()` działa na osobnym wątku; odczyty czekają na pakiety z BLE, zapisy idą eventem do JS.
+- i330R przy pierwszym połączeniu pokazuje 6-cyfrowy PIN. Aplikacja pyta o niego, a otrzymany access code zapisuje w SecureStore — kolejne połączenia są bez PIN-u.
 
-1. Zgrywanie nurkowań przez Bluetooth (i330R, i770R)
-2. Baza dive sites z GPS + podpowiadanie najbliższego miejsca; lista startowa z OpenStreetMap (`sport=scuba_diving`)
-3. Profil nurkowania z zaznaczonymi alarmami prędkości wynurzania
-4. Import / eksport UDDF
+## Wspierane komputery
+
+| Model | BLE name | Backend libdivecomputer | Uwagi |
+|---|---|---|---|
+| Aqualung i330R | `GD…` | `pelagic_i330r` | Parowanie PIN-em; wymaga firmware R1.004+ (recall 2022) |
+| Aqualung i770R | `FQ…` | `oceanic_atom2` | Handshake z nazwy BLE |
+
+Inne komputery Pelagic (i300C, i200C, i470TC, Oceanic Geo 4.0, Apeks DSX…) powinny działać tym samym kodem.
+
+## Struktura
+
+```
+src/app/                     ekrany (Expo Router)
+src/ble/                     skan i zgrywanie przez BLE
+modules/dive-computer/
+  ios/, android/             moduł Expo (Swift, Kotlin + JNI)
+  native/core/               safetystop_dc.{h,c}, config dla libdivecomputer, testy
+  native/libdivecomputer/    submoduł git (LGPL-2.1)
+```
 
 ## Uruchomienie
 
+Bluetooth wymaga kodu natywnego, więc **Expo Go nie zadziała** — potrzebny jest development build.
+
 ```bash
+git clone --recursive https://github.com/DavIT-Futures/SafetyStop.git
+cd SafetyStop
 npm install
-npx expo start
+
+# Android (telefon po USB, Android Studio + NDK):
+npx expo run:android --device
+
+# iOS (Mac z Xcode):
+npx expo run:ios --device
+
+# albo w chmurze:
+npx eas-cli@latest build --profile development --platform android
 ```
+
+Testy rdzenia natywnego (Linux/macOS, cmake):
+
+```bash
+npm run test:native
+```
+
+## Licencje
+
+libdivecomputer jest na licencji LGPL-2.1-or-later. Do własnego użytku nie ma to znaczenia; przed publikacją w App Store trzeba to uporządkować (na iOS biblioteka jest linkowana statycznie).

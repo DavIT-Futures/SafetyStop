@@ -8,7 +8,10 @@
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.davitfutures.safetystop"
+      "bundleIdentifier": "com.davitfutures.safetystop",
+      "infoPlist": {
+        "NSBluetoothAlwaysUsageDescription": "SafetyStop łączy się z komputerem nurkowym przez Bluetooth, żeby zgrać nurkowania."
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -22,6 +25,22 @@
     },
     "web": {
       "favicon": "./assets/favicon.png"
-    }
+    },
+    "scheme": "safetystop",
+    "experiments": {
+      "typedRoutes": true
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      [
+        "react-native-ble-plx",
+        {
+          "isBackgroundEnabled": false,
+          "neverForLocation": true,
+          "bluetoothAlwaysPermission": "SafetyStop łączy się z komputerem nurkowym przez Bluetooth, żeby zgrać nurkowania."
+        }
+      ]
+    ]
   }
 }

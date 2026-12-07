@@ -65,6 +65,13 @@ npx expo run:ios --device
 npx eas-cli@latest build --profile development --platform android
 ```
 
+### Build w chmurze Expo (bez komputera)
+
+1. Załóż konto na [expo.dev](https://expo.dev) i utwórz token: *Account settings → Access tokens*.
+2. W repo na GitHubie: *Settings → Secrets and variables → Actions → New repository secret*, nazwa `EXPO_TOKEN`.
+3. *Actions → EAS build → Run workflow* (Android, `preview`).
+4. Link do buildu jest w podsumowaniu joba i na expo.dev. Po ~15–20 min otwórz go na telefonie i zainstaluj APK.
+
 Testy rdzenia natywnego (Linux/macOS, cmake):
 
 ```bash

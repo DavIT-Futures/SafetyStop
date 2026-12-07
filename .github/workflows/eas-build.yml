@@ -64,6 +64,6 @@ jobs:
         run: |
           eas build --platform ${{ inputs.platform || 'android' }} --profile ${{ inputs.profile || 'preview' }} --non-interactive --no-wait --json > build.json
           cat build.json
-          URL=$(node -e 'const b=require("./build.json");const x=Array.isArray(b)?b[0]:b;console.log(`https://expo.dev/accounts/${x.project.ownerAccount.name}/projects/${x.project.slug}/builds/${x.id}`)')
+          URL=$(node -e 'const b=require("./build.json");const x=Array.isArray(b)?b[0]:b;console.log(`https://expo.dev/accounts/${x.app.ownerAccount.name}/projects/${x.app.slug}/builds/${x.id}`)')
           echo "Build: $URL"
           echo "### Build started: [$URL]($URL)" >> "$GITHUB_STEP_SUMMARY"

@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import * as Sharing from 'expo-sharing';
 import * as Updates from 'expo-updates';
 import { useState } from 'react';
-import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { forgetPairing } from '@/ble/download';
 import { versionLabel } from '@/components/UpdateBanner';
@@ -15,6 +15,7 @@ import { useQuery } from '@/db/store';
 import { diag } from '@/diagnostics';
 import { formatTimestamp } from '@/dive/summary';
 import { colors, space } from '@/theme';
+import { APP_VERSION } from '@/version';
 
 export default function MoreScreen() {
   const devices = useQuery(listDevices);
@@ -92,6 +93,7 @@ export default function MoreScreen() {
 
       <SectionTitle>Dane</SectionTitle>
       <View style={styles.group}>
+        <Row icon="stats-chart-outline" label="Statystyki" onPress={() => router.push('/stats')} />
         <Row icon="share-outline" label="Eksportuj logbook (JSON)" onPress={exportLogbook} />
       </View>
 
@@ -103,7 +105,9 @@ export default function MoreScreen() {
 
       <SectionTitle>O aplikacji</SectionTitle>
       <View style={styles.group}>
-        <Row icon="information-circle-outline" label="Wersja" value={`${Application.nativeApplicationVersion ?? '?'} (${Application.nativeBuildVersion ?? '?'})`} />
+        <Row icon="information-circle-outline" label="Wersja" value={`${APP_VERSION} (APK ${Application.nativeApplicationVersion ?? '?'}, build ${Application.nativeBuildVersion ?? '?'})`} />
+        <Row icon="sparkles-outline" label="Co nowego" onPress={() => router.push('/changelog')} />
+        <Row icon="globe-outline" label="Strona projektu" onPress={() => Linking.openURL('https://davit-futures.github.io/SafetyStop/')} />
         <Row icon="git-branch-outline" label="Kod" value={versionLabel()} />
         <Row icon="radio-outline" label="Kanał aktualizacji" value={Updates.channel ?? '–'} />
         <Row icon="globe-outline" label="Baza miejsc świata" value={`${catalogInfo().count} miejsc, ${catalogInfo().generated}`} />

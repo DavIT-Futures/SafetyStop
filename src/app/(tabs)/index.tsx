@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { NoFlyCard } from '@/components/NoFlyCard';
 import { UpdateBanner } from '@/components/UpdateBanner';
 import { Badge, Button, Card, Empty, Stat } from '@/components/ui';
 import { DiveSummary, getStats, listDives } from '@/db/database';
@@ -24,13 +25,15 @@ export default function LogbookScreen() {
           <Text style={styles.crashText}>Stuknij, żeby zobaczyć szczegóły i udostępnić log.</Text>
         </Card>
       ) : null}
+      <NoFlyCard />
       {stats.data && stats.data.dives > 0 ? (
-        <Card>
+        <Card onPress={() => router.push('/stats')}>
           <View style={styles.statsRow}>
             <Stat label="nurkowań" value={String(stats.data.dives)} />
             <Stat label="pod wodą" value={formatHours(stats.data.totalSec)} />
             <Stat label="maks. głębokość" value={stats.data.maxDepth?.toFixed(1) ?? '–'} unit="m" />
           </View>
+          <Text style={styles.more}>Statystyki →</Text>
         </Card>
       ) : null}
     </View>
@@ -86,6 +89,7 @@ const styles = StyleSheet.create({
   content: { padding: space.l, paddingBottom: 40 },
   header: { gap: space.m, marginBottom: space.s },
   statsRow: { flexDirection: 'row', gap: space.s },
+  more: { color: colors.accent, fontSize: 13, marginTop: space.xs },
   crash: { borderColor: colors.error },
   crashTitle: { color: colors.error, fontWeight: '700', fontSize: 15 },
   crashText: { color: colors.text, fontSize: 13, marginTop: 4 },

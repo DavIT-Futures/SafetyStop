@@ -137,7 +137,40 @@ const MIGRATIONS: string[] = [
   ALTER TABLE sites ADD COLUMN catalog_id TEXT;
   CREATE INDEX IF NOT EXISTS sites_catalog ON sites (catalog_id);
   `,
+  // 3: decompression flag (for no-fly), photos
+  `
+  ALTER TABLE dives ADD COLUMN had_deco INTEGER;
+  CREATE TABLE IF NOT EXISTS dive_photos (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    dive_id INTEGER NOT NULL REFERENCES dives(id) ON DELETE CASCADE,
+    uri TEXT NOT NULL,
+    lat REAL,
+    lon REAL,
+    taken_at TEXT,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  CREATE INDEX IF NOT EXISTS dive_photos_dive ON dive_photos (dive_id);
+  `,
 ];
+
+/** True if the computer reported a mandatory decompression stop during the dive. */
+export function hadDeco(dive: RawDive): boolean {
+  return (
+    dive.samples.some((s) => s.deco?.type === 'decostop' && (s.deco.depth ?? 0) > 0) ||
+    dive.events.some((e) => e.type === 'decostop' || e.type === 'ceiling')
+  );
+}
+
+async function backfillDeco(conn: SQLite.SQLiteDatabase) {
+  const rows = await conn.getAllAsync<{ id: number; raw: string }>('SELECT id, raw FROM dives WHERE had_deco IS NULL');
+  for (const r of rows) {
+    try {
+      await conn.runAsync('UPDATE dives SET had_deco = ? WHERE id = ?', hadDeco(JSON.parse(r.raw) as RawDive) ? 1 : 0, r.id);
+    } catch {
+      // Unreadable raw data: leave it unknown.
+    }
+  }
+}
 
 export function getDb(): Promise<SQLite.SQLiteDatabase> {
   if (!ready) {
@@ -153,6 +186,7 @@ export function getDb(): Promise<SQLite.SQLiteDatabase> {
         current++;
         await conn.execAsync(`PRAGMA user_version = ${current}`);
       }
+      await backfillDeco(conn);
       db = conn;
       return conn;
     })();
@@ -242,8 +276,8 @@ export async function insertDive(deviceId: number, dive: RawDive): Promise<numbe
   const result = await conn.runAsync(
     `INSERT OR IGNORE INTO dives
       (device_id, fingerprint, datetime, duration_sec, max_depth, avg_depth, temp_min, o2,
-       ascent_warnings, fast_ascents, max_ascent_rate, raw)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       ascent_warnings, fast_ascents, max_ascent_rate, had_deco, raw)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     deviceId,
     dive.fingerprint,
     dive.datetime ?? null,
@@ -255,6 +289,7 @@ export async function insertDive(deviceId: number, dive: RawDive): Promise<numbe
     analysis.ascentEvents.length,
     analysis.fastAscents.length,
     Number.isFinite(analysis.maxAscentRate) ? analysis.maxAscentRate : null,
+    hadDeco(dive) ? 1 : 0,
     JSON.stringify(dive),
   );
   return result.changes > 0 ? result.lastInsertRowId : null;
@@ -568,6 +603,100 @@ export async function deleteSite(id: number): Promise<void> {
   const conn = await getDb();
   await conn.runAsync('DELETE FROM sites WHERE id = ?', id);
   notifyDataChanged();
+}
+
+/* ------------------------------------------------------------------------ */
+/* No-fly, statistics, photos                                               */
+/* ------------------------------------------------------------------------ */
+
+/** Dives of the last few days, for the no-fly reminder. */
+export async function recentDives(): Promise<{ datetime: string | null; durationSec: number | null; hadDeco: boolean }[]> {
+  const conn = await getDb();
+  const since = new Date(Date.now() - 4 * 24 * 3600 * 1000).toISOString().slice(0, 10);
+  const rows = await conn.getAllAsync<{ datetime: string | null; duration_sec: number | null; had_deco: number | null }>(
+    'SELECT datetime, duration_sec, had_deco FROM dives WHERE datetime >= ? ORDER BY datetime DESC',
+    since,
+  );
+  return rows.map((r) => ({ datetime: r.datetime, durationSec: r.duration_sec, hadDeco: r.had_deco === 1 }));
+}
+
+export type StatsDive = {
+  id: number;
+  datetime: string | null;
+  durationSec: number | null;
+  maxDepth: number | null;
+  tempMin: number | null;
+  ascentWarnings: number;
+  fastAscents: number;
+  maxAscentRate: number | null;
+  o2: number | null;
+  siteId: number | null;
+  siteName: string | null;
+  siteCountry: string | null;
+  siteRegion: string | null;
+};
+
+export async function statsDives(): Promise<StatsDive[]> {
+  const conn = await getDb();
+  const rows = await conn.getAllAsync<{
+    id: number;
+    datetime: string | null;
+    duration_sec: number | null;
+    max_depth: number | null;
+    temp_min: number | null;
+    ascent_warnings: number;
+    fast_ascents: number;
+    max_ascent_rate: number | null;
+    o2: number | null;
+    site_id: number | null;
+    site_name: string | null;
+    country: string | null;
+    region: string | null;
+  }>(
+    `SELECT d.id, d.datetime, d.duration_sec, d.max_depth, d.temp_min, d.ascent_warnings, d.fast_ascents,
+            d.max_ascent_rate, d.o2, d.site_id, s.name AS site_name, s.country, s.region
+     FROM dives d LEFT JOIN sites s ON s.id = d.site_id ORDER BY d.datetime`,
+  );
+  return rows.map((r) => ({
+    id: r.id,
+    datetime: r.datetime,
+    durationSec: r.duration_sec,
+    maxDepth: r.max_depth,
+    tempMin: r.temp_min,
+    ascentWarnings: r.ascent_warnings,
+    fastAscents: r.fast_ascents,
+    maxAscentRate: r.max_ascent_rate,
+    o2: r.o2,
+    siteId: r.site_id,
+    siteName: r.site_name,
+    siteCountry: r.country,
+    siteRegion: r.region,
+  }));
+}
+
+export type Photo = { id: number; diveId: number; uri: string; lat: number | null; lon: number | null; takenAt: string | null };
+
+export async function listPhotos(diveId: number): Promise<Photo[]> {
+  const conn = await getDb();
+  const rows = await conn.getAllAsync<{ id: number; dive_id: number; uri: string; lat: number | null; lon: number | null; taken_at: string | null }>(
+    'SELECT * FROM dive_photos WHERE dive_id = ? ORDER BY COALESCE(taken_at, created_at), id',
+    diveId,
+  );
+  return rows.map((r) => ({ id: r.id, diveId: r.dive_id, uri: r.uri, lat: r.lat, lon: r.lon, takenAt: r.taken_at }));
+}
+
+export async function addPhoto(p: { diveId: number; uri: string; lat: number | null; lon: number | null; takenAt: string | null }): Promise<void> {
+  const conn = await getDb();
+  await conn.runAsync('INSERT INTO dive_photos (dive_id, uri, lat, lon, taken_at) VALUES (?, ?, ?, ?, ?)', p.diveId, p.uri, p.lat, p.lon, p.takenAt);
+  notifyDataChanged();
+}
+
+export async function deletePhoto(id: number): Promise<string | null> {
+  const conn = await getDb();
+  const row = await conn.getFirstAsync<{ uri: string }>('SELECT uri FROM dive_photos WHERE id = ?', id);
+  await conn.runAsync('DELETE FROM dive_photos WHERE id = ?', id);
+  notifyDataChanged();
+  return row?.uri ?? null;
 }
 
 /** For tests and debugging. */

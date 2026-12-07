@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import * as Location from 'expo-location';
-import { useEffect, useMemo, useState } from 'react';
+import { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Button, Card } from '@/components/ui';
@@ -35,12 +35,13 @@ export default function SiteEdit() {
   }, []);
 
   // Name → known places in the world catalog (closest to the phone first).
+  const typedName = useDeferredValue(name);
   const matches = useMemo(() => {
-    if (name.trim().length < 3) return [];
-    return searchCatalog(name, { near: phone, limit: 4, minScore: 0.6 }).filter(
+    if (typedName.trim().length < 3) return [];
+    return searchCatalog(typedName, { near: phone, limit: 4, minScore: 0.6 }).filter(
       (m) => !coords || distanceKm(coords, m.item) > 0.2,
     );
-  }, [name, phone, coords]);
+  }, [typedName, phone, coords]);
 
   const applyMatch = (lat: number, lon: number, label: string | null, cat?: { id: string; cc: string }) => {
     setCoords({ lat, lon, accuracy: null });

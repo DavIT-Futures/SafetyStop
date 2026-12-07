@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { Alert, Pressable, SectionList, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Button } from '@/components/ui';
@@ -45,12 +45,13 @@ export default function SitePicker() {
     return list;
   }, [sites.data, query, ref?.lat, ref?.lon]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const deferredQuery = useDeferredValue(query);
   const catalogItems = useMemo(() => {
     const taken = new Set((sites.data ?? []).map((s) => s.catalogId).filter(Boolean));
-    const q = query.trim();
+    const q = deferredQuery.trim();
     const found = q.length >= 2 ? searchCatalog(q, { near: ref, limit: 15 }) : ref ? nearestCatalog(ref, 15, 50) : [];
     return found.filter((f) => !taken.has(f.item.id));
-  }, [sites.data, query, ref?.lat, ref?.lon]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [sites.data, deferredQuery, ref?.lat, ref?.lon]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const chooseCatalog = async (entry: CatalogSite) => {
     const siteId = await adoptCatalogSite(entry);

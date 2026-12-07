@@ -685,13 +685,44 @@ cancel_cb (void *ud)
 	return s->cancelled;
 }
 
+/*
+ * libdivecomputer warnings that describe normal behaviour of the supported
+ * computers. They are logged as info so they don't show up as problems.
+ */
+static const char *const benign_warnings[] = {
+	/* i330R/i770R store each profile in its own flash block, padded with 0xAA. */
+	"Profiles are not continuous",
+	"Skipping uninitialized logbook entry",
+	/* First connection or re-pairing: the PIN flow follows. */
+	"Access denied, no access code",
+	"Access denied, invalid access code",
+	"Unexpected sample with the same timestamp ignored",
+};
+
+static int
+ss_effective_level (int level, const char *message)
+{
+	if (!message)
+		return level;
+	/* i330R answers 13 ("invalid access code") when it wants a PIN: normal on first pairing. */
+	if (level == SS_LOG_ERROR && strstr (message, "Unexpected response code (13)"))
+		return SS_LOG_INFO;
+	if (level != SS_LOG_WARNING)
+		return level;
+	for (size_t i = 0; i < sizeof (benign_warnings) / sizeof (benign_warnings[0]); i++) {
+		if (strstr (message, benign_warnings[i]))
+			return SS_LOG_INFO;
+	}
+	return level;
+}
+
 static void
 log_cb (dc_context_t *ctx, dc_loglevel_t level, const char *file, unsigned int line,
 	const char *function, const char *message, void *ud)
 {
 	(void) ctx; (void) file; (void) line;
 	ss_session_t *s = ud;
-	ss_log (s, (int) level, "%s: %s", function, message);
+	ss_log (s, ss_effective_level ((int) level, message), "%s: %s", function, message);
 }
 
 /* ------------------------------------------------------------------------ */

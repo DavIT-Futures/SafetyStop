@@ -1,0 +1,281 @@
+import { Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import { FoundComputer, requestBluetoothPermissions, scanForDiveComputers, waitForBluetooth } from '@/ble/bleManager';
+import { DownloadHandle, downloadDives, SyncReport } from '@/ble/download';
+import { PinPrompt } from '@/components/PinPrompt';
+import { Badge, Button, Card, SectionTitle } from '@/components/ui';
+import { getMeta, listDevices } from '@/db/database';
+import { useQuery } from '@/db/store';
+import { diag } from '@/diagnostics';
+import { describe } from '@/diagnosticsMessages';
+import { formatTimestamp } from '@/dive/summary';
+import { colors, space } from '@/theme';
+
+type Phase = 'idle' | 'scanning' | 'downloading';
+type LiveWarning = { title: string; severity: 'info' | 'warning' | 'error'; count: number };
+
+const SCAN_TIMEOUT_MS = 30000;
+
+export default function SyncScreen() {
+  const devices = useQuery(listDevices);
+  const lastReport = useQuery(async () => {
+    const json = await getMeta('lastSyncReport');
+    return json ? (JSON.parse(json) as SyncReport) : null;
+  });
+
+  const verbose = useQuery(async () => (await getMeta('verboseLog')) === '1');
+  const [phase, setPhase] = useState<Phase>('idle');
+  const [found, setFound] = useState<FoundComputer[]>([]);
+  const [status, setStatus] = useState('');
+  const [progress, setProgress] = useState(0);
+  const [counts, setCounts] = useState({ received: 0, added: 0 });
+  const [warnings, setWarnings] = useState<LiveWarning[]>([]);
+  const [pinVisible, setPinVisible] = useState(false);
+  const [fullResync, setFullResync] = useState(false);
+
+  const stopScan = useRef<(() => void) | null>(null);
+  const scanTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const download = useRef<DownloadHandle | null>(null);
+  const pinResolver = useRef<((pin: string | null) => void) | null>(null);
+  const autoTarget = useRef<string | null>(null);
+
+  const endScan = useCallback(() => {
+    stopScan.current?.();
+    stopScan.current = null;
+    if (scanTimer.current) clearTimeout(scanTimer.current);
+    scanTimer.current = null;
+  }, []);
+
+  useEffect(
+    () => () => {
+      endScan();
+      download.current?.cancel();
+    },
+    [endScan],
+  );
+
+  const start = useCallback(
+    (computer: FoundComputer) => {
+      endScan();
+      diag('UI', `Selected ${computer.model} ${computer.bleName}${fullResync ? ' (full resync)' : ''}`);
+      setPhase('downloading');
+      setProgress(0);
+      setCounts({ received: 0, added: 0 });
+      setWarnings([]);
+
+      const handle = downloadDives(
+        computer.device.id,
+        computer.bleName,
+        computer.model,
+        {
+          onStatus: setStatus,
+          onProgress: setProgress,
+          onDive: (received, added) => setCounts({ received, added }),
+          onWarning: (level, message) => {
+            const d = describe(message, level);
+            if (d.severity === 'info') return;
+            setWarnings((list) => {
+              const existing = list.find((w) => w.title === d.title);
+              return existing
+                ? list.map((w) => (w === existing ? { ...w, count: w.count + 1 } : w))
+                : [...list, { title: d.title, severity: d.severity, count: 1 }];
+            });
+          },
+          requestPin: () =>
+            new Promise((resolve) => {
+              pinResolver.current = resolve;
+              setPinVisible(true);
+            }),
+        },
+        { fullResync, verbose: verbose.data ?? false },
+      );
+      download.current = handle;
+      handle.promise.then((report) => {
+        download.current = null;
+        setStatus(report.message);
+        setPhase('idle');
+        setFullResync(false);
+      });
+    },
+    [endScan, fullResync, verbose.data],
+  );
+
+  const scan = async (target?: string) => {
+    setFound([]);
+    setStatus('');
+    autoTarget.current = target ?? null;
+    if (!(await requestBluetoothPermissions())) {
+      setStatus('Brak uprawnień do Bluetooth. Włącz je w ustawieniach telefonu.');
+      return;
+    }
+    try {
+      await waitForBluetooth();
+    } catch (e) {
+      setStatus((e as Error).message);
+      return;
+    }
+    setPhase('scanning');
+    setStatus(target ? `Szukam ${target}… Włącz Bluetooth w komputerze nurkowym.` : 'Szukam komputera… Włącz Bluetooth w komputerze nurkowym.');
+    stopScan.current = scanForDiveComputers(
+      (c) => {
+        if (autoTarget.current && c.bleName === autoTarget.current) {
+          start(c);
+          return;
+        }
+        setFound((list) => (list.some((x) => x.device.id === c.device.id) ? list : [...list, c]));
+      },
+      (e) => {
+        endScan();
+        setStatus(`Błąd skanowania: ${e.message}`);
+        setPhase('idle');
+      },
+    );
+    scanTimer.current = setTimeout(() => {
+      endScan();
+      setPhase('idle');
+      setStatus('Nie znaleziono komputera. Sprawdź, czy ma włączony Bluetooth, i spróbuj ponownie.');
+    }, SCAN_TIMEOUT_MS);
+  };
+
+  const onPin = (pin: string | null) => {
+    setPinVisible(false);
+    pinResolver.current?.(pin);
+    pinResolver.current = null;
+  };
+
+  const known = devices.data ?? [];
+  const report = lastReport.data;
+
+  return (
+    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+      {phase === 'idle' ? (
+        <>
+          {known.map((d) => (
+            <Card key={d.id}>
+              <View style={styles.deviceHead}>
+                <Ionicons name="watch-outline" size={26} color={colors.accent} />
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.deviceName}>{d.model}</Text>
+                  <Text style={styles.meta}>
+                    {d.bleName}
+                    {d.lastSync ? ` · ostatnio ${formatTimestamp(d.lastSync)}` : ''}
+                  </Text>
+                </View>
+              </View>
+              <Button title={fullResync ? 'Zgraj wszystko od nowa' : 'Zgraj nowe nurkowania'} icon="sync" onPress={() => scan(d.bleName)} />
+            </Card>
+          ))}
+          <Button
+            title={known.length ? 'Inny komputer' : 'Szukaj komputera nurkowego'}
+            icon="bluetooth"
+            variant={known.length ? 'secondary' : 'primary'}
+            onPress={() => scan()}
+          />
+          {known.length ? (
+            <Pressable onPress={() => setFullResync((v) => !v)} style={styles.toggle}>
+              <Ionicons name={fullResync ? 'checkbox' : 'square-outline'} size={20} color={colors.muted} />
+              <Text style={styles.toggleText}>Zgraj wszystkie nurkowania od nowa (nie tylko nowe)</Text>
+            </Pressable>
+          ) : null}
+        </>
+      ) : (
+        <Button title="Anuluj" icon="close" variant="secondary" onPress={() => {
+          endScan();
+          if (download.current) download.current.cancel();
+          else setPhase('idle');
+        }} />
+      )}
+
+      {status ? <Text style={styles.status}>{status}</Text> : null}
+
+      {phase === 'scanning' ? (
+        <>
+          <ActivityIndicator color={colors.accent} style={{ marginTop: space.l }} />
+          {found.map((c) => (
+            <Card key={c.device.id} onPress={() => start(c)}>
+              <Text style={styles.deviceName}>{c.model}</Text>
+              <Text style={styles.meta}>
+                {c.bleName}
+                {c.rssi !== null ? ` · sygnał ${c.rssi} dBm` : ''}
+              </Text>
+            </Card>
+          ))}
+        </>
+      ) : null}
+
+      {phase === 'downloading' ? (
+        <Card>
+          <View style={styles.progressTrack}>
+            <View style={[styles.progressFill, { width: `${Math.round(progress * 100)}%` }]} />
+          </View>
+          <View style={styles.countsRow}>
+            <Text style={styles.count}>{Math.round(progress * 100)}%</Text>
+            <Text style={styles.count}>
+              zgrane: {counts.received} · nowe: {counts.added}
+            </Text>
+          </View>
+          <Text style={styles.hint}>Trzymaj zegarek blisko telefonu i nie wyłączaj ekranu.</Text>
+        </Card>
+      ) : null}
+
+      {warnings.length ? (
+        <Card>
+          {warnings.map((w) => (
+            <View key={w.title} style={styles.warningRow}>
+              <Ionicons name={w.severity === 'error' ? 'close-circle' : 'warning'} size={18} color={w.severity === 'error' ? colors.error : colors.warning} />
+              <Text style={styles.warningText}>{w.title}</Text>
+              {w.count > 1 ? <Text style={styles.meta}>×{w.count}</Text> : null}
+            </View>
+          ))}
+        </Card>
+      ) : null}
+
+      {phase === 'idle' && report ? (
+        <>
+          <SectionTitle>Ostatnie zgrywanie</SectionTitle>
+          <Card onPress={() => router.push('/diagnostics')}>
+            <View style={styles.reportHead}>
+              <Ionicons name={report.ok ? 'checkmark-circle' : 'alert-circle'} size={22} color={report.ok ? colors.accent : colors.error} />
+              <Text style={styles.deviceName}>{report.message}</Text>
+            </View>
+            <Text style={styles.meta}>
+              {formatTimestamp(report.at)} · {report.model} · {report.durationSec} s
+            </Text>
+            <View style={styles.badges}>
+              <Badge text={`nowe ${report.added}`} tone="accent" />
+              {report.warnings ? <Badge text={`ostrzeżenia ${report.warnings}`} tone="warning" /> : null}
+              {report.errors ? <Badge text={`błędy ${report.errors}`} tone="error" /> : null}
+            </View>
+            <Text style={styles.link}>Diagnostyka →</Text>
+          </Card>
+        </>
+      ) : null}
+
+      <PinPrompt visible={pinVisible} onSubmit={onPin} />
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.background },
+  content: { padding: space.l, gap: space.m, paddingBottom: 48 },
+  deviceHead: { flexDirection: 'row', alignItems: 'center', gap: space.m, marginBottom: space.m },
+  deviceName: { color: colors.text, fontSize: 17, fontWeight: '700', flexShrink: 1 },
+  meta: { color: colors.muted, fontSize: 13, marginTop: 2 },
+  status: { color: colors.muted, fontSize: 15 },
+  toggle: { flexDirection: 'row', alignItems: 'center', gap: space.s, paddingVertical: space.s },
+  toggleText: { color: colors.muted, fontSize: 14, flex: 1 },
+  progressTrack: { height: 8, backgroundColor: colors.surfaceAlt, borderRadius: 4, overflow: 'hidden' },
+  progressFill: { height: 8, backgroundColor: colors.accent },
+  countsRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: space.s },
+  count: { color: colors.text, fontSize: 15, fontWeight: '600' },
+  hint: { color: colors.muted, fontSize: 13, marginTop: space.s },
+  warningRow: { flexDirection: 'row', alignItems: 'center', gap: space.s, paddingVertical: 4 },
+  warningText: { color: colors.text, fontSize: 14, flex: 1 },
+  reportHead: { flexDirection: 'row', alignItems: 'center', gap: space.s },
+  badges: { flexDirection: 'row', gap: space.s, marginTop: space.s, flexWrap: 'wrap' },
+  link: { color: colors.accent, fontSize: 14, marginTop: space.s },
+});

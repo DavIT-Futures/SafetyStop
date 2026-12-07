@@ -1,0 +1,122 @@
+import * as Application from 'expo-application';
+import { File, Paths } from 'expo-file-system';
+import { router } from 'expo-router';
+import * as Sharing from 'expo-sharing';
+import * as Updates from 'expo-updates';
+import { useState } from 'react';
+import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import { forgetPairing } from '@/ble/download';
+import { versionLabel } from '@/components/UpdateBanner';
+import { Row, SectionTitle } from '@/components/ui';
+import { exportAll, listDevices, updateDevice } from '@/db/database';
+import { useQuery } from '@/db/store';
+import { diag } from '@/diagnostics';
+import { formatTimestamp } from '@/dive/summary';
+import { colors, space } from '@/theme';
+
+export default function MoreScreen() {
+  const devices = useQuery(listDevices);
+  const [checking, setChecking] = useState(false);
+
+  const checkUpdates = async () => {
+    if (!Updates.isEnabled) {
+      Alert.alert('Aktualizacje', 'Aktualizacje nie działają w wersji deweloperskiej.');
+      return;
+    }
+    setChecking(true);
+    try {
+      const result = await Updates.checkForUpdateAsync();
+      if (result.isAvailable) {
+        await Updates.fetchUpdateAsync();
+        Alert.alert('Nowa wersja pobrana', 'Uruchomić aplikację ponownie, żeby ją włączyć?', [
+          { text: 'Później', style: 'cancel' },
+          { text: 'Uruchom ponownie', onPress: () => Updates.reloadAsync().catch(() => {}) },
+        ]);
+      } else {
+        Alert.alert('Aktualizacje', 'Masz najnowszą wersję.');
+      }
+    } catch (e) {
+      diag('UPDATE', `Manual check failed: ${(e as Error).message}`);
+      Alert.alert('Aktualizacje', `Nie udało się sprawdzić: ${(e as Error).message}`);
+    } finally {
+      setChecking(false);
+    }
+  };
+
+  const exportLogbook = async () => {
+    try {
+      const data = await exportAll();
+      const file = new File(Paths.cache, `safetystop-logbook-${new Date().toISOString().slice(0, 10)}.json`);
+      file.create({ overwrite: true });
+      await file.write(JSON.stringify(data, null, 1));
+      await Sharing.shareAsync(file.uri, { mimeType: 'application/json', dialogTitle: 'Eksport logbooka' });
+    } catch (e) {
+      Alert.alert('Eksport', `Nie udało się: ${(e as Error).message}`);
+    }
+  };
+
+  const deviceActions = (id: number, bleName: string, model: string) =>
+    Alert.alert(model, bleName, [
+      {
+        text: 'Następnym razem zgraj wszystko',
+        onPress: () => updateDevice(id, { fingerprint: null }),
+      },
+      {
+        text: 'Zapomnij parowanie (PIN)',
+        style: 'destructive',
+        onPress: async () => {
+          await forgetPairing(bleName);
+          Alert.alert('Gotowe', 'Przy następnym połączeniu komputer poprosi o PIN.');
+        },
+      },
+      { text: 'Anuluj', style: 'cancel' },
+    ]);
+
+  return (
+    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+      <SectionTitle>Komputery nurkowe</SectionTitle>
+      <View style={styles.group}>
+        {(devices.data ?? []).length === 0 ? <Row icon="watch-outline" label="Brak — zgraj nurkowania w zakładce Zgraj" /> : null}
+        {(devices.data ?? []).map((d) => (
+          <Row
+            key={d.id}
+            icon="watch-outline"
+            label={d.model}
+            value={d.lastSync ? formatTimestamp(d.lastSync) : d.bleName}
+            onPress={() => deviceActions(d.id, d.bleName, d.model)}
+          />
+        ))}
+      </View>
+
+      <SectionTitle>Dane</SectionTitle>
+      <View style={styles.group}>
+        <Row icon="share-outline" label="Eksportuj logbook (JSON)" onPress={exportLogbook} />
+      </View>
+
+      <SectionTitle>Pomoc</SectionTitle>
+      <View style={styles.group}>
+        <Row icon="pulse-outline" label="Diagnostyka" onPress={() => router.push('/diagnostics')} />
+        <Row icon="cloud-download-outline" label={checking ? 'Sprawdzam…' : 'Sprawdź aktualizacje'} onPress={checkUpdates} />
+      </View>
+
+      <SectionTitle>O aplikacji</SectionTitle>
+      <View style={styles.group}>
+        <Row icon="information-circle-outline" label="Wersja" value={`${Application.nativeApplicationVersion ?? '?'} (${Application.nativeBuildVersion ?? '?'})`} />
+        <Row icon="git-branch-outline" label="Kod" value={versionLabel()} />
+        <Row icon="radio-outline" label="Kanał aktualizacji" value={Updates.channel ?? '–'} />
+      </View>
+
+      <Text style={styles.footer}>
+        SafetyStop · logbook nurkowy{'\n'}Komunikacja z komputerami nurkowymi: libdivecomputer (LGPL-2.1)
+      </Text>
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.background },
+  content: { padding: space.l, paddingBottom: 48 },
+  group: { borderRadius: 12, overflow: 'hidden', borderWidth: 1, borderColor: colors.border },
+  footer: { color: colors.muted, fontSize: 12, textAlign: 'center', marginTop: space.xl, lineHeight: 18 },
+});

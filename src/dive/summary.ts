@@ -24,3 +24,50 @@ export function minTemperature(dive: RawDive): number | undefined {
   const temps = dive.samples.map((s) => s.temp).filter((t): t is number => t !== undefined);
   return temps.length ? Math.min(...temps) : undefined;
 }
+
+const MONTHS = ['sty', 'lut', 'mar', 'kwi', 'maj', 'cze', 'lip', 'sie', 'wrz', 'paź', 'lis', 'gru'];
+
+/** "3 sty 2024" */
+export function formatDate(iso?: string | null): string {
+  if (!iso) return 'Brak daty';
+  const [y, m, d] = iso.slice(0, 10).split('-').map(Number);
+  return `${d} ${MONTHS[m - 1] ?? m} ${y}`;
+}
+
+/** "04:01" */
+export function formatTime(iso?: string | null): string {
+  return iso ? iso.slice(11, 16) : '';
+}
+
+/** "12 h 40 min" */
+export function formatHours(totalSec: number): string {
+  const h = Math.floor(totalSec / 3600);
+  const m = Math.round((totalSec % 3600) / 60);
+  return h > 0 ? `${h} h ${m} min` : `${m} min`;
+}
+
+export function formatMinutes(sec?: number | null): string {
+  return sec === undefined || sec === null ? '–' : String(Math.round(sec / 60));
+}
+
+export function formatDepth(m?: number | null): string {
+  return m === undefined || m === null ? '–' : m.toFixed(1);
+}
+
+/** "1 h 25 min" from minutes. */
+export function formatInterval(min: number): string {
+  const h = Math.floor(min / 60);
+  const m = min % 60;
+  if (h >= 48) return `${Math.round(h / 24)} dni`;
+  return h > 0 ? `${h} h ${m} min` : `${m} min`;
+}
+
+/** Local "3 sty 2024, 18:05" for a UTC ISO timestamp (sync times, not dive times). */
+export function formatTimestamp(isoUtc?: string | null): string {
+  if (!isoUtc) return '';
+  const d = new Date(isoUtc);
+  if (Number.isNaN(d.getTime())) return '';
+  const hh = String(d.getHours()).padStart(2, '0');
+  const mm = String(d.getMinutes()).padStart(2, '0');
+  return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}, ${hh}:${mm}`;
+}

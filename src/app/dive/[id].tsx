@@ -1,0 +1,187 @@
+import { Ionicons } from '@expo/vector-icons';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { useMemo, useState } from 'react';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+
+import { ProfileChart, ProfileLegend } from '@/components/ProfileChart';
+import { Card, Row, SectionTitle, Stat } from '@/components/ui';
+import { deleteDive, getDive, getPreviousDive, updateDive } from '@/db/database';
+import { useQuery } from '@/db/store';
+import { analyzeDive, surfaceIntervalMin } from '@/dive/analysis';
+import { formatDate, formatDepth, formatInterval, formatMinutes, formatTime } from '@/dive/summary';
+import { colors, space } from '@/theme';
+
+export default function DiveScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const diveId = Number(id);
+  const { data: dive, loading } = useQuery(() => getDive(diveId), [diveId]);
+  const previous = useQuery(() => getPreviousDive(dive?.datetime ?? null), [dive?.datetime]);
+  const analysis = useMemo(() => (dive ? analyzeDive(dive.raw) : null), [dive]);
+
+  if (!dive || !analysis) {
+    return <View style={styles.screen}>{loading ? null : <Text style={styles.muted}>Nie znaleziono nurkowania.</Text>}</View>;
+  }
+
+  const raw = dive.raw;
+  const interval = surfaceIntervalMin(previous.data ?? null, dive.datetime);
+  const gas = raw.gasmixes[0];
+  const tank = raw.tanks[0];
+  const tooFast = analysis.fastAscents.length > 0;
+
+  const confirmDelete = () =>
+    Alert.alert('Usunąć nurkowanie?', 'Zostanie usunięte z logbooka w telefonie. Przy pełnym ponownym zgraniu wróci z komputera.', [
+      { text: 'Anuluj', style: 'cancel' },
+      {
+        text: 'Usuń',
+        style: 'destructive',
+        onPress: async () => {
+          await deleteDive(dive.id);
+          router.back();
+        },
+      },
+    ]);
+
+  return (
+    <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <Stack.Screen
+        options={{
+          title: `Nurkowanie #${dive.number}`,
+          headerRight: () => (
+            <Pressable onPress={confirmDelete} hitSlop={12}>
+              <Ionicons name="trash-outline" size={22} color={colors.muted} />
+            </Pressable>
+          ),
+        }}
+      />
+
+      <Text style={styles.date}>
+        {formatDate(dive.datetime)}, {formatTime(dive.datetime)}
+      </Text>
+
+      <Pressable onPress={() => router.push({ pathname: '/site-picker', params: { diveId: String(dive.id) } })}>
+        <Card style={styles.siteCard}>
+          <Ionicons name="location" size={20} color={dive.siteName ? colors.accent : colors.muted} />
+          <Text style={[styles.siteName, !dive.siteName && styles.muted]} numberOfLines={1}>
+            {dive.siteName ?? 'Dodaj miejsce nurkowe'}
+          </Text>
+          <Ionicons name="chevron-forward" size={18} color={colors.muted} />
+        </Card>
+      </Pressable>
+
+      <Card>
+        <View style={styles.stats}>
+          <Stat label="maks. głębokość" value={formatDepth(dive.maxDepth)} unit="m" />
+          <Stat label="czas" value={formatMinutes(dive.durationSec)} unit="min" />
+          <Stat label="średnia głęb." value={formatDepth(dive.avgDepth)} unit="m" />
+          <Stat label="min. temp." value={dive.tempMin !== null ? dive.tempMin.toFixed(0) : '–'} unit="°C" />
+          <Stat label="gaz" value={gas ? (gas.o2 > 21.5 ? `EAN${Math.round(gas.o2)}` : 'powietrze') : '–'} />
+          <Stat label="przerwa" value={interval !== null ? formatInterval(interval) : '–'} />
+        </View>
+      </Card>
+
+      <SectionTitle>Profil</SectionTitle>
+      <Card>
+        <ProfileChart analysis={analysis} />
+        <ProfileLegend hasFast={analysis.fastAscents.length > 0} hasAlarms={analysis.ascentEvents.length > 0} />
+      </Card>
+
+      <SectionTitle>Wynurzanie</SectionTitle>
+      <Card>
+        <View style={styles.stats}>
+          <Stat
+            label={`najszybsze (na ${analysis.maxAscentRateDepth.toFixed(0)} m)`}
+            value={analysis.maxAscentRate.toFixed(1)}
+            unit="m/min"
+            tone={tooFast ? 'warning' : undefined}
+          />
+          <Stat label="alarmy komputera" value={String(analysis.ascentEvents.length)} tone={analysis.ascentEvents.length ? 'warning' : undefined} />
+          <Stat
+            label="przystanek 3–6 m"
+            value={formatMinutes(analysis.safetyStopSec)}
+            unit="min"
+            tone={analysis.safetyStopSec < 180 && (dive.maxDepth ?? 0) > 10 ? 'warning' : undefined}
+          />
+        </View>
+        <Text style={styles.hint}>
+          Limit komputerów Aqualung: 9 m/min do 18 m, 18 m/min głębiej. Prędkość liczona z ok. 10 s profilu, więc krótki ruch ręką jej nie
+          zawyża.
+        </Text>
+        {analysis.fastAscents.map((s, i) => (
+          <Text key={i} style={styles.fastItem}>
+            • {formatMinutes(s.from)}–{formatMinutes(s.to)} min: {s.maxRate.toFixed(1)} m/min na {s.depth.toFixed(1)} m
+          </Text>
+        ))}
+      </Card>
+
+      <SectionTitle>Notatki</SectionTitle>
+      <DiveNotes key={dive.id} id={dive.id} buddy={dive.buddy} notes={dive.notes} rating={dive.rating} />
+
+      <SectionTitle>Szczegóły</SectionTitle>
+      <View style={styles.details}>
+        <Row label="Komputer" value={dive.deviceModel} />
+        <Row label="Woda" value={raw.water === 'fresh' ? 'słodka' : raw.water === 'salt' ? 'słona' : null} />
+        {tank ? <Row label="Ciśnienie w butli" value={tank.beginPressure ? `${Math.round(tank.beginPressure)} → ${Math.round(tank.endPressure)} bar` : null} /> : null}
+        <Row label="Temperatura na powierzchni" value={raw.tempSurface !== undefined ? `${raw.tempSurface.toFixed(0)}°C` : null} />
+        <Row label="Liczba próbek" value={String(raw.samples.length)} />
+      </View>
+    </ScrollView>
+  );
+}
+
+function DiveNotes(props: { id: number; buddy: string | null; notes: string | null; rating: number | null }) {
+  const [buddy, setBuddy] = useState(props.buddy ?? '');
+  const [notes, setNotes] = useState(props.notes ?? '');
+  return (
+    <View style={styles.inputs}>
+      <TextInput
+        style={styles.input}
+        placeholder="Partner (buddy)"
+        placeholderTextColor={colors.muted}
+        value={buddy}
+        onChangeText={setBuddy}
+        onEndEditing={() => updateDive(props.id, { buddy: buddy.trim() || null })}
+      />
+      <TextInput
+        style={[styles.input, styles.notes]}
+        placeholder="Co widziałeś, warunki, prąd…"
+        placeholderTextColor={colors.muted}
+        value={notes}
+        onChangeText={setNotes}
+        onEndEditing={() => updateDive(props.id, { notes: notes.trim() || null })}
+        multiline
+      />
+      <View style={styles.rating}>
+        {[1, 2, 3, 4, 5].map((n) => (
+          <Pressable key={n} hitSlop={6} onPress={() => updateDive(props.id, { rating: props.rating === n ? null : n })}>
+            <Ionicons name={(props.rating ?? 0) >= n ? 'star' : 'star-outline'} size={28} color={colors.warning} />
+          </Pressable>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.background },
+  content: { padding: space.l, gap: space.m, paddingBottom: 48 },
+  muted: { color: colors.muted },
+  date: { color: colors.muted, fontSize: 15 },
+  siteCard: { flexDirection: 'row', alignItems: 'center', gap: space.s, paddingVertical: space.m },
+  siteName: { color: colors.text, fontSize: 17, fontWeight: '600', flex: 1 },
+  stats: { flexDirection: 'row', flexWrap: 'wrap', gap: space.s },
+  hint: { color: colors.muted, fontSize: 12, marginTop: space.s },
+  fastItem: { color: colors.warning, fontSize: 13, marginTop: 4 },
+  inputs: { gap: space.s },
+  input: {
+    backgroundColor: colors.surface,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.border,
+    color: colors.text,
+    fontSize: 16,
+    padding: space.m,
+  },
+  notes: { minHeight: 90, textAlignVertical: 'top' },
+  rating: { flexDirection: 'row', gap: space.s, paddingVertical: space.s },
+  details: { borderRadius: 12, overflow: 'hidden', borderWidth: 1, borderColor: colors.border },
+});

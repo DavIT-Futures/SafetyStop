@@ -1,0 +1,490 @@
+import * as SQLite from 'expo-sqlite';
+
+import type { RawDive } from '@modules/dive-computer';
+
+import { analyzeDive } from '@/dive/analysis';
+import { minTemperature } from '@/dive/summary';
+
+import { notifyDataChanged } from './store';
+
+/* ------------------------------------------------------------------------ */
+/* Types                                                                    */
+/* ------------------------------------------------------------------------ */
+
+export type Device = {
+  id: number;
+  bleName: string;
+  model: string;
+  serial: number | null;
+  firmware: number | null;
+  lastSync: string | null;
+  /** Fingerprint of the newest downloaded dive: next download stops there. */
+  fingerprint: string | null;
+};
+
+export type Site = {
+  id: number;
+  name: string;
+  region: string | null;
+  lat: number | null;
+  lon: number | null;
+  notes: string | null;
+  diveCount: number;
+  lastDive: string | null;
+};
+
+export type DiveSummary = {
+  id: number;
+  number: number;
+  datetime: string | null;
+  durationSec: number | null;
+  maxDepth: number | null;
+  avgDepth: number | null;
+  tempMin: number | null;
+  o2: number | null;
+  ascentWarnings: number;
+  fastAscents: number;
+  maxAscentRate: number | null;
+  siteId: number | null;
+  siteName: string | null;
+  rating: number | null;
+};
+
+export type DiveDetail = DiveSummary & {
+  deviceId: number | null;
+  deviceModel: string | null;
+  fingerprint: string;
+  buddy: string | null;
+  notes: string | null;
+  raw: RawDive;
+};
+
+export type LogbookStats = {
+  dives: number;
+  totalSec: number;
+  maxDepth: number | null;
+  minTemp: number | null;
+  lastDive: string | null;
+};
+
+/* ------------------------------------------------------------------------ */
+/* Connection and migrations                                                */
+/* ------------------------------------------------------------------------ */
+
+let db: SQLite.SQLiteDatabase | null = null;
+let ready: Promise<SQLite.SQLiteDatabase> | null = null;
+
+const MIGRATIONS: string[] = [
+  // 1: initial schema
+  `
+  CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY NOT NULL, value TEXT);
+  CREATE TABLE IF NOT EXISTS devices (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    ble_name TEXT NOT NULL UNIQUE,
+    model TEXT NOT NULL,
+    serial INTEGER,
+    firmware INTEGER,
+    last_sync TEXT,
+    fingerprint TEXT
+  );
+  CREATE TABLE IF NOT EXISTS sites (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    region TEXT,
+    lat REAL,
+    lon REAL,
+    notes TEXT,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  CREATE TABLE IF NOT EXISTS dives (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    device_id INTEGER REFERENCES devices(id) ON DELETE SET NULL,
+    fingerprint TEXT NOT NULL,
+    datetime TEXT,
+    duration_sec INTEGER,
+    max_depth REAL,
+    avg_depth REAL,
+    temp_min REAL,
+    o2 REAL,
+    ascent_warnings INTEGER NOT NULL DEFAULT 0,
+    fast_ascents INTEGER NOT NULL DEFAULT 0,
+    max_ascent_rate REAL,
+    site_id INTEGER REFERENCES sites(id) ON DELETE SET NULL,
+    buddy TEXT,
+    notes TEXT,
+    rating INTEGER,
+    raw TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    UNIQUE (device_id, fingerprint)
+  );
+  CREATE INDEX IF NOT EXISTS dives_datetime ON dives (datetime);
+  CREATE INDEX IF NOT EXISTS dives_site ON dives (site_id);
+  `,
+];
+
+export function getDb(): Promise<SQLite.SQLiteDatabase> {
+  if (!ready) {
+    ready = (async () => {
+      const conn = await SQLite.openDatabaseAsync('safetystop.db');
+      await conn.execAsync('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
+      const row = await conn.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
+      let current = row?.user_version ?? 0;
+      while (current < MIGRATIONS.length) {
+        await conn.withTransactionAsync(async () => {
+          await conn.execAsync(MIGRATIONS[current]);
+        });
+        current++;
+        await conn.execAsync(`PRAGMA user_version = ${current}`);
+      }
+      db = conn;
+      return conn;
+    })();
+  }
+  return ready;
+}
+
+/* ------------------------------------------------------------------------ */
+/* Meta (settings, last sync report)                                        */
+/* ------------------------------------------------------------------------ */
+
+export async function getMeta(key: string): Promise<string | null> {
+  const conn = await getDb();
+  const row = await conn.getFirstAsync<{ value: string | null }>('SELECT value FROM meta WHERE key = ?', key);
+  return row?.value ?? null;
+}
+
+export async function setMeta(key: string, value: string | null): Promise<void> {
+  const conn = await getDb();
+  await conn.runAsync('INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value', key, value);
+  notifyDataChanged();
+}
+
+/* ------------------------------------------------------------------------ */
+/* Devices                                                                  */
+/* ------------------------------------------------------------------------ */
+
+type DeviceRow = {
+  id: number;
+  ble_name: string;
+  model: string;
+  serial: number | null;
+  firmware: number | null;
+  last_sync: string | null;
+  fingerprint: string | null;
+};
+
+const toDevice = (r: DeviceRow): Device => ({
+  id: r.id,
+  bleName: r.ble_name,
+  model: r.model,
+  serial: r.serial,
+  firmware: r.firmware,
+  lastSync: r.last_sync,
+  fingerprint: r.fingerprint,
+});
+
+export async function listDevices(): Promise<Device[]> {
+  const conn = await getDb();
+  const rows = await conn.getAllAsync<DeviceRow>('SELECT * FROM devices ORDER BY last_sync DESC NULLS LAST, id DESC');
+  return rows.map(toDevice);
+}
+
+export async function upsertDevice(bleName: string, model: string): Promise<Device> {
+  const conn = await getDb();
+  await conn.runAsync(
+    'INSERT INTO devices (ble_name, model) VALUES (?, ?) ON CONFLICT(ble_name) DO UPDATE SET model = excluded.model',
+    bleName,
+    model,
+  );
+  const row = await conn.getFirstAsync<DeviceRow>('SELECT * FROM devices WHERE ble_name = ?', bleName);
+  return toDevice(row!);
+}
+
+export async function updateDevice(
+  id: number,
+  fields: Partial<Pick<Device, 'serial' | 'firmware' | 'lastSync' | 'fingerprint'>>,
+): Promise<void> {
+  const conn = await getDb();
+  const map: Record<string, string> = { serial: 'serial', firmware: 'firmware', lastSync: 'last_sync', fingerprint: 'fingerprint' };
+  const keys = Object.keys(fields) as (keyof typeof fields)[];
+  if (!keys.length) return;
+  const sets = keys.map((k) => `${map[k]} = ?`).join(', ');
+  await conn.runAsync(`UPDATE devices SET ${sets} WHERE id = ?`, ...keys.map((k) => fields[k] ?? null), id);
+  notifyDataChanged();
+}
+
+/* ------------------------------------------------------------------------ */
+/* Dives                                                                    */
+/* ------------------------------------------------------------------------ */
+
+/** Saves a downloaded dive. Returns true if it was new. */
+export async function insertDive(deviceId: number, dive: RawDive): Promise<boolean> {
+  const conn = await getDb();
+  const analysis = analyzeDive(dive);
+  const o2 = dive.gasmixes[0]?.o2 ?? null;
+  const result = await conn.runAsync(
+    `INSERT OR IGNORE INTO dives
+      (device_id, fingerprint, datetime, duration_sec, max_depth, avg_depth, temp_min, o2,
+       ascent_warnings, fast_ascents, max_ascent_rate, raw)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    deviceId,
+    dive.fingerprint,
+    dive.datetime ?? null,
+    dive.durationSec ?? null,
+    dive.maxDepth ?? null,
+    dive.avgDepth ?? null,
+    minTemperature(dive) ?? null,
+    o2,
+    analysis.ascentEvents.length,
+    analysis.fastAscents.length,
+    Number.isFinite(analysis.maxAscentRate) ? analysis.maxAscentRate : null,
+    JSON.stringify(dive),
+  );
+  return result.changes > 0;
+}
+
+const SUMMARY_SELECT = `
+  SELECT d.id, d.datetime, d.duration_sec, d.max_depth, d.avg_depth, d.temp_min, d.o2,
+         d.ascent_warnings, d.fast_ascents, d.max_ascent_rate, d.site_id, d.rating,
+         s.name AS site_name,
+         (SELECT COUNT(*) FROM dives d2
+           WHERE COALESCE(d2.datetime, '') < COALESCE(d.datetime, '')
+              OR (COALESCE(d2.datetime, '') = COALESCE(d.datetime, '') AND d2.id <= d.id)) AS number
+  FROM dives d LEFT JOIN sites s ON s.id = d.site_id`;
+
+type SummaryRow = {
+  id: number;
+  number: number;
+  datetime: string | null;
+  duration_sec: number | null;
+  max_depth: number | null;
+  avg_depth: number | null;
+  temp_min: number | null;
+  o2: number | null;
+  ascent_warnings: number;
+  fast_ascents: number;
+  max_ascent_rate: number | null;
+  site_id: number | null;
+  site_name: string | null;
+  rating: number | null;
+};
+
+const toSummary = (r: SummaryRow): DiveSummary => ({
+  id: r.id,
+  number: r.number,
+  datetime: r.datetime,
+  durationSec: r.duration_sec,
+  maxDepth: r.max_depth,
+  avgDepth: r.avg_depth,
+  tempMin: r.temp_min,
+  o2: r.o2,
+  ascentWarnings: r.ascent_warnings,
+  fastAscents: r.fast_ascents,
+  maxAscentRate: r.max_ascent_rate,
+  siteId: r.site_id,
+  siteName: r.site_name,
+  rating: r.rating,
+});
+
+export async function listDives(filter: { siteId?: number } = {}): Promise<DiveSummary[]> {
+  const conn = await getDb();
+  const rows =
+    filter.siteId !== undefined
+      ? await conn.getAllAsync<SummaryRow>(`${SUMMARY_SELECT} WHERE d.site_id = ? ORDER BY d.datetime DESC, d.id DESC`, filter.siteId)
+      : await conn.getAllAsync<SummaryRow>(`${SUMMARY_SELECT} ORDER BY d.datetime DESC, d.id DESC`);
+  return rows.map(toSummary);
+}
+
+export async function getDive(id: number): Promise<DiveDetail | null> {
+  const conn = await getDb();
+  const summary = await conn.getFirstAsync<SummaryRow>(`${SUMMARY_SELECT} WHERE d.id = ?`, id);
+  if (!summary) return null;
+  const row = await conn.getFirstAsync<{
+    device_id: number | null;
+    device_model: string | null;
+    fingerprint: string;
+    buddy: string | null;
+    notes: string | null;
+    raw: string;
+  }>(
+    `SELECT d.device_id, dv.model AS device_model, d.fingerprint, d.buddy, d.notes, d.raw
+     FROM dives d LEFT JOIN devices dv ON dv.id = d.device_id WHERE d.id = ?`,
+    id,
+  );
+  if (!row) return null;
+  return {
+    ...toSummary(summary),
+    deviceId: row.device_id,
+    deviceModel: row.device_model,
+    fingerprint: row.fingerprint,
+    buddy: row.buddy,
+    notes: row.notes,
+    raw: JSON.parse(row.raw) as RawDive,
+  };
+}
+
+/** The dive right before this one (for the surface interval). */
+export async function getPreviousDive(datetime: string | null): Promise<{ datetime: string | null; durationSec: number | null } | null> {
+  if (!datetime) return null;
+  const conn = await getDb();
+  const row = await conn.getFirstAsync<{ datetime: string | null; duration_sec: number | null }>(
+    'SELECT datetime, duration_sec FROM dives WHERE datetime < ? ORDER BY datetime DESC LIMIT 1',
+    datetime,
+  );
+  return row ? { datetime: row.datetime, durationSec: row.duration_sec } : null;
+}
+
+export async function updateDive(
+  id: number,
+  fields: Partial<{ siteId: number | null; buddy: string | null; notes: string | null; rating: number | null }>,
+): Promise<void> {
+  const conn = await getDb();
+  const map: Record<string, string> = { siteId: 'site_id', buddy: 'buddy', notes: 'notes', rating: 'rating' };
+  const keys = Object.keys(fields) as (keyof typeof fields)[];
+  if (!keys.length) return;
+  await conn.runAsync(
+    `UPDATE dives SET ${keys.map((k) => `${map[k]} = ?`).join(', ')} WHERE id = ?`,
+    ...keys.map((k) => fields[k] ?? null),
+    id,
+  );
+  notifyDataChanged();
+}
+
+/** Same site for all dives of that calendar day without a site yet. */
+export async function setSiteForDay(datetime: string, siteId: number): Promise<number> {
+  const conn = await getDb();
+  const day = datetime.slice(0, 10);
+  const result = await conn.runAsync(
+    "UPDATE dives SET site_id = ? WHERE site_id IS NULL AND substr(datetime, 1, 10) = ?",
+    siteId,
+    day,
+  );
+  notifyDataChanged();
+  return result.changes;
+}
+
+/** Other dives of the same day that have no site yet. */
+export async function countUnassignedOnDay(datetime: string, exceptId: number): Promise<number> {
+  const conn = await getDb();
+  const row = await conn.getFirstAsync<{ n: number }>(
+    'SELECT COUNT(*) AS n FROM dives WHERE site_id IS NULL AND id != ? AND substr(datetime, 1, 10) = ?',
+    exceptId,
+    datetime.slice(0, 10),
+  );
+  return row?.n ?? 0;
+}
+
+export async function deleteDive(id: number): Promise<void> {
+  const conn = await getDb();
+  await conn.runAsync('DELETE FROM dives WHERE id = ?', id);
+  notifyDataChanged();
+}
+
+export async function getStats(): Promise<LogbookStats> {
+  const conn = await getDb();
+  const row = await conn.getFirstAsync<{ dives: number; total: number | null; max_depth: number | null; min_temp: number | null; last: string | null }>(
+    'SELECT COUNT(*) AS dives, SUM(duration_sec) AS total, MAX(max_depth) AS max_depth, MIN(temp_min) AS min_temp, MAX(datetime) AS last FROM dives',
+  );
+  return {
+    dives: row?.dives ?? 0,
+    totalSec: row?.total ?? 0,
+    maxDepth: row?.max_depth ?? null,
+    minTemp: row?.min_temp ?? null,
+    lastDive: row?.last ?? null,
+  };
+}
+
+export async function exportAll(): Promise<object> {
+  const conn = await getDb();
+  const dives = await conn.getAllAsync<Record<string, unknown> & { raw: string }>('SELECT * FROM dives ORDER BY datetime');
+  const sites = await conn.getAllAsync('SELECT * FROM sites ORDER BY name');
+  const devices = await conn.getAllAsync('SELECT * FROM devices');
+  return {
+    format: 'safetystop-logbook',
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    devices,
+    sites,
+    dives: dives.map((d) => ({ ...d, raw: JSON.parse(d.raw) })),
+  };
+}
+
+/* ------------------------------------------------------------------------ */
+/* Sites                                                                    */
+/* ------------------------------------------------------------------------ */
+
+type SiteRow = {
+  id: number;
+  name: string;
+  region: string | null;
+  lat: number | null;
+  lon: number | null;
+  notes: string | null;
+  dive_count: number;
+  last_dive: string | null;
+};
+
+const toSite = (r: SiteRow): Site => ({
+  id: r.id,
+  name: r.name,
+  region: r.region,
+  lat: r.lat,
+  lon: r.lon,
+  notes: r.notes,
+  diveCount: r.dive_count,
+  lastDive: r.last_dive,
+});
+
+const SITE_SELECT = `
+  SELECT s.*, COUNT(d.id) AS dive_count, MAX(d.datetime) AS last_dive
+  FROM sites s LEFT JOIN dives d ON d.site_id = s.id`;
+
+export async function listSites(): Promise<Site[]> {
+  const conn = await getDb();
+  const rows = await conn.getAllAsync<SiteRow>(`${SITE_SELECT} GROUP BY s.id ORDER BY last_dive DESC NULLS LAST, s.name COLLATE NOCASE`);
+  return rows.map(toSite);
+}
+
+export async function getSite(id: number): Promise<Site | null> {
+  const conn = await getDb();
+  const row = await conn.getFirstAsync<SiteRow>(`${SITE_SELECT} WHERE s.id = ? GROUP BY s.id`, id);
+  return row ? toSite(row) : null;
+}
+
+export async function saveSite(site: { id?: number; name: string; region: string | null; lat: number | null; lon: number | null; notes: string | null }): Promise<number> {
+  const conn = await getDb();
+  if (site.id) {
+    await conn.runAsync(
+      'UPDATE sites SET name = ?, region = ?, lat = ?, lon = ?, notes = ? WHERE id = ?',
+      site.name,
+      site.region,
+      site.lat,
+      site.lon,
+      site.notes,
+      site.id,
+    );
+    notifyDataChanged();
+    return site.id;
+  }
+  const result = await conn.runAsync(
+    'INSERT INTO sites (name, region, lat, lon, notes) VALUES (?, ?, ?, ?, ?)',
+    site.name,
+    site.region,
+    site.lat,
+    site.lon,
+    site.notes,
+  );
+  notifyDataChanged();
+  return result.lastInsertRowId;
+}
+
+export async function deleteSite(id: number): Promise<void> {
+  const conn = await getDb();
+  await conn.runAsync('DELETE FROM sites WHERE id = ?', id);
+  notifyDataChanged();
+}
+
+/** For tests and debugging. */
+export function isOpen(): boolean {
+  return db !== null;
+}

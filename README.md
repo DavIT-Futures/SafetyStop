@@ -2,13 +2,17 @@
 
 Cross-platform (Android + iOS) logbook nurkowy dla komputerów Aqualung, alternatywa dla DiverLog+.
 
-## Stan
+## Stan (wersja 0.2.0)
 
-- ✅ Rdzeń natywny (libdivecomputer + warstwa `safetystop_dc`) — testy na Linuksie, w tym emulator parowania i330R (PIN → access code)
-- ✅ Moduł Expo `modules/dive-computer` (Swift + Kotlin/JNI), most JNI przetestowany na JVM
-- ✅ Warstwa BLE w TypeScript (react-native-ble-plx) + ekran testowy zgrywania
-- ⏳ Pierwszy test na prawdziwym telefonie z i330R
-- ⏳ Zapis nurkowań, baza dive sites, wykres profilu, UDDF
+- ✅ Zgrywanie nurkowań z Aqualung i330R przez Bluetooth (przetestowane: 53 nurkowania), parowanie PIN-em
+- ✅ Przyrostowe zgrywanie: tylko nowe nurkowania (fingerprint najnowszego nurkowania per komputer)
+- ✅ Logbook w SQLite: lista, statystyki, numeracja, szczegóły nurkowania
+- ✅ Profil nurkowania z prędkością wynurzania (limit Pelagic 9/18 m/min), alarmy komputera, przystanek 3–6 m, przerwa powierzchniowa
+- ✅ Miejsca nurkowe z GPS: najbliższe pierwsze, przypisanie do wszystkich nurkowań z dnia
+- ✅ Notatki, partner, ocena; eksport logbooka do JSON
+- ✅ Diagnostyka: pogrupowane komunikaty z opisami, log odporny na crash, szczegółowy log BLE na żądanie
+- ✅ Aktualizacje OTA (EAS Update), splash, ikona
+- ⏳ i770R na prawdziwym urządzeniu, iOS, eksport UDDF, mapa miejsc, import bazy miejsc
 
 ## Architektura
 

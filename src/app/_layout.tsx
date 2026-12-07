@@ -36,6 +36,7 @@ export default function RootLayout() {
         <Stack.Screen name="site-picker" options={{ title: 'Wybierz miejsce', presentation: 'modal' }} />
         <Stack.Screen name="site-edit" options={{ title: 'Miejsce nurkowe', presentation: 'modal' }} />
         <Stack.Screen name="diagnostics" options={{ title: 'Diagnostyka' }} />
+        <Stack.Screen name="map-pick" options={{ title: 'Wskaż na mapie' }} />
       </Stack>
     </>
   );

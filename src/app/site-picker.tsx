@@ -1,14 +1,20 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Pressable, SectionList, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Button } from '@/components/ui';
-import { countUnassignedOnDay, getDive, listSites, setSiteForDay, Site, updateDive } from '@/db/database';
+import { CatalogSite, nearestCatalog, searchCatalog, typeLabel } from '@/data/catalog';
+import { adoptCatalogSite, countUnassignedOnDay, getDive, listSites, setSiteForDay, Site, updateDive } from '@/db/database';
 import { useQuery } from '@/db/store';
 import { distanceKm } from '@/dive/analysis';
 import { formatDistance, getPosition, Position } from '@/location';
 import { colors, space } from '@/theme';
+
+type PickerItem =
+  | { kind: 'mine'; site: Site; km: number | null }
+  | { kind: 'catalog'; entry: CatalogSite; km: number | null };
+type PickerSection = { key: string; title: string; data: PickerItem[] };
 
 /** Pick (or create) the site of a dive. Nearest sites first when GPS is available. */
 export default function SitePicker() {
@@ -23,19 +29,35 @@ export default function SitePicker() {
     getPosition().then(setPosition);
   }, []);
 
+  // The dive's own GPS beats the phone's current position.
+  const divePos = dive.data?.lat != null && dive.data?.lon != null ? { lat: dive.data.lat, lon: dive.data.lon } : null;
+  const ref = divePos ?? position;
+
   const items = useMemo(() => {
     const q = query.trim().toLowerCase();
     const list = (sites.data ?? [])
       .filter((s) => !q || s.name.toLowerCase().includes(q) || (s.region ?? '').toLowerCase().includes(q))
       .map((s) => ({
         site: s,
-        km: position && s.lat !== null && s.lon !== null ? distanceKm(position, { lat: s.lat, lon: s.lon }) : null,
+        km: ref && s.lat !== null && s.lon !== null ? distanceKm(ref, { lat: s.lat, lon: s.lon }) : null,
       }));
-    if (position) list.sort((a, b) => (a.km ?? Infinity) - (b.km ?? Infinity));
+    if (ref) list.sort((a, b) => (a.km ?? Infinity) - (b.km ?? Infinity));
     return list;
-  }, [sites.data, query, position]);
+  }, [sites.data, query, ref?.lat, ref?.lon]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const choose = async (site: Site | null) => {
+  const catalogItems = useMemo(() => {
+    const taken = new Set((sites.data ?? []).map((s) => s.catalogId).filter(Boolean));
+    const q = query.trim();
+    const found = q.length >= 2 ? searchCatalog(q, { near: ref, limit: 15 }) : ref ? nearestCatalog(ref, 15, 50) : [];
+    return found.filter((f) => !taken.has(f.item.id));
+  }, [sites.data, query, ref?.lat, ref?.lon]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const chooseCatalog = async (entry: CatalogSite) => {
+    const siteId = await adoptCatalogSite(entry);
+    await choose({ id: siteId, name: entry.name } as Site);
+  };
+
+  const choose = async (site: Pick<Site, 'id' | 'name'> | null) => {
     await updateDive(id, { siteId: site?.id ?? null });
     const datetime = dive.data?.datetime;
     if (site && datetime) {
@@ -81,11 +103,22 @@ export default function SitePicker() {
         onPress={() => router.push({ pathname: '/site-edit', params: { diveId: String(id), name: query.trim() } })}
       />
 
-      <FlatList
-        data={items}
-        keyExtractor={(i) => String(i.site.id)}
+      <SectionList<PickerItem, PickerSection>
+        sections={(
+          [
+          { key: 'mine', title: 'Moje miejsca', data: items.map((i) => ({ kind: 'mine' as const, ...i })) },
+          {
+            key: 'catalog',
+            title: query.trim() ? 'Baza miejsc świata' : ref ? 'W pobliżu (baza miejsc świata)' : 'Baza miejsc świata',
+            data: catalogItems.map((c) => ({ kind: 'catalog' as const, entry: c.item, km: Number.isFinite(c.km) ? c.km : null })),
+          },
+          ] as PickerSection[]
+        ).filter((sec) => sec.data.length > 0)}
+        keyExtractor={(item) => (item.kind === 'mine' ? `m${item.site.id}` : item.entry.id)}
         keyboardShouldPersistTaps="handled"
+        stickySectionHeadersEnabled={false}
         contentContainerStyle={{ paddingVertical: space.m }}
+        renderSectionHeader={({ section }) => <Text style={styles.sectionTitle}>{section.title}</Text>}
         ListHeaderComponent={
           dive.data?.siteId ? (
             <Pressable style={styles.row} onPress={() => choose(null)}>
@@ -95,13 +128,32 @@ export default function SitePicker() {
           ) : undefined
         }
         ListEmptyComponent={
-          sites.loading ? undefined : <Text style={styles.empty}>{query ? 'Brak pasujących miejsc.' : 'Nie masz jeszcze zapisanych miejsc.'}</Text>
+          sites.loading ? undefined : (
+            <Text style={styles.empty}>{query ? 'Brak pasujących miejsc. Dodaj je jako nowe.' : 'Brak miejsc w pobliżu.'}</Text>
+          )
         }
         renderItem={({ item }) => {
+          if (item.kind === 'catalog') {
+            const e = item.entry;
+            return (
+              <Pressable style={({ pressed }) => [styles.row, pressed && { opacity: 0.7 }]} onPress={() => chooseCatalog(e)}>
+                <Ionicons name="globe-outline" size={22} color={colors.muted} />
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.name}>{e.name}</Text>
+                  <Text style={styles.meta}>
+                    {[e.country, typeLabel(e.type), e.maxDepth ? `do ${e.maxDepth} m` : null, item.km !== null ? formatDistance(item.km) : null]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </Text>
+                </View>
+                <Ionicons name="add-circle-outline" size={22} color={colors.accent} />
+              </Pressable>
+            );
+          }
           const selected = item.site.id === dive.data?.siteId;
           return (
             <Pressable style={({ pressed }) => [styles.row, pressed && { opacity: 0.7 }]} onPress={() => choose(item.site)}>
-              <Ionicons name={selected ? 'checkmark-circle' : 'location-outline'} size={22} color={selected ? colors.accent : colors.muted} />
+              <Ionicons name={selected ? 'checkmark-circle' : 'location'} size={22} color={selected ? colors.accent : colors.warning} />
               <View style={{ flex: 1 }}>
                 <Text style={styles.name}>{item.site.name}</Text>
                 <Text style={styles.meta}>
@@ -112,6 +164,7 @@ export default function SitePicker() {
           );
         }}
       />
+      <Text style={styles.attribution}>Baza miejsc: © OpenStreetMap contributors (ODbL)</Text>
     </View>
   );
 }
@@ -140,4 +193,6 @@ const styles = StyleSheet.create({
   name: { color: colors.text, fontSize: 16, fontWeight: '600' },
   meta: { color: colors.muted, fontSize: 13, marginTop: 2 },
   empty: { color: colors.muted, textAlign: 'center', marginTop: space.xl },
+  sectionTitle: { color: colors.muted, fontSize: 13, fontWeight: '700', textTransform: 'uppercase', marginTop: space.m, marginBottom: 4 },
+  attribution: { color: colors.muted, fontSize: 10, textAlign: 'center', opacity: 0.7 },
 });

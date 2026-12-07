@@ -1,11 +1,15 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { Alert, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import * as Location from 'expo-location';
+import { useEffect, useMemo, useState } from 'react';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Button, Card } from '@/components/ui';
+import { searchCatalog, typeLabel } from '@/data/catalog';
 import { deleteSite, getSite, saveSite, updateDive } from '@/db/database';
-import { describePosition, getPosition, Position } from '@/location';
+import { distanceKm } from '@/dive/analysis';
+import { describePosition, formatDistance, getPosition, Position } from '@/location';
+import { setPickHandler } from '@/map/pickStore';
 import { colors, space } from '@/theme';
 
 /** Create or edit a dive site. With diveId, the new site is assigned to that dive. */
@@ -20,6 +24,60 @@ export default function SiteEdit() {
   const [coords, setCoords] = useState<{ lat: number; lon: number; accuracy: number | null } | null>(null);
   const [locating, setLocating] = useState(!siteId);
   const [saving, setSaving] = useState(false);
+  const [catalogId, setCatalogId] = useState<string | null>(null);
+  const [country, setCountry] = useState<string | null>(null);
+  const [geocoded, setGeocoded] = useState<{ lat: number; lon: number; label: string }[] | null>(null);
+  const [geocoding, setGeocoding] = useState(false);
+  const [phone, setPhone] = useState<Position | null>(null);
+
+  useEffect(() => {
+    getPosition().then(setPhone);
+  }, []);
+
+  // Name → known places in the world catalog (closest to the phone first).
+  const matches = useMemo(() => {
+    if (name.trim().length < 3) return [];
+    return searchCatalog(name, { near: phone, limit: 4, minScore: 0.6 }).filter(
+      (m) => !coords || distanceKm(coords, m.item) > 0.2,
+    );
+  }, [name, phone, coords]);
+
+  const applyMatch = (lat: number, lon: number, label: string | null, cat?: { id: string; cc: string }) => {
+    setCoords({ lat, lon, accuracy: null });
+    if (label) setRegion((r) => r || label);
+    setCatalogId(cat?.id ?? null);
+    setCountry(cat?.cc || null);
+    setGeocoded(null);
+  };
+
+  const geocode = async () => {
+    if (!name.trim()) return;
+    setGeocoding(true);
+    try {
+      const results = await Location.geocodeAsync(`${name.trim()}${region ? `, ${region}` : ''}`);
+      const withLabels = await Promise.all(
+        results.slice(0, 3).map(async (r) => {
+          const pos = { lat: r.latitude, lon: r.longitude };
+          return { ...pos, label: (await describePosition(pos)) ?? `${pos.lat.toFixed(3)}, ${pos.lon.toFixed(3)}` };
+        }),
+      );
+      setGeocoded(withLabels);
+    } catch {
+      setGeocoded([]);
+    } finally {
+      setGeocoding(false);
+    }
+  };
+
+  const pickOnMap = () => {
+    setPickHandler(async (pos) => {
+      setCoords({ ...pos, accuracy: null });
+      setCatalogId(null);
+      const label = await describePosition(pos);
+      if (label) setRegion((r) => r || label);
+    });
+    router.push({ pathname: '/map-pick', params: coords ? { lat: String(coords.lat), lon: String(coords.lon) } : {} });
+  };
 
   const applyPosition = async (pos: Position | null, manual: boolean) => {
     setLocating(false);
@@ -48,6 +106,8 @@ export default function SiteEdit() {
       setName(s.name);
       setRegion(s.region ?? '');
       setNotes(s.notes ?? '');
+      setCatalogId(s.catalogId);
+      setCountry(s.country);
       if (s.lat !== null && s.lon !== null) setCoords({ lat: s.lat, lon: s.lon, accuracy: null });
     });
   }, [siteId]);
@@ -65,6 +125,8 @@ export default function SiteEdit() {
       notes: notes.trim() || null,
       lat: coords?.lat ?? null,
       lon: coords?.lon ?? null,
+      country,
+      catalogId,
     });
     if (diveId) {
       await updateDive(diveId, { siteId: id });
@@ -121,7 +183,57 @@ export default function SiteEdit() {
               : 'Brak'}
         </Text>
       </Card>
-      <Button title="Użyj obecnej lokalizacji" icon="locate" variant="secondary" onPress={locate} loading={locating} />
+      <View style={styles.row2}>
+        <View style={{ flex: 1 }}>
+          <Button title="Tu jestem" icon="locate" variant="secondary" onPress={locate} loading={locating} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Button title="Na mapie" icon="map-outline" variant="secondary" onPress={pickOnMap} />
+        </View>
+      </View>
+
+      {matches.length ? (
+        <Card style={styles.suggest}>
+          <Text style={styles.suggestTitle}>Znalezione w bazie miejsc świata</Text>
+          {matches.map((m) => (
+            <Pressable
+              key={m.item.id}
+              style={({ pressed }) => [styles.suggestRow, pressed && { opacity: 0.7 }]}
+              onPress={() => applyMatch(m.item.lat, m.item.lon, m.item.country, { id: m.item.id, cc: m.item.cc })}
+            >
+              <Ionicons name="globe-outline" size={20} color={colors.accent} />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.suggestName}>{m.item.name}</Text>
+                <Text style={styles.suggestMeta}>
+                  {[m.item.country, typeLabel(m.item.type), Number.isFinite(m.km) ? `${formatDistance(m.km)} stąd` : null].filter(Boolean).join(' · ')}
+                </Text>
+              </View>
+              <Text style={styles.use}>Użyj</Text>
+            </Pressable>
+          ))}
+        </Card>
+      ) : null}
+
+      {!coords && name.trim().length >= 3 ? (
+        <Button title="Szukaj nazwy w mapach" icon="search" variant="secondary" onPress={geocode} loading={geocoding} />
+      ) : null}
+      {geocoded ? (
+        <Card style={styles.suggest}>
+          {geocoded.length === 0 ? <Text style={styles.suggestMeta}>Nic nie znaleziono (potrzebny internet).</Text> : null}
+          {geocoded.map((g, i) => (
+            <Pressable key={i} style={({ pressed }) => [styles.suggestRow, pressed && { opacity: 0.7 }]} onPress={() => applyMatch(g.lat, g.lon, g.label)}>
+              <Ionicons name="pin-outline" size={20} color={colors.accent} />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.suggestName}>{g.label}</Text>
+                <Text style={styles.suggestMeta}>
+                  {g.lat.toFixed(4)}, {g.lon.toFixed(4)}
+                </Text>
+              </View>
+              <Text style={styles.use}>Użyj</Text>
+            </Pressable>
+          ))}
+        </Card>
+      ) : null}
 
       <Text style={styles.label}>Notatki</Text>
       <TextInput
@@ -158,4 +270,11 @@ const styles = StyleSheet.create({
   gps: { flexDirection: 'row', alignItems: 'center', gap: space.s, paddingVertical: space.m },
   gpsText: { color: colors.text, fontSize: 15, flex: 1 },
   actions: { gap: space.m, marginTop: space.xl },
+  row2: { flexDirection: 'row', gap: space.s },
+  suggest: { gap: 4, marginTop: space.s },
+  suggestTitle: { color: colors.text, fontSize: 14, fontWeight: '700', marginBottom: 4 },
+  suggestRow: { flexDirection: 'row', alignItems: 'center', gap: space.m, paddingVertical: 6 },
+  suggestName: { color: colors.text, fontSize: 15, fontWeight: '600' },
+  suggestMeta: { color: colors.muted, fontSize: 12 },
+  use: { color: colors.accent, fontWeight: '700' },
 });

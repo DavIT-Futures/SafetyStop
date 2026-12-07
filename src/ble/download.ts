@@ -4,8 +4,9 @@ import { Characteristic, Device as BleDevice, Subscription } from 'react-native-
 
 import DiveComputer, { LogLevel, RawDive } from '@modules/dive-computer';
 
-import { insertDive, setMeta, updateDevice, upsertDevice } from '@/db/database';
+import { insertDive, setDiveGps, setMeta, updateDevice, upsertDevice } from '@/db/database';
 import { diag } from '@/diagnostics';
+import { getPosition } from '@/location';
 
 import { getBleManager } from './bleManager';
 
@@ -104,6 +105,10 @@ export function downloadDives(
     let newestFingerprint: string | null = null;
     let lastPercent = -1;
     let saveChain: Promise<unknown> = Promise.resolve();
+    const newDives: { id: number; datetime: string | undefined }[] = [];
+    // Phone position at download time: dives from the last hours were made
+    // nearby (most people download on the boat or at the hotel).
+    const phonePosition = getPosition().catch(() => null);
 
     const step = (text: string) => diag('DL', text);
     const guard = <T>(name: string, fn: (e: T) => void) => (e: T) => {
@@ -196,7 +201,11 @@ export function downloadDives(
           const n = received;
           saveChain = saveChain
             .then(async () => {
-              if (await insertDive(record.id, dive)) added++;
+              const newId = await insertDive(record.id, dive);
+              if (newId !== null) {
+                added++;
+                newDives.push({ id: newId, datetime: dive.datetime });
+              }
               cb.onDive?.(n, added, dive);
             })
             .catch((err: Error) => diag('JS-ERROR', `Saving dive ${n}: ${err.message}`));
@@ -233,6 +242,8 @@ export function downloadDives(
       const result = await DiveComputer.runSession(id);
       finished = true;
       await saveChain;
+
+      await tagRecentDives(newDives, await phonePosition);
 
       const ok = result.status === 0;
       step(`Session finished: ${result.status} ${result.message}, received ${received}, new ${added}`);
@@ -286,6 +297,21 @@ export function downloadDives(
     return r;
   });
   return { promise, cancel };
+}
+
+/** Dives that started within this many hours before the download get the phone's GPS. */
+const RECENT_HOURS = 12;
+
+async function tagRecentDives(dives: { id: number; datetime: string | undefined }[], pos: { lat: number; lon: number; accuracy: number | null } | null) {
+  if (!pos || !dives.length) return;
+  const now = Date.now();
+  // Dive times are the computer's local time; JS parses them as phone local time.
+  const recent = dives
+    .filter((d) => d.datetime && now - Date.parse(d.datetime) < RECENT_HOURS * 3600 * 1000 && Date.parse(d.datetime) <= now + 3600 * 1000)
+    .map((d) => d.id);
+  if (!recent.length) return;
+  await setDiveGps(recent, pos.lat, pos.lon, 'phone');
+  diag('DL', `GPS ${pos.lat.toFixed(4)},${pos.lon.toFixed(4)} (±${Math.round(pos.accuracy ?? 0)} m) set for ${recent.length} recent dives`);
 }
 
 /** Forget the stored PIN pairing, e.g. after the computer was reset. */

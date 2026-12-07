@@ -26,6 +26,8 @@ export type Site = {
   id: number;
   name: string;
   region: string | null;
+  country: string | null;
+  catalogId: string | null;
   lat: number | null;
   lon: number | null;
   notes: string | null;
@@ -51,6 +53,12 @@ export type DiveSummary = {
 };
 
 export type DiveDetail = DiveSummary & {
+  lat: number | null;
+  lon: number | null;
+  /** 'phone' = phone position at download time, 'manual', 'site'. */
+  gpsSource: string | null;
+  siteLat: number | null;
+  siteLon: number | null;
   deviceId: number | null;
   deviceModel: string | null;
   fingerprint: string;
@@ -119,6 +127,15 @@ const MIGRATIONS: string[] = [
   );
   CREATE INDEX IF NOT EXISTS dives_datetime ON dives (datetime);
   CREATE INDEX IF NOT EXISTS dives_site ON dives (site_id);
+  `,
+  // 2: GPS of dives, catalog link of sites
+  `
+  ALTER TABLE dives ADD COLUMN lat REAL;
+  ALTER TABLE dives ADD COLUMN lon REAL;
+  ALTER TABLE dives ADD COLUMN gps_source TEXT;
+  ALTER TABLE sites ADD COLUMN country TEXT;
+  ALTER TABLE sites ADD COLUMN catalog_id TEXT;
+  CREATE INDEX IF NOT EXISTS sites_catalog ON sites (catalog_id);
   `,
 ];
 
@@ -217,8 +234,8 @@ export async function updateDevice(
 /* Dives                                                                    */
 /* ------------------------------------------------------------------------ */
 
-/** Saves a downloaded dive. Returns true if it was new. */
-export async function insertDive(deviceId: number, dive: RawDive): Promise<boolean> {
+/** Saves a downloaded dive. Returns its id if it was new, null if already stored. */
+export async function insertDive(deviceId: number, dive: RawDive): Promise<number | null> {
   const conn = await getDb();
   const analysis = analyzeDive(dive);
   const o2 = dive.gasmixes[0]?.o2 ?? null;
@@ -240,7 +257,32 @@ export async function insertDive(deviceId: number, dive: RawDive): Promise<boole
     Number.isFinite(analysis.maxAscentRate) ? analysis.maxAscentRate : null,
     JSON.stringify(dive),
   );
-  return result.changes > 0;
+  return result.changes > 0 ? result.lastInsertRowId : null;
+}
+
+/** Sets the GPS position of dives (only where none is stored yet, unless forced). */
+export async function setDiveGps(ids: number[], lat: number, lon: number, source: string, force = false): Promise<void> {
+  if (!ids.length) return;
+  const conn = await getDb();
+  const marks = ids.map(() => '?').join(',');
+  await conn.runAsync(
+    `UPDATE dives SET lat = ?, lon = ?, gps_source = ? WHERE id IN (${marks})${force ? '' : ' AND lat IS NULL'}`,
+    lat,
+    lon,
+    source,
+    ...ids,
+  );
+  notifyDataChanged();
+}
+
+/** Dives with a position (own GPS or their site's) for the map. */
+export async function listDivePoints(): Promise<{ id: number; lat: number; lon: number; datetime: string | null; site: string | null }[]> {
+  const conn = await getDb();
+  return conn.getAllAsync(
+    `SELECT d.id, d.lat, d.lon, d.datetime, s.name AS site
+     FROM dives d LEFT JOIN sites s ON s.id = d.site_id
+     WHERE d.lat IS NOT NULL AND d.site_id IS NULL`,
+  );
 }
 
 const SUMMARY_SELECT = `
@@ -300,6 +342,11 @@ export async function getDive(id: number): Promise<DiveDetail | null> {
   const summary = await conn.getFirstAsync<SummaryRow>(`${SUMMARY_SELECT} WHERE d.id = ?`, id);
   if (!summary) return null;
   const row = await conn.getFirstAsync<{
+    lat: number | null;
+    lon: number | null;
+    gps_source: string | null;
+    site_lat: number | null;
+    site_lon: number | null;
     device_id: number | null;
     device_model: string | null;
     fingerprint: string;
@@ -307,13 +354,19 @@ export async function getDive(id: number): Promise<DiveDetail | null> {
     notes: string | null;
     raw: string;
   }>(
-    `SELECT d.device_id, dv.model AS device_model, d.fingerprint, d.buddy, d.notes, d.raw
-     FROM dives d LEFT JOIN devices dv ON dv.id = d.device_id WHERE d.id = ?`,
+    `SELECT d.lat, d.lon, d.gps_source, s.lat AS site_lat, s.lon AS site_lon,
+            d.device_id, dv.model AS device_model, d.fingerprint, d.buddy, d.notes, d.raw
+     FROM dives d LEFT JOIN devices dv ON dv.id = d.device_id LEFT JOIN sites s ON s.id = d.site_id WHERE d.id = ?`,
     id,
   );
   if (!row) return null;
   return {
     ...toSummary(summary),
+    lat: row.lat,
+    lon: row.lon,
+    gpsSource: row.gps_source,
+    siteLat: row.site_lat,
+    siteLon: row.site_lon,
     deviceId: row.device_id,
     deviceModel: row.device_model,
     fingerprint: row.fingerprint,
@@ -417,6 +470,8 @@ type SiteRow = {
   id: number;
   name: string;
   region: string | null;
+  country: string | null;
+  catalog_id: string | null;
   lat: number | null;
   lon: number | null;
   notes: string | null;
@@ -428,6 +483,8 @@ const toSite = (r: SiteRow): Site => ({
   id: r.id,
   name: r.name,
   region: r.region,
+  country: r.country,
+  catalogId: r.catalog_id,
   lat: r.lat,
   lon: r.lon,
   notes: r.notes,
@@ -451,31 +508,60 @@ export async function getSite(id: number): Promise<Site | null> {
   return row ? toSite(row) : null;
 }
 
-export async function saveSite(site: { id?: number; name: string; region: string | null; lat: number | null; lon: number | null; notes: string | null }): Promise<number> {
+export async function saveSite(site: {
+  id?: number;
+  name: string;
+  region: string | null;
+  lat: number | null;
+  lon: number | null;
+  notes: string | null;
+  country?: string | null;
+  catalogId?: string | null;
+}): Promise<number> {
   const conn = await getDb();
   if (site.id) {
     await conn.runAsync(
-      'UPDATE sites SET name = ?, region = ?, lat = ?, lon = ?, notes = ? WHERE id = ?',
+      'UPDATE sites SET name = ?, region = ?, lat = ?, lon = ?, notes = ?, country = COALESCE(?, country), catalog_id = COALESCE(?, catalog_id) WHERE id = ?',
       site.name,
       site.region,
       site.lat,
       site.lon,
       site.notes,
+      site.country ?? null,
+      site.catalogId ?? null,
       site.id,
     );
     notifyDataChanged();
     return site.id;
   }
   const result = await conn.runAsync(
-    'INSERT INTO sites (name, region, lat, lon, notes) VALUES (?, ?, ?, ?, ?)',
+    'INSERT INTO sites (name, region, lat, lon, notes, country, catalog_id) VALUES (?, ?, ?, ?, ?, ?, ?)',
     site.name,
     site.region,
     site.lat,
     site.lon,
     site.notes,
+    site.country ?? null,
+    site.catalogId ?? null,
   );
   notifyDataChanged();
   return result.lastInsertRowId;
+}
+
+/** My site for a catalog entry: the existing one, or a new copy. */
+export async function adoptCatalogSite(entry: { id: string; name: string; lat: number; lon: number; cc: string; country: string | null }): Promise<number> {
+  const conn = await getDb();
+  const existing = await conn.getFirstAsync<{ id: number }>('SELECT id FROM sites WHERE catalog_id = ?', entry.id);
+  if (existing) return existing.id;
+  return saveSite({
+    name: entry.name,
+    region: entry.country,
+    lat: entry.lat,
+    lon: entry.lon,
+    notes: null,
+    country: entry.cc || null,
+    catalogId: entry.id,
+  });
 }
 
 export async function deleteSite(id: number): Promise<void> {

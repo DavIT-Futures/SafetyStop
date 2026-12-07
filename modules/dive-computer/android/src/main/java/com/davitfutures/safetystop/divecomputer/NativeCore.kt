@@ -1,6 +1,9 @@
 package com.davitfutures.safetystop.divecomputer
 
-/** Callbacks from the native core. All of them fire on the run() thread. */
+/**
+ * Callbacks from the native core. All of them fire on the run() thread.
+ * Looked up by name from JNI: kept from R8 by consumer-rules.pro.
+ */
 internal interface NativeListener {
   fun onWrite(data: ByteArray): Boolean
   fun onPincodeRequest()

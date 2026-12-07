@@ -11,12 +11,14 @@
       },
       "env": {
         "EXPO_PUBLIC_BUILD_PROFILE": "preview"
-      }
+      },
+      "channel": "preview"
     },
     "production": {
       "android": {
         "buildType": "app-bundle"
-      }
+      },
+      "channel": "production"
     }
   }
 }

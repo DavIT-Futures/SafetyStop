@@ -1,10 +1,12 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 
-import { startDiagnostics } from '@/diagnostics';
+import { versionLabel } from '@/components/UpdateBanner';
+import { diag, startDiagnostics } from '@/diagnostics';
 import { colors } from '@/theme';
 
 startDiagnostics();
+diag('APP', versionLabel());
 
 export default function RootLayout() {
   return (

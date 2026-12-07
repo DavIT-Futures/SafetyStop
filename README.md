@@ -72,6 +72,14 @@ npx eas-cli@latest build --profile development --platform android
 3. *Actions → EAS build → Run workflow* (Android, `preview`).
 4. Link do buildu jest w podsumowaniu joba i na expo.dev. Po ~15–20 min otwórz go na telefonie i zainstaluj APK.
 
+### Aktualizacje bez reinstalacji (EAS Update)
+
+Aplikacja przy każdym starcie sprawdza, czy jest nowa wersja kodu JS, pobiera ją w tle i pokazuje baner „Uruchom ponownie”.
+
+- Zmiany tylko w TypeScript/UI → commit z `[update]` w opisie (albo *Actions → EAS update*). Pobranie to zwykle kilka MB.
+- Zmiany natywne (Kotlin, Swift, C, nowe paczki natywne) → nowy APK: commit z `[build]`. `runtimeVersion` liczony z fingerprintu pilnuje, żeby aktualizacja nie trafiła do niezgodnego buildu.
+- APK zawiera tylko arm64-v8a (wszystkie współczesne telefony), więc jest kilka razy mniejszy.
+
 Testy rdzenia natywnego (Linux/macOS, cmake):
 
 ```bash

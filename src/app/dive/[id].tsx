@@ -5,9 +5,11 @@ import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 
 
 import { ProfileChart, ProfileLegend } from '@/components/ProfileChart';
 import { Card, Row, SectionTitle, Stat } from '@/components/ui';
-import { deleteDive, getDive, getPreviousDive, updateDive } from '@/db/database';
+import { adoptCatalogSite, deleteDive, DiveDetail, getDive, getPreviousDive, listSites, updateDive } from '@/db/database';
 import { useQuery } from '@/db/store';
-import { analyzeDive, surfaceIntervalMin } from '@/dive/analysis';
+import { nearestCatalog } from '@/data/catalog';
+import { analyzeDive, distanceKm, surfaceIntervalMin } from '@/dive/analysis';
+import { formatDistance } from '@/location';
 import { formatDate, formatDepth, formatInterval, formatMinutes, formatTime } from '@/dive/summary';
 import { colors, space } from '@/theme';
 
@@ -68,6 +70,8 @@ export default function DiveScreen() {
         </Card>
       </Pressable>
 
+      <SiteSuggestions dive={dive} />
+
       <Card>
         <View style={styles.stats}>
           <Stat label="maks. głębokość" value={formatDepth(dive.maxDepth)} unit="m" />
@@ -119,12 +123,85 @@ export default function DiveScreen() {
       <SectionTitle>Szczegóły</SectionTitle>
       <View style={styles.details}>
         <Row label="Komputer" value={dive.deviceModel} />
+        <Row
+          label="Położenie"
+          value={
+            dive.lat !== null && dive.lon !== null
+              ? `${dive.lat.toFixed(4)}, ${dive.lon.toFixed(4)}${dive.gpsSource === 'phone' ? ' (telefon)' : ''}`
+              : dive.siteLat !== null && dive.siteLon !== null
+                ? `${dive.siteLat.toFixed(4)}, ${dive.siteLon.toFixed(4)} (miejsce)`
+                : null
+          }
+        />
         <Row label="Woda" value={raw.water === 'fresh' ? 'słodka' : raw.water === 'salt' ? 'słona' : null} />
         {tank ? <Row label="Ciśnienie w butli" value={tank.beginPressure ? `${Math.round(tank.beginPressure)} → ${Math.round(tank.endPressure)} bar` : null} /> : null}
         <Row label="Temperatura na powierzchni" value={raw.tempSurface !== undefined ? `${raw.tempSurface.toFixed(0)}°C` : null} />
         <Row label="Liczba próbek" value={String(raw.samples.length)} />
       </View>
     </ScrollView>
+  );
+}
+
+type Suggestion = { key: string; name: string; meta: string; km: number; pick: () => Promise<number> };
+
+/**
+ * For a dive with a GPS position but no site: nearest of my sites and of the
+ * world catalog, one tap to assign.
+ */
+function SiteSuggestions({ dive }: { dive: DiveDetail }) {
+  const sites = useQuery(listSites);
+  const pos = dive.lat !== null && dive.lon !== null ? { lat: dive.lat, lon: dive.lon } : null;
+
+  const suggestions = useMemo(() => {
+    if (!pos || dive.siteId) return [];
+    const mine: Suggestion[] = (sites.data ?? [])
+      .filter((s) => s.lat !== null && s.lon !== null)
+      .map((s) => ({ s, km: distanceKm(pos, { lat: s.lat!, lon: s.lon! }) }))
+      .filter((x) => x.km <= 5)
+      .sort((a, b) => a.km - b.km)
+      .slice(0, 3)
+      .map(({ s, km }) => ({
+        key: `m${s.id}`,
+        name: s.name,
+        meta: `moje miejsce · ${formatDistance(km)}`,
+        km,
+        pick: async () => s.id,
+      }));
+    const taken = new Set((sites.data ?? []).map((s) => s.catalogId).filter(Boolean));
+    const fromCatalog: Suggestion[] = nearestCatalog(pos, 5, 10)
+      .filter((n) => !taken.has(n.item.id))
+      .map((n) => ({
+        key: n.item.id,
+        name: n.item.name,
+        meta: `${n.item.country ?? 'baza OSM'} · ${formatDistance(n.km)}`,
+        km: n.km,
+        pick: () => adoptCatalogSite(n.item),
+      }));
+    return [...mine, ...fromCatalog].sort((a, b) => a.km - b.km).slice(0, 4);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sites.data, dive.siteId, dive.lat, dive.lon]);
+
+  if (!suggestions.length) return null;
+
+  return (
+    <Card>
+      <Text style={styles.suggestTitle}>Gdzie to było?</Text>
+      <Text style={styles.hint}>Na podstawie położenia telefonu przy zgrywaniu.</Text>
+      {suggestions.map((s) => (
+        <Pressable
+          key={s.key}
+          style={({ pressed }) => [styles.suggestRow, pressed && { opacity: 0.7 }]}
+          onPress={async () => updateDive(dive.id, { siteId: await s.pick() })}
+        >
+          <Ionicons name="location-outline" size={20} color={colors.accent} />
+          <View style={{ flex: 1 }}>
+            <Text style={styles.suggestName}>{s.name}</Text>
+            <Text style={styles.hint}>{s.meta}</Text>
+          </View>
+          <Ionicons name="add-circle-outline" size={22} color={colors.accent} />
+        </Pressable>
+      ))}
+    </Card>
   );
 }
 
@@ -170,6 +247,9 @@ const styles = StyleSheet.create({
   siteName: { color: colors.text, fontSize: 17, fontWeight: '600', flex: 1 },
   stats: { flexDirection: 'row', flexWrap: 'wrap', gap: space.s },
   hint: { color: colors.muted, fontSize: 12, marginTop: space.s },
+  suggestTitle: { color: colors.text, fontSize: 16, fontWeight: '700' },
+  suggestRow: { flexDirection: 'row', alignItems: 'center', gap: space.m, paddingVertical: space.s },
+  suggestName: { color: colors.text, fontSize: 15, fontWeight: '600' },
   fastItem: { color: colors.warning, fontSize: 13, marginTop: 4 },
   inputs: { gap: space.s },
   input: {

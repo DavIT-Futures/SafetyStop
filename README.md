@@ -12,7 +12,10 @@ Cross-platform (Android + iOS) logbook nurkowy dla komputerów Aqualung, alterna
 - ✅ Notatki, partner, ocena; eksport logbooka do JSON
 - ✅ Diagnostyka: pogrupowane komunikaty z opisami, log odporny na crash, szczegółowy log BLE na żądanie
 - ✅ Aktualizacje OTA (EAS Update), splash, ikona
-- ⏳ i770R na prawdziwym urządzeniu, iOS, eksport UDDF, mapa miejsc, import bazy miejsc
+- ✅ Baza miejsc nurkowych świata z OpenStreetMap (`scripts/build_dive_sites.py`, workflow „Dive sites dataset”, commit z `[sites]`)
+- ✅ GPS nurkowań z telefonu przy zgrywaniu, podpowiedzi miejsc po GPS i po nazwie (baza + geokodowanie)
+- ✅ Mapa (Leaflet w WebView, kafelki OSM/CARTO): baza świata, moje miejsca, wybór punktu
+- ⏳ i770R na prawdziwym urządzeniu, iOS, eksport UDDF, zdjęcia, import
 
 ## Architektura
 

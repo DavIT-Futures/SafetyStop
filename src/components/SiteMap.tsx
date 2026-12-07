@@ -1,0 +1,133 @@
+import { ComponentType, forwardRef, Ref, useCallback, useEffect, useImperativeHandle, useMemo, useRef } from 'react';
+import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
+import { WebView as RNWebView } from 'react-native-webview';
+
+import { allCatalogSites } from '@/data/catalog';
+import type { Site } from '@/db/database';
+import { diag } from '@/diagnostics';
+import { buildMapHtml } from '@/map/mapHtml';
+import { colors } from '@/theme';
+
+// The library's prop types intersect iOS/Android/Windows props and collapse to
+// `never` with current React Native types; this is the subset we use.
+type WebViewHandle = { injectJavaScript: (js: string) => void };
+type MessageEvent = { nativeEvent: { data: string } };
+type WebViewProps = {
+  ref?: Ref<WebViewHandle>;
+  originWhitelist?: string[];
+  source: { html: string; baseUrl?: string };
+  onMessage?: (e: MessageEvent) => void;
+  javaScriptEnabled?: boolean;
+  domStorageEnabled?: boolean;
+  setSupportMultipleWindows?: boolean;
+  style?: StyleProp<ViewStyle>;
+  onError?: (e: { nativeEvent: { description: string } }) => void;
+  onLoadStart?: () => void;
+};
+const WebView = RNWebView as unknown as ComponentType<WebViewProps>;
+
+export type SiteMapHandle = {
+  centerOn: (lat: number, lon: number, zoom?: number) => void;
+  showMe: (lat: number, lon: number) => void;
+};
+
+type Props = {
+  /** Show the world catalog (clustered). */
+  catalog?: boolean;
+  mySites?: Site[];
+  divePoints?: { lat: number; lon: number; label: string }[];
+  initial?: { lat: number; lon: number; zoom: number } | null;
+  /** Pick mode: tap to place a marker; current value. */
+  pick?: { lat: number; lon: number } | null;
+  pickMode?: boolean;
+  onPick?: (lat: number, lon: number) => void;
+  onAdopt?: (catalogId: string) => void;
+  onOpenSite?: (id: number) => void;
+};
+
+/** OpenStreetMap (Leaflet in a WebView) with catalog sites, my sites and dives. */
+export const SiteMap = forwardRef<SiteMapHandle, Props>(function SiteMap(props, ref) {
+  const web = useRef<WebViewHandle>(null);
+  const ready = useRef(false);
+  const html = useMemo(() => buildMapHtml(), []);
+  const { catalog, mySites, divePoints, initial, pick, pickMode, onPick, onAdopt, onOpenSite } = props;
+
+  const post = useCallback((msg: object) => {
+    if (!ready.current) return;
+    web.current?.injectJavaScript(`window.__ss && window.__ss.receive(${JSON.stringify(msg)}); true;`);
+  }, []);
+
+  useImperativeHandle(ref, () => ({
+    centerOn: (lat, lon, zoom) => post({ type: 'view', lat, lon, zoom }),
+    showMe: (lat, lon) => post({ type: 'me', lat, lon }),
+  }));
+
+  const sendMine = useCallback(() => {
+    post({
+      type: 'mine',
+      sites: (mySites ?? [])
+        .filter((s) => s.lat !== null && s.lon !== null)
+        .map((s) => ({ id: s.id, name: s.name, region: s.region, lat: s.lat, lon: s.lon, dives: s.diveCount })),
+    });
+  }, [mySites, post]);
+
+  const sendAll = useCallback(() => {
+    if (pickMode) post({ type: 'pick', lat: pick?.lat ?? null, lon: pick?.lon ?? null });
+    if (catalog) {
+      const sites = allCatalogSites().map((s) => [s.lat, s.lon, s.name, s.country, s.type, s.maxDepth, s.id, s.diveSite ? 1 : 0]);
+      post({ type: 'catalog', sites });
+    }
+    sendMine();
+    if (divePoints?.length) post({ type: 'dives', points: divePoints });
+    if (initial) post({ type: 'view', lat: initial.lat, lon: initial.lon, zoom: initial.zoom });
+    // Initial values only; later changes go through the effects below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [catalog, pickMode]);
+
+  useEffect(() => {
+    sendMine();
+  }, [sendMine]);
+
+  useEffect(() => {
+    if (divePoints) post({ type: 'dives', points: divePoints });
+  }, [divePoints, post]);
+
+  const onMessage = (e: MessageEvent) => {
+    let msg: { type: string; [k: string]: unknown };
+    try {
+      msg = JSON.parse(e.nativeEvent.data);
+    } catch {
+      return;
+    }
+    if (msg.type === 'ready') {
+      ready.current = true;
+      sendAll();
+    } else if (msg.type === 'picked') onPick?.(msg.lat as number, msg.lon as number);
+    else if (msg.type === 'adopt') onAdopt?.(msg.id as string);
+    else if (msg.type === 'open') onOpenSite?.(msg.id as number);
+  };
+
+  return (
+    <View style={styles.wrap}>
+      <WebView
+        ref={web}
+        originWhitelist={['*']}
+        source={{ html, baseUrl: 'https://safetystop.local/' }}
+        onMessage={onMessage}
+        javaScriptEnabled
+        domStorageEnabled
+        setSupportMultipleWindows={false}
+        style={styles.web}
+        onError={(e) => diag('W', `Map: ${e.nativeEvent.description}`)}
+        onLoadStart={() => {
+          ready.current = false;
+        }}
+      />
+    </View>
+  );
+});
+
+const styles = StyleSheet.create({
+  wrap: { flex: 1, backgroundColor: colors.background },
+  web: { flex: 1, backgroundColor: colors.background },
+});

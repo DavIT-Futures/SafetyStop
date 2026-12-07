@@ -9,6 +9,7 @@ import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { forgetPairing } from '@/ble/download';
 import { versionLabel } from '@/components/UpdateBanner';
 import { Row, SectionTitle } from '@/components/ui';
+import { catalogInfo } from '@/data/catalog';
 import { exportAll, listDevices, updateDevice } from '@/db/database';
 import { useQuery } from '@/db/store';
 import { diag } from '@/diagnostics';
@@ -105,10 +106,11 @@ export default function MoreScreen() {
         <Row icon="information-circle-outline" label="Wersja" value={`${Application.nativeApplicationVersion ?? '?'} (${Application.nativeBuildVersion ?? '?'})`} />
         <Row icon="git-branch-outline" label="Kod" value={versionLabel()} />
         <Row icon="radio-outline" label="Kanał aktualizacji" value={Updates.channel ?? '–'} />
+        <Row icon="globe-outline" label="Baza miejsc świata" value={`${catalogInfo().count} miejsc, ${catalogInfo().generated}`} />
       </View>
 
       <Text style={styles.footer}>
-        SafetyStop · logbook nurkowy{'\n'}Komunikacja z komputerami nurkowymi: libdivecomputer (LGPL-2.1)
+        SafetyStop · logbook nurkowy{'\n'}Komunikacja z komputerami nurkowymi: libdivecomputer (LGPL-2.1){'\n'}Miejsca nurkowe: © OpenStreetMap contributors (ODbL), kraje: Natural Earth{'\n'}Mapa: Leaflet, kafelki © OpenStreetMap © CARTO
       </Text>
     </ScrollView>
   );

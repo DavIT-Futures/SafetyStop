@@ -42,6 +42,7 @@ export default function RootLayout() {
         <Stack.Screen name="stats" options={{ title: 'Statystyki' }} />
         <Stack.Screen name="changelog" options={{ title: 'Co nowego' }} />
         <Stack.Screen name="computers" options={{ title: 'Obsługiwane komputery' }} />
+        <Stack.Screen name="import" options={{ title: 'GPS i miejsca: import' }} />
       </Stack>
       <LiveUpdateBanner />
     </>

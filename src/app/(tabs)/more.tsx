@@ -95,6 +95,7 @@ export default function MoreScreen() {
       <SectionTitle>Dane</SectionTitle>
       <View style={styles.group}>
         <Row icon="stats-chart-outline" label="Statystyki" onPress={() => router.push('/stats')} />
+        <Row icon="navigate-outline" label="Import GPS i miejsc" onPress={() => router.push('/import')} />
         <Row icon="share-outline" label="Eksportuj logbook (JSON)" onPress={exportLogbook} />
       </View>
 

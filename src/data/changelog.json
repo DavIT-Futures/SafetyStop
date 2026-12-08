@@ -1,6 +1,20 @@
 {
-  "current": "1.1.6",
+  "current": "1.1.7",
   "releases": [
+    {
+      "version": "1.1.7",
+      "date": "2026-12-08",
+      "kind": "update",
+      "title": "Import GPS i miejsc",
+      "features": [
+        "Import GPS z osi czasu Google Maps (eksport Timeline.json z telefonu, iPhone i Google Takeout): pozycja telefonu z czasu nurkowania",
+        "Import UDDF i Subsurface XML: GPS i nazwa miejsca dopasowane po godzinie startu nurkowania",
+        "Podgląd przed zapisem: ile nurkowań dostanie GPS i miejsce, przykładowe dopasowania",
+        "„Zapisz pozycję nurkowania” na łodzi: nurkowania z ±3 godzin dostają tę pozycję, także zgrane później",
+        "Kafelek na ekranie Start z liczbą nurkowań bez GPS"
+      ],
+      "commits": []
+    },
     {
       "version": "1.1.6",
       "date": "2026-12-08",

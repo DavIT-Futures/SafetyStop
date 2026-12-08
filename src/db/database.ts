@@ -151,6 +151,18 @@ const MIGRATIONS: string[] = [
   );
   CREATE INDEX IF NOT EXISTS dive_photos_dive ON dive_photos (dive_id);
   `,
+  // 4: positions saved on the boat ("Zapisz pozycję"), matched to dives by time
+  `
+  CREATE TABLE IF NOT EXISTS positions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    at TEXT NOT NULL,
+    lat REAL NOT NULL,
+    lon REAL NOT NULL,
+    accuracy REAL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  CREATE INDEX IF NOT EXISTS positions_at ON positions (at);
+  `,
 ];
 
 /** True if the computer reported a mandatory decompression stop during the dive. */
@@ -715,4 +727,63 @@ export async function deletePhoto(id: number): Promise<string | null> {
 /** For tests and debugging. */
 export function isOpen(): boolean {
   return db !== null;
+}
+
+/* ------------------------------------------------------------------------ */
+/* Positions and GPS import                                                 */
+/* ------------------------------------------------------------------------ */
+
+/** Local wall-clock time like dive times: "2026-12-08T10:15:00". */
+export function localNow(): string {
+  const d = new Date();
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+}
+
+export type SavedPosition = { id: number; at: string; lat: number; lon: number; accuracy: number | null };
+
+export async function addPosition(p: { at: string; lat: number; lon: number; accuracy: number | null }): Promise<void> {
+  const conn = await getDb();
+  await conn.runAsync('INSERT INTO positions (at, lat, lon, accuracy) VALUES (?, ?, ?, ?)', p.at, p.lat, p.lon, p.accuracy);
+  notifyDataChanged();
+}
+
+export async function listPositions(): Promise<SavedPosition[]> {
+  const conn = await getDb();
+  return conn.getAllAsync<SavedPosition>('SELECT id, at, lat, lon, accuracy FROM positions ORDER BY at DESC');
+}
+
+export async function deletePosition(id: number): Promise<void> {
+  const conn = await getDb();
+  await conn.runAsync('DELETE FROM positions WHERE id = ?', id);
+  notifyDataChanged();
+}
+
+export type DiveTime = { id: number; datetime: string | null; durationSec: number | null; lat: number | null; lon: number | null; siteId: number | null };
+
+export async function listDiveTimes(): Promise<DiveTime[]> {
+  const conn = await getDb();
+  const rows = await conn.getAllAsync<{ id: number; datetime: string | null; duration_sec: number | null; lat: number | null; lon: number | null; site_id: number | null }>(
+    'SELECT id, datetime, duration_sec, lat, lon, site_id FROM dives ORDER BY datetime',
+  );
+  return rows.map((r) => ({ id: r.id, datetime: r.datetime, durationSec: r.duration_sec, lat: r.lat, lon: r.lon, siteId: r.site_id }));
+}
+
+/** Assigns a site by name (an existing one with that name, else a new one) to dives without a site. */
+export async function assignSiteByName(
+  diveIds: number[],
+  site: { name: string; lat: number | null; lon: number | null; region?: string | null; country?: string | null },
+): Promise<void> {
+  if (!diveIds.length) return;
+  const conn = await getDb();
+  const existing = await conn.getFirstAsync<{ id: number; lat: number | null }>('SELECT id, lat FROM sites WHERE name = ? COLLATE NOCASE', site.name);
+  let id = existing?.id;
+  if (!id) {
+    id = await saveSite({ name: site.name, region: site.region ?? null, lat: site.lat, lon: site.lon, notes: null, country: site.country ?? null });
+  } else if (existing && existing.lat === null && site.lat !== null) {
+    await conn.runAsync('UPDATE sites SET lat = ?, lon = ? WHERE id = ?', site.lat, site.lon, id);
+  }
+  const marks = diveIds.map(() => '?').join(',');
+  await conn.runAsync(`UPDATE dives SET site_id = ? WHERE site_id IS NULL AND id IN (${marks})`, id, ...diveIds);
+  notifyDataChanged();
 }

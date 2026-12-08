@@ -6,6 +6,7 @@ import DiveComputer, { LogLevel, RawDive } from '@modules/dive-computer';
 
 import { insertDive, setDiveGps, setMeta, updateDevice, upsertDevice } from '@/db/database';
 import { diag } from '@/diagnostics';
+import { applySavedPositions } from '@/import/apply';
 import { getPosition } from '@/location';
 
 import { getBleManager } from './bleManager';
@@ -272,6 +273,7 @@ export function downloadDives(
       await saveChain;
 
       await tagRecentDives(newDives, await phonePosition);
+      await applySavedPositions().catch((e: Error) => diag('GPS', `Saved positions: ${e.message}`));
 
       const ok = result.status === 0;
       step(`Session finished: ${result.status} ${result.message}, received ${received}, new ${added}`);

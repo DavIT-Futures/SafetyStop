@@ -7,6 +7,14 @@ https://davit-futures.github.io/SafetyStop/#wersje
 
 Numeracja: `1.1.x` = build APK 1.1.0 + aktualizacje w tle (x). Pierwsze buildy miały domyślny numer 1.0.0 z szablonu, dlatego 0.2.0 jest późniejsza.
 
+## 1.1.16 — Czytelny stan GPS
+
+_2026-12-08 · aktualizacja w tle_
+
+- Karta na ekranie importu pokazuje „GPS ma X z Y” z paskiem i podpisem, że to stan logbooka, a nie postęp zapisu
+- Lista nurkowań bez pozycji (stuknij, żeby przypisać miejsce); pozycja miejsca liczy się jak GPS nurkowania
+- Liczone są tylko nurkowania widoczne w logbooku (bez ukrytych duplikatów i, domyślnie, innych zegarków)
+
 ## 1.1.15 — Zapis importu bez zawieszania
 
 _2026-12-08 · aktualizacja w tle_

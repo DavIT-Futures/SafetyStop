@@ -1253,3 +1253,22 @@ export async function insertImportedDive(
   if (extra.memo) await fillNotesIfEmpty(id, extra.memo);
   return id;
 }
+
+export type GpsStatus = {
+  total: number;
+  withGps: number;
+  missing: { id: number; datetime: string | null; maxDepth: number | null; siteName: string | null }[];
+};
+
+/** Logbook dives (as shown) with and without a position: their own GPS or their site's. */
+export async function gpsStatus(): Promise<GpsStatus> {
+  const conn = await getDb();
+  const v = await getVisibility();
+  const rows = await conn.getAllAsync<{ id: number; datetime: string | null; max_depth: number | null; site_name: string | null; has: number }>(
+    `SELECT d.id, d.datetime, d.max_depth, s.name AS site_name,
+            (d.lat IS NOT NULL OR s.lat IS NOT NULL) AS has
+     FROM dives d LEFT JOIN sites s ON s.id = d.site_id WHERE ${visibleSql(v)} ORDER BY d.datetime DESC`,
+  );
+  const missing = rows.filter((r) => !r.has).map((r) => ({ id: r.id, datetime: r.datetime, maxDepth: r.max_depth, siteName: r.site_name }));
+  return { total: rows.length, withGps: rows.length - missing.length, missing };
+}

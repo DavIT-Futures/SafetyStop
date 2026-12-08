@@ -120,7 +120,13 @@ console.log(`Zapisano ${CONFIG}: ${config.url}`);
 // Smoke test with the app's public key: tables reachable, private data hidden, e-mail sign-in on.
 const pub = { apikey: config.publishableKey };
 const rest = await fetch(`${config.url}/rest/v1/backups?select=id`, { headers: pub });
-console.log(`Test REST /backups (bez logowania): HTTP ${rest.status}, ${(await rest.text()).slice(0, 60)}`);
+console.log(`Test REST /backups bez logowania (ma być zablokowany): HTTP ${rest.status}`);
+const priv = await sql(
+  ref,
+  "select has_table_privilege('authenticated','public.backups','INSERT') as backups, has_table_privilege('authenticated','public.shared_sites','SELECT') as sites, has_table_privilege('anon','public.backups','SELECT') as anon_backups",
+);
+console.log(`Uprawnienia: ${JSON.stringify(priv)}`);
+const okPriv = priv?.[0]?.backups === true && priv?.[0]?.sites === true && priv?.[0]?.anon_backups === false;
 const settings = await fetch(`${config.url}/auth/v1/settings`, { headers: pub }).then((r) => r.json());
 console.log(`Test logowania: e-mail ${settings.external?.email ? 'włączony' : 'WYŁĄCZONY'}, rejestracja ${settings.disable_signup ? 'WYŁĄCZONA' : 'włączona'}`);
-if (!rest.ok) process.exit(1);
+if (!okPriv || rest.status === 200) process.exit(1);

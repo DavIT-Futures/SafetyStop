@@ -49,12 +49,12 @@ export default function StatsScreen() {
       <SectionTitle>Wynurzanie</SectionTitle>
       <Card>
         <View style={styles.stats}>
-          <Stat label="z alarmem komputera" value={pct(s.withAlarm)} tone={s.withAlarm ? 'warning' : undefined} />
-          <Stat label="za szybkie (profil)" value={pct(s.withFast)} tone={s.withFast ? 'warning' : undefined} />
+          <Stat label="z alarmem komputera" value={pct(s.withAlarm)} tone={s.withAlarm ? 'dive' : undefined} />
+          <Stat label="za szybkie (profil)" value={pct(s.withFast)} tone={s.withFast ? 'dive' : undefined} />
           <Stat
             label={`ostatnie ${s.last10Count}: z problemem`}
             value={String(s.last10Fast)}
-            tone={s.last10Fast ? 'warning' : undefined}
+            tone={s.last10Fast ? 'dive' : undefined}
           />
         </View>
         <Text style={styles.hint}>Porównaj ostatnie nurkowania z całością, żeby zobaczyć, czy wynurzasz się spokojniej.</Text>

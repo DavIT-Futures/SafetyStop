@@ -52,10 +52,10 @@ export function Button({
   );
 }
 
-export function Stat({ label, value, unit, tone }: { label: string; value: string; unit?: string; tone?: 'warning' | 'error' }) {
+export function Stat({ label, value, unit, tone }: { label: string; value: string; unit?: string; tone?: 'warning' | 'error' | 'dive' }) {
   return (
     <View style={styles.stat}>
-      <Text style={[styles.statValue, tone && { color: tone === 'warning' ? colors.warning : colors.error }]}>
+      <Text style={[styles.statValue, tone && { color: { warning: colors.warning, error: colors.error, dive: colors.dive }[tone] }]}>
         {value}
         {unit ? <Text style={styles.statUnit}> {unit}</Text> : null}
       </Text>
@@ -118,8 +118,8 @@ export function Empty({ icon, title, text, children }: { icon: IconName; title: 
   );
 }
 
-export function Badge({ text, tone }: { text: string; tone: 'warning' | 'error' | 'info' | 'accent' }) {
-  const color = { warning: colors.warning, error: colors.error, info: colors.info, accent: colors.accent }[tone];
+export function Badge({ text, tone }: { text: string; tone: 'warning' | 'error' | 'info' | 'accent' | 'dive' }) {
+  const color = { warning: colors.warning, error: colors.error, info: colors.info, accent: colors.accent, dive: colors.dive }[tone];
   return (
     <View style={[styles.badge, { borderColor: color }]}>
       <Text style={[styles.badgeText, { color }]}>{text}</Text>

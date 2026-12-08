@@ -100,10 +100,10 @@ export function ProfileChart({ analysis, height = 220 }: Props) {
           <Path d={chart.area} fill={colors.depthFill} />
           <Path d={chart.line} stroke={colors.depth} strokeWidth={2} fill="none" strokeLinejoin="round" />
           {chart.fast.map((d, i) => (
-            <Path key={`f${i}`} d={d} stroke={colors.error} strokeWidth={4} fill="none" strokeLinecap="round" />
+            <Path key={`f${i}`} d={d} stroke={colors.dive} strokeWidth={4} fill="none" strokeLinecap="round" />
           ))}
           {chart.alarms.map((a, i) => (
-            <Circle key={`a${i}`} cx={a.cx} cy={a.cy} r={4} fill={colors.error} stroke={colors.background} strokeWidth={1.5} />
+            <Circle key={`a${i}`} cx={a.cx} cy={a.cy} r={4} fill={colors.dive} stroke={colors.background} strokeWidth={1.5} />
           ))}
         </Svg>
       ) : (
@@ -118,8 +118,8 @@ export function ProfileLegend({ hasFast, hasAlarms }: { hasFast: boolean; hasAla
     <View style={styles.legend}>
       <LegendItem color={colors.depth} label="głębokość (m)" />
       <LegendItem color="rgba(255,176,32,0.5)" label="strefa 3–6 m" />
-      {hasFast ? <LegendItem color={colors.error} label="za szybkie wynurzanie" /> : null}
-      {hasAlarms ? <LegendItem color={colors.error} label="alarm komputera" dot /> : null}
+      {hasFast ? <LegendItem color={colors.dive} label="za szybkie wynurzanie" /> : null}
+      {hasAlarms ? <LegendItem color={colors.dive} label="alarm komputera" dot /> : null}
     </View>
   );
 }

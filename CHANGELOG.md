@@ -7,6 +7,15 @@ https://davit-futures.github.io/SafetyStop/#wersje
 
 Numeracja: `1.1.x` = build APK 1.1.0 + aktualizacje w tle (x). Pierwsze buildy miały domyślny numer 1.0.0 z szablonu, dlatego 0.2.0 jest późniejsza.
 
+## 1.1.12 — Nazwy zegarków, zdarzenia nurkowe osobno
+
+_2026-12-08 · aktualizacja w tle_
+
+- Zdarzenia z nurkowania (alarmy wynurzania, za szybkie wynurzanie) mają własny, fioletowy kolor i znak ↑, żeby nie mylić ich z rzeczami do naprawy
+- Na ekranie Start sekcja „Do zrobienia”: dwie różne godziny, potencjalne duplikaty, nurkowania bez GPS
+- Własna nazwa komputera nurkowego (Więcej → komputer → Zmień nazwę), widoczna w Zgraj, Logbooku i duplikatach
+- Komputery z importu DiverLog+ nie pojawiają się w Zgraj (nie da się ich połączyć przez Bluetooth)
+
 ## 1.1.11 — Inne zegarki i potencjalne duplikaty
 
 _2026-12-08 · aktualizacja w tle_

@@ -1,6 +1,19 @@
 {
-  "current": "1.1.11",
+  "current": "1.1.12",
   "releases": [
+    {
+      "version": "1.1.12",
+      "date": "2026-12-08",
+      "kind": "update",
+      "title": "Nazwy zegarków, zdarzenia nurkowe osobno",
+      "features": [
+        "Zdarzenia z nurkowania (alarmy wynurzania, za szybkie wynurzanie) mają własny, fioletowy kolor i znak ↑, żeby nie mylić ich z rzeczami do naprawy",
+        "Na ekranie Start sekcja „Do zrobienia”: dwie różne godziny, potencjalne duplikaty, nurkowania bez GPS",
+        "Własna nazwa komputera nurkowego (Więcej → komputer → Zmień nazwę), widoczna w Zgraj, Logbooku i duplikatach",
+        "Komputery z importu DiverLog+ nie pojawiają się w Zgraj (nie da się ich połączyć przez Bluetooth)"
+      ],
+      "commits": []
+    },
     {
       "version": "1.1.11",
       "date": "2026-12-08",

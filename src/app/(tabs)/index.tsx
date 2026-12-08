@@ -9,6 +9,7 @@ import { Button, Card, Empty, SectionTitle } from '@/components/ui';
 import { countTimeConflicts, statsDives } from '@/db/database';
 import { useQuery } from '@/db/store';
 import { getPreviousRun } from '@/diagnostics';
+import { countDuplicates } from '@/dive/duplicates';
 import { computeStats, flag, Stats } from '@/dive/stats';
 import { saveBoatPosition } from '@/import/apply';
 import { formatDate, formatHours, formatMinutes } from '@/dive/summary';
@@ -25,6 +26,7 @@ const plural = (n: number, one: string, few: string, many: string) => {
 export default function DashboardScreen() {
   const dives = useQuery(statsDives);
   const conflicts = useQuery(countTimeConflicts);
+  const duplicates = useQuery(countDuplicates);
   const s = useMemo(() => (dives.data ? computeStats(dives.data) : null), [dives.data]);
   const crashed = getPreviousRun().crashed;
 
@@ -37,18 +39,7 @@ export default function DashboardScreen() {
         </Card>
       ) : null}
       <NoFlyCard />
-      {conflicts.data?.count ? (
-        <Card onPress={() => router.push(`/dive/${conflicts.data!.firstId}`)} style={styles.gpsCard}>
-          <Ionicons name="time-outline" size={22} color={colors.warning} />
-          <View style={{ flex: 1 }}>
-            <Text style={styles.gpsTitle}>
-              {conflicts.data.count} {plural(conflicts.data.count, 'nurkowanie ma', 'nurkowania mają', 'nurkowań ma')} dwie różne godziny
-            </Text>
-            <Text style={styles.muted}>Zegarek i telefon się różnią: wybierz, która jest prawdziwa</Text>
-          </View>
-          <Ionicons name="chevron-forward" size={18} color={colors.muted} />
-        </Card>
-      ) : null}
+      <TodoCard conflicts={conflicts.data ?? null} duplicates={duplicates.data ?? 0} noGps={s?.noGps ?? 0} />
       {!s ? null : s.total === 0 ? (
         <Empty icon="water-outline" title="Witaj w SafetyStop" text="Zgraj nurkowania z komputera nurkowego, a tutaj pojawią się Twoje statystyki, kraje i wyjazdy.">
           <Button title="Zgraj nurkowania" icon="bluetooth" onPress={() => router.push('/sync')} />
@@ -79,19 +70,6 @@ function Dashboard({ s }: { s: Stats }) {
           <Tile icon="calendar-outline" value={String(s.days)} label="dni" />
         </View>
       </Card>
-
-      {s.noGps > 0 ? (
-        <Card onPress={() => router.push('/import')} style={styles.gpsCard}>
-          <Ionicons name="navigate-outline" size={22} color={colors.warning} />
-          <View style={{ flex: 1 }}>
-            <Text style={styles.gpsTitle}>
-              {s.noGps} {plural(s.noGps, 'nurkowanie', 'nurkowania', 'nurkowań')} bez GPS
-            </Text>
-            <Text style={styles.muted}>Pobierz z DiverLog+ (DiveCloud), osi czasu Google albo zapisuj pozycję na łodzi</Text>
-          </View>
-          <Ionicons name="chevron-forward" size={18} color={colors.muted} />
-        </Card>
-      ) : null}
 
       {trip && trip.dives > 1 ? (
         <>
@@ -190,20 +168,66 @@ function Dashboard({ s }: { s: Stats }) {
           <Tile
             value={`${Math.round((s.withAlarm / s.total) * 100)}%`}
             label="z alarmem"
-            tone={s.withAlarm ? colors.warning : colors.accent}
+            tone={s.withAlarm ? colors.dive : colors.accent}
           />
           <Tile
             value={`${s.last10Fast}/${s.last10Count}`}
             label="ostatnie z problemem"
-            tone={s.last10Fast ? colors.warning : colors.accent}
+            tone={s.last10Fast ? colors.dive : colors.accent}
           />
           {s.deepest ? <Tile value={s.deepest.maxDepth?.toFixed(1) ?? '–'} unit="m" label="rekord głęb." /> : null}
           {s.longest ? <Tile value={formatMinutes(s.longest.durationSec)} unit="min" label="najdłuższe" /> : null}
         </View>
+        <Text style={[styles.muted, { marginTop: space.s }]}>Fioletowe to zdarzenia z nurkowania (alarmy, za szybkie wynurzanie): informacja, nie coś do naprawy.</Text>
       </Card>
 
       <Button title="Wszystkie statystyki" icon="stats-chart-outline" variant="secondary" onPress={() => router.push('/stats')} />
     </>
+  );
+}
+
+/** Things that need the user's decision, kept apart from dive events (ascent alarms are just information). */
+function TodoCard({ conflicts, duplicates, noGps }: { conflicts: { count: number; firstId: number | null } | null; duplicates: number; noGps: number }) {
+  const items: { icon: ComponentProps<typeof Ionicons>['name']; text: string; hint: string; go: () => void }[] = [];
+  if (conflicts?.count)
+    items.push({
+      icon: 'time-outline',
+      text: `${conflicts.count} ${plural(conflicts.count, 'nurkowanie ma', 'nurkowania mają', 'nurkowań ma')} dwie różne godziny`,
+      hint: 'Zegarek i telefon się różnią: wybierz prawdziwą',
+      go: () => router.push(`/dive/${conflicts.firstId}`),
+    });
+  if (duplicates)
+    items.push({
+      icon: 'copy-outline',
+      text: `Potencjalne duplikaty: ${duplicates}`,
+      hint: 'To samo nurkowanie zapisane dwa razy?',
+      go: () => router.push('/duplicates'),
+    });
+  if (noGps)
+    items.push({
+      icon: 'navigate-outline',
+      text: `${noGps} ${plural(noGps, 'nurkowanie', 'nurkowania', 'nurkowań')} bez GPS`,
+      hint: 'DiverLog+ (DiveCloud), oś czasu Google albo pozycja z łodzi',
+      go: () => router.push('/import'),
+    });
+  if (!items.length) return null;
+  return (
+    <Card style={styles.todo}>
+      <View style={styles.todoHead}>
+        <Ionicons name="construct-outline" size={16} color={colors.warning} />
+        <Text style={styles.todoTitle}>Do zrobienia</Text>
+      </View>
+      {items.map((it) => (
+        <Pressable key={it.icon} onPress={it.go} style={styles.todoRow}>
+          <Ionicons name={it.icon} size={20} color={colors.warning} />
+          <View style={{ flex: 1 }}>
+            <Text style={styles.gpsTitle}>{it.text}</Text>
+            <Text style={styles.muted}>{it.hint}</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={colors.muted} />
+        </Pressable>
+      ))}
+    </Card>
   );
 }
 
@@ -291,7 +315,10 @@ const styles = StyleSheet.create({
   countryMeta: { color: colors.muted, fontSize: 12 },
   link: { color: colors.accent, fontSize: 14, fontWeight: '600' },
   hint: { color: colors.muted, fontSize: 12 },
-  gpsCard: { flexDirection: 'row', alignItems: 'center', gap: space.m, borderColor: colors.warning },
+  todo: { borderColor: colors.warning, gap: space.m },
+  todoHead: { flexDirection: 'row', alignItems: 'center', gap: space.s },
+  todoTitle: { color: colors.warning, fontSize: 13, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 },
+  todoRow: { flexDirection: 'row', alignItems: 'center', gap: space.m },
   gpsTitle: { color: colors.text, fontSize: 15, fontWeight: '700' },
   siteRow: { flexDirection: 'row', alignItems: 'center', gap: space.m },
   rank: { color: colors.muted, width: 16, fontWeight: '700' },

@@ -47,6 +47,7 @@ export default function RootLayout() {
         <Stack.Screen name="backups" options={{ title: 'Kopie zapasowe' }} />
         <Stack.Screen name="divecloud" options={{ title: 'DiverLog+ z DiveCloud' }} />
         <Stack.Screen name="duplicates" options={{ title: 'Potencjalne duplikaty' }} />
+        <Stack.Screen name="device-name" options={{ title: 'Nazwa komputera', presentation: 'modal' }} />
       </Stack>
       <LiveUpdateBanner />
     </>

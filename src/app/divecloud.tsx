@@ -234,40 +234,107 @@ export default function DiveCloudScreen() {
   const toSave = matched.length + plan.addOwn.length + addOther;
   const crawling = (!!crawl && crawl.done < crawl.total) || (!!fileRun && fileRun.done < fileRun.total);
 
+  const [progress, setProgress] = useState<{ done: number; total: number; phase: string } | null>(null);
+  const [result, setResult] = useState<{ lines: string[]; groups: { offsetMin: number; ids: number[] }[] } | null>(null);
+  const [fixing, setFixing] = useState(false);
+
   const save = async () => {
     setSaving(true);
+    // The browser closes: the import runs with its own screen and a counter.
+    setProgress({ done: 0, total: toSave, phase: 'Przygotowuję' });
     try {
       const byDive = new Map<ZxuDive, string>();
       for (const d of found.values()) {
         const t = texts.current.get(key(d));
         if (t) byDive.set(d as ZxuDive, t);
       }
-      const r = await applyDiveCloudPlan(plan, byDive);
+      const r = await applyDiveCloudPlan(plan, byDive, (done, total, phase) => setProgress({ done, total, phase }));
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       const groups = await tripOffsets(plan.matches);
-      const rest = groups.reduce((n, g) => n + g.ids.length, 0);
-      const lines = [
-        `Uzupełnione nurkowania: ${r.times} (GPS: ${r.gps}, miejsca: ${r.sites})`,
-        r.addedOwn ? `Dodane brakujące z Twojego zegarka: ${r.addedOwn}` : null,
-        r.addedOther ? `Dodane z innych zegarków: ${r.addedOther} (w Logbooku przełącznik „Inne zegarki”)` : null,
-        'Twoje ręczne GPS, miejsca i notatki zostały bez zmian. Podobne nurkowania znajdziesz w „Potencjalne duplikaty”.',
-      ].filter(Boolean);
-      const summary = lines.join('\n');
-      const finish = () => router.back();
-      if (rest) {
-        Alert.alert(
-          'Zapisano',
-          `${summary}\n\nZegarek różni się od telefonu (${groups.map((g) => formatOffset(g.offsetMin)).join(', ')}). Poprawić tak samo ${rest} nurkowań z tych wyjazdów, których nie ma w DiveCloud?`,
-          [
-            { text: 'Nie', style: 'cancel', onPress: finish },
-            { text: 'Popraw', onPress: () => applyTripOffsets(groups).then(finish) },
-          ],
-        );
-      } else Alert.alert('Zapisano', summary, [{ text: 'OK', onPress: finish }]);
+      setResult({
+        lines: [
+          `Uzupełnione nurkowania: ${r.times} (GPS: ${r.gps}, miejsca: ${r.sites})`,
+          r.addedOwn ? `Dodane brakujące z Twojego zegarka: ${r.addedOwn}` : '',
+          r.addedOther ? `Dodane z innych zegarków: ${r.addedOther} (w Logbooku przełącznik „Inne zegarki”)` : '',
+        ].filter(Boolean),
+        groups,
+      });
+    } catch (e) {
+      diag('DIVECLOUD', `Save failed: ${(e as Error).message}`);
+      setResult({ lines: [`Błąd: ${(e as Error).message}`, 'Logbook ma kopię sprzed importu (Więcej → Kopie zapasowe).'], groups: [] });
     } finally {
+      setProgress(null);
       setSaving(false);
     }
   };
+
+  if (progress || result) {
+    const remaining = progress ? Math.max(0, progress.total - progress.done) : 0;
+    const pct = progress && progress.total ? progress.done / progress.total : 1;
+    const rest = result ? result.groups.reduce((n, g) => n + g.ids.length, 0) : 0;
+    return (
+      <View style={[styles.screen, styles.center]}>
+        {progress ? (
+          <>
+            <Text style={styles.bigNumber}>{remaining}</Text>
+            <Text style={styles.bigLabel}>nurkowań do zapisania</Text>
+            <View style={styles.bar}>
+              <View style={[styles.barFill, { width: `${Math.round(pct * 100)}%` }]} />
+            </View>
+            <Text style={styles.phase}>{progress.phase}</Text>
+            <Text style={styles.hint}>Nie zamykaj aplikacji. Przed zapisem zrobiłem kopię logbooka.</Text>
+          </>
+        ) : result ? (
+          <>
+            <Ionicons name="checkmark-circle" size={64} color={colors.accent} />
+            <Text style={styles.doneTitle}>Zapisano</Text>
+            {result.lines.map((l) => (
+              <Text key={l} style={styles.doneLine}>
+                {l}
+              </Text>
+            ))}
+            <Text style={styles.hint}>
+              Twoje ręczne GPS, miejsca i notatki zostały bez zmian. Podobne nurkowania znajdziesz w „Potencjalne duplikaty”.
+            </Text>
+            {rest ? (
+              <View style={styles.offsetBox}>
+                <Text style={styles.doneLine}>
+                  Zegarek różni się od telefonu ({result.groups.map((g) => formatOffset(g.offsetMin)).join(', ')}). Poprawić tak samo {rest}{' '}
+                  nurkowań z tych wyjazdów, których nie ma w DiveCloud?
+                </Text>
+                <View style={styles.buttons}>
+                  <View style={{ flex: 1 }}>
+                    <Button title="Nie" variant="secondary" onPress={() => setResult({ ...result, groups: [] })} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Button
+                      title={`Popraw (${rest})`}
+                      loading={fixing}
+                      onPress={async () => {
+                        setFixing(true);
+                        await applyTripOffsets(result.groups);
+                        setFixing(false);
+                        setResult({ ...result, groups: [], lines: [...result.lines, `Poprawione godziny: ${rest}`] });
+                      }}
+                    />
+                  </View>
+                </View>
+              </View>
+            ) : (
+              <View style={[styles.buttons, { alignSelf: 'stretch' }]}>
+                <View style={{ flex: 1 }}>
+                  <Button title="Logbook" icon="book-outline" variant="secondary" onPress={() => router.replace('/logbook')} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Button title="Gotowe" icon="checkmark" onPress={() => router.back()} />
+                </View>
+              </View>
+            )}
+          </>
+        ) : null}
+      </View>
+    );
+  }
 
   return (
     <View style={styles.screen}>
@@ -339,4 +406,13 @@ const styles = StyleSheet.create({
   title: { color: colors.text, fontSize: 14, fontWeight: '700' },
   hint: { color: colors.muted, fontSize: 12, lineHeight: 16 },
   buttons: { flexDirection: 'row', gap: space.s },
+  center: { alignItems: 'center', justifyContent: 'center', padding: space.xl, gap: space.m },
+  bigNumber: { color: colors.accent, fontSize: 96, fontWeight: '800', lineHeight: 104, fontVariant: ['tabular-nums'] },
+  bigLabel: { color: colors.text, fontSize: 16 },
+  bar: { alignSelf: 'stretch', height: 8, borderRadius: 4, backgroundColor: colors.surfaceAlt, overflow: 'hidden', marginTop: space.m },
+  barFill: { height: 8, backgroundColor: colors.accent },
+  phase: { color: colors.muted, fontSize: 14, textAlign: 'center' },
+  doneTitle: { color: colors.text, fontSize: 22, fontWeight: '800' },
+  doneLine: { color: colors.text, fontSize: 15, textAlign: 'center', lineHeight: 21 },
+  offsetBox: { alignSelf: 'stretch', gap: space.m, backgroundColor: colors.surface, borderRadius: 12, padding: space.l, borderWidth: 1, borderColor: colors.border },
 });

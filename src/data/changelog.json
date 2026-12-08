@@ -1,6 +1,18 @@
 {
-  "current": "1.1.13",
+  "current": "1.1.14",
   "releases": [
+    {
+      "version": "1.1.14",
+      "date": "2026-12-08",
+      "kind": "update",
+      "title": "Widoczny zapis importu z DiveCloud",
+      "features": [
+        "Po „Zapisz” przeglądarka DiveCloud się zamyka, a ekran pokazuje licznik nurkowań do zapisania, pasek postępu i bieżący etap",
+        "Podsumowanie na ekranie zamiast okienka: co uzupełniono, co dodano, propozycja poprawy godzin dla wyjazdów, przyciski Logbook i Gotowe",
+        "Szybszy zapis: ekrany odświeżają się raz na końcu importu, a nie po każdym nurkowaniu"
+      ],
+      "commits": []
+    },
     {
       "version": "1.1.13",
       "date": "2026-12-08",

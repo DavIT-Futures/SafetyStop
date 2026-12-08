@@ -5,6 +5,18 @@ import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 
 
 import { Button, Card, SectionTitle } from '@/components/ui';
 import { CloudBackup, cloud, downloadBackup, listCloudBackups, sendLoginLink, signOut, uploadBackup, useSession } from '@/cloud/cloud';
+import {
+  downloadFromDrive,
+  DriveBackup,
+  googleAvailable,
+  googleErrorMessage,
+  googleRestore,
+  googleSignIn,
+  googleSignOut,
+  listDriveBackups,
+  uploadToDrive,
+  useGoogleUser,
+} from '@/cloud/google';
 import { restoreFromBackup } from '@/db/database';
 import { formatDate, formatTime } from '@/dive/summary';
 import { colors, space } from '@/theme';
@@ -15,8 +27,152 @@ const localWall = (iso: string) => {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}:00`;
 };
 
-/** Account and cloud backups of the whole logbook. */
+/** Account and backups: Google (backups in the user's Drive) when configured, else the e-mail account. */
 export default function CloudScreen() {
+  return googleAvailable() ? <GoogleCloudScreen /> : <EmailCloudScreen />;
+}
+
+function GoogleCloudScreen() {
+  const user = useGoogleUser();
+  const [busy, setBusy] = useState<string | null>(null);
+  const [backups, setBackups] = useState<DriveBackup[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const refresh = useCallback(() => {
+    listDriveBackups()
+      .then((b) => {
+        setBackups(b);
+        setError(null);
+      })
+      .catch((e: Error) => setError(e.message));
+  }, []);
+  useEffect(() => {
+    googleRestore();
+  }, []);
+  useEffect(() => {
+    if (user) refresh();
+  }, [user, refresh]);
+
+  const signIn = async () => {
+    setBusy('signin');
+    try {
+      await googleSignIn();
+    } catch (e) {
+      Alert.alert('Logowanie Google', googleErrorMessage(e));
+    } finally {
+      setBusy(null);
+    }
+  };
+  const upload = async () => {
+    setBusy('upload');
+    try {
+      await uploadToDrive();
+      refresh();
+    } catch (e) {
+      Alert.alert('Kopia nie została wysłana', googleErrorMessage(e));
+    } finally {
+      setBusy(null);
+    }
+  };
+  const restore = (b: DriveBackup) =>
+    Alert.alert(
+      'Przywrócić kopię z Dysku?',
+      `Logbook wróci do stanu z ${formatDate(localWall(b.createdTime))} ${formatTime(localWall(b.createdTime))}${b.dives !== null ? ` (${b.dives} nurk.)` : ''}. Obecny stan zostanie najpierw zapisany w kopiach na telefonie.`,
+      [
+        { text: 'Anuluj', style: 'cancel' },
+        {
+          text: 'Przywróć',
+          style: 'destructive',
+          onPress: async () => {
+            setBusy('restore');
+            try {
+              await restoreFromBackup(await downloadFromDrive(b));
+              Alert.alert('Przywrócono', 'Aplikacja uruchomi się ponownie.', [{ text: 'OK', onPress: () => Updates.reloadAsync().catch(() => {}) }]);
+            } catch (e) {
+              Alert.alert('Nie udało się', googleErrorMessage(e));
+              setBusy(null);
+            }
+          },
+        },
+      ],
+    );
+
+  if (!user) {
+    return (
+      <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+        <Card style={{ gap: space.m }}>
+          <Text style={styles.title}>Konto Google</Text>
+          <Text style={styles.text}>
+            Kopia logbooka trafia na Twój Dysk Google, do folderu „SafetyStop”. Na nowym telefonie logujesz się tym samym kontem i przywracasz
+            wszystko. To samo konto posłuży do grup i udostępniania miejsc znajomym.
+          </Text>
+          <Text style={styles.hint}>
+            Aplikacja widzi na Dysku tylko pliki, które sama utworzyła. Bez logowania wszystko działa jak dotąd, tylko na tym telefonie.
+          </Text>
+          <Button title="Zaloguj przez Google" icon="logo-google" onPress={signIn} loading={busy === 'signin'} />
+        </Card>
+      </ScrollView>
+    );
+  }
+
+  const last = backups?.[0];
+  return (
+    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+      <Card style={styles.row}>
+        <Ionicons name="logo-google" size={28} color={colors.accent} />
+        <View style={{ flex: 1 }}>
+          <Text style={styles.title}>{user.user.name ?? user.user.email}</Text>
+          <Text style={styles.hint}>{user.user.email}</Text>
+        </View>
+        <Pressable onPress={() => googleSignOut()} hitSlop={8}>
+          <Text style={styles.link}>Wyloguj</Text>
+        </Pressable>
+      </Card>
+
+      <SectionTitle>Kopia na Dysku Google</SectionTitle>
+      <Card style={{ gap: space.s }}>
+        <Text style={styles.text}>
+          Raz dziennie, gdy jest internet, cały logbook (nurkowania, GPS, miejsca, notatki, nazwy zegarków) trafia do folderu „SafetyStop” na
+          Twoim Dysku. Zostaje 30 ostatnich kopii.
+        </Text>
+        <Text style={styles.status}>
+          {error
+            ? `Dysk: ${error}`
+            : last
+              ? `Ostatnia: ${formatDate(localWall(last.createdTime))} ${formatTime(localWall(last.createdTime))}${last.dives !== null ? ` · ${last.dives} nurk.` : ''}`
+              : backups
+                ? 'Jeszcze nie ma kopii na Dysku.'
+                : 'Sprawdzam Dysk…'}
+        </Text>
+        <Button title="Wyślij kopię teraz" icon="cloud-upload-outline" onPress={upload} loading={busy === 'upload'} disabled={!!busy} />
+      </Card>
+
+      {backups?.length ? (
+        <>
+          <SectionTitle>Kopie na Dysku ({backups.length})</SectionTitle>
+          {backups.map((b) => (
+            <Card key={b.id} style={styles.row}>
+              <Ionicons name="cloud-done-outline" size={20} color={colors.accent} />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.item}>
+                  {formatDate(localWall(b.createdTime))} {formatTime(localWall(b.createdTime))}
+                </Text>
+                <Text style={styles.hint}>
+                  {b.dives ?? '?'} nurk. · {Math.max(1, Math.round(b.size / 1024))} KB{b.appVersion ? ` · ${b.appVersion}` : ''}
+                </Text>
+              </View>
+              <Pressable onPress={() => restore(b)} hitSlop={8} disabled={!!busy}>
+                <Text style={styles.link}>Przywróć</Text>
+              </Pressable>
+            </Card>
+          ))}
+        </>
+      ) : null}
+    </ScrollView>
+  );
+}
+
+function EmailCloudScreen() {
   const { session, ready } = useSession();
   const [email, setEmail] = useState('');
   const [sent, setSent] = useState(false);

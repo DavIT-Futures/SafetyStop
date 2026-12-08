@@ -99,6 +99,20 @@ async function setupAuth(ref) {
     mailer_otp_exp: 3600,
   });
   console.log('Logowanie linkiem z e-maila do aplikacji: ustawione.');
+  const app = JSON.parse(readFileSync(CONFIG, 'utf8'));
+  const secret = process.env.GOOGLE_WEB_CLIENT_SECRET;
+  if (app.googleWebClientId && secret) {
+    // Sign-in on the phone gives a Google ID token; Supabase checks it against this client.
+    await api('PATCH', `/v1/projects/${ref}/config/auth`, {
+      external_google_enabled: true,
+      external_google_client_id: app.googleWebClientId,
+      external_google_secret: secret,
+      external_google_skip_nonce_check: true,
+    });
+    console.log('Logowanie Google: włączone.');
+  } else {
+    console.log(`Logowanie Google: czeka (${app.googleWebClientId ? 'brak sekretu GOOGLE_WEB_CLIENT_SECRET' : 'brak googleWebClientId w src/cloud/config.json'}).`);
+  }
 }
 
 const ping = process.argv.includes('--ping');
@@ -113,7 +127,8 @@ await waitHealthy(ref);
 await sql(ref, readFileSync('scripts/supabase/schema.sql', 'utf8'));
 console.log('Schemat bazy: zastosowany.');
 await setupAuth(ref).catch((e) => console.log(`::warning::Ustawienia logowania: ${e.message}`));
-const config = { url: `https://${ref}.supabase.co`, ref, publishableKey: await publishableKey(ref) };
+const previous = JSON.parse(readFileSync(CONFIG, 'utf8'));
+const config = { ...previous, url: `https://${ref}.supabase.co`, ref, publishableKey: await publishableKey(ref) };
 writeFileSync(CONFIG, JSON.stringify(config, null, 2) + '\n');
 console.log(`Zapisano ${CONFIG}: ${config.url}`);
 

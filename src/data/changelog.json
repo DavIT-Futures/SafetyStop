@@ -1,6 +1,21 @@
 {
-  "current": "1.1.19",
+  "current": "1.2.0",
   "releases": [
+    {
+      "version": "1.2.0",
+      "date": "2026-12-08",
+      "kind": "build",
+      "build": 4,
+      "title": "Logowanie Google i kopia na Dysku Google",
+      "features": [
+        "Nowy APK: logowanie kontem Google w telefonie (biblioteka Google Sign-In)",
+        "Kopia całego logbooka na Twoim Dysku Google, w widocznym folderze „SafetyStop”, raz dziennie i ręcznie; 30 ostatnich kopii, przywracanie także na nowym telefonie",
+        "Dostęp tylko do plików utworzonych przez aplikację (zakres drive.file); tokeny zostają w telefonie",
+        "To samo konto Google loguje do wspólnej części w Supabase (grupy i udostępnianie, w przygotowaniu)",
+        "Logowanie Google włączy się, gdy projekt w Google Cloud będzie gotowy (bez kolejnego APK)"
+      ],
+      "commits": []
+    },
     {
       "version": "1.1.19",
       "date": "2026-12-08",

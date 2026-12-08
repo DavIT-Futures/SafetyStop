@@ -7,6 +7,16 @@ https://davit-futures.github.io/SafetyStop/#wersje
 
 Numeracja: `1.1.x` = build APK 1.1.0 + aktualizacje w tle (x). Pierwsze buildy miały domyślny numer 1.0.0 z szablonu, dlatego 0.2.0 jest późniejsza.
 
+## 1.2.0 — Logowanie Google i kopia na Dysku Google
+
+_2026-12-08 · nowy APK (build 4)_
+
+- Nowy APK: logowanie kontem Google w telefonie (biblioteka Google Sign-In)
+- Kopia całego logbooka na Twoim Dysku Google, w widocznym folderze „SafetyStop”, raz dziennie i ręcznie; 30 ostatnich kopii, przywracanie także na nowym telefonie
+- Dostęp tylko do plików utworzonych przez aplikację (zakres drive.file); tokeny zostają w telefonie
+- To samo konto Google loguje do wspólnej części w Supabase (grupy i udostępnianie, w przygotowaniu)
+- Logowanie Google włączy się, gdy projekt w Google Cloud będzie gotowy (bez kolejnego APK)
+
 ## 1.1.19 — Konto i kopia w chmurze
 
 _2026-12-08 · aktualizacja w tle_

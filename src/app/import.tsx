@@ -7,7 +7,7 @@ import { useMemo, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Badge, Button, Card, SectionTitle } from '@/components/ui';
-import { deletePosition, DiveTime, listClockDives, listDiveTimes, listPositions } from '@/db/database';
+import { deletePosition, DiveTime, gpsStatus, listClockDives, listDiveTimes, listPositions } from '@/db/database';
 import { useQuery } from '@/db/store';
 import { diag } from '@/diagnostics';
 import { formatDate, formatTime } from '@/dive/summary';
@@ -31,7 +31,8 @@ export default function ImportScreen() {
   const [link, setLink] = useState('');
 
   const all = useMemo(() => dives.data ?? [], [dives.data]);
-  const noGps = all.filter((d) => d.lat === null).length;
+  const status = useQuery(gpsStatus);
+  const [showMissing, setShowMissing] = useState(false);
 
   const preview = useMemo(() => {
     if (!loaded) return null;
@@ -182,12 +183,40 @@ export default function ImportScreen() {
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
-      <Card>
-        <Text style={styles.big}>
-          {noGps} z {all.length}
-        </Text>
-        <Text style={styles.muted}>nurkowań bez GPS. Komputer nurkowy nie ma GPS: pozycję trzeba wziąć z telefonu.</Text>
-      </Card>
+      {status.data ? (
+        <Card style={{ gap: space.s }}>
+          <Text style={styles.label}>Stan logbooka (to nie jest postęp zapisu)</Text>
+          <Text style={styles.big}>
+            GPS ma {status.data.withGps} z {status.data.total}
+          </Text>
+          <View style={styles.bar}>
+            <View style={[styles.barFill, { width: `${status.data.total ? Math.round((status.data.withGps / status.data.total) * 100) : 0}%` }]} />
+          </View>
+          {status.data.missing.length ? (
+            <>
+              <Pressable onPress={() => setShowMissing(!showMissing)} style={styles.row}>
+                <Text style={[styles.text, { flex: 1 }]}>
+                  Bez GPS: {status.data.missing.length}. Komputer nurkowy nie ma GPS, pozycja pochodzi z telefonu, DiverLog+ albo miejsca.
+                </Text>
+                <Ionicons name={showMissing ? 'chevron-up' : 'chevron-down'} size={18} color={colors.muted} />
+              </Pressable>
+              {showMissing
+                ? status.data.missing.slice(0, 60).map((d) => (
+                    <Pressable key={d.id} onPress={() => router.push(`/dive/${d.id}`)} style={styles.row}>
+                      <Ionicons name="location-outline" size={16} color={colors.warning} />
+                      <Text style={[styles.match, { flex: 1 }]} numberOfLines={1}>
+                        {formatDate(d.datetime)} {formatTime(d.datetime)} · {d.maxDepth?.toFixed(1) ?? '–'} m{d.siteName ? ` · ${d.siteName} (miejsce bez GPS)` : ''}
+                      </Text>
+                      <Ionicons name="chevron-forward" size={16} color={colors.muted} />
+                    </Pressable>
+                  ))
+                : null}
+            </>
+          ) : (
+            <Text style={styles.text}>Wszystkie nurkowania mają pozycję.</Text>
+          )}
+        </Card>
+      ) : null}
 
       <SectionTitle>DiverLog+ (DiveCloud)</SectionTitle>
       <Card style={{ gap: space.s }}>
@@ -323,7 +352,10 @@ function Step({ n, text }: { n: number; text: string }) {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { padding: space.l, paddingBottom: 48, gap: space.m },
-  big: { color: colors.warning, fontSize: 32, fontWeight: '800' },
+  big: { color: colors.text, fontSize: 24, fontWeight: '800' },
+  label: { color: colors.muted, fontSize: 12, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.5 },
+  bar: { height: 8, borderRadius: 4, backgroundColor: colors.surfaceAlt, overflow: 'hidden' },
+  barFill: { height: 8, backgroundColor: colors.accent },
   title: { color: colors.text, fontSize: 15, fontWeight: '700' },
   text: { color: colors.text, fontSize: 14, lineHeight: 20 },
   muted: { color: colors.muted, fontSize: 13 },

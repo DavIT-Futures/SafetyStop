@@ -1,6 +1,22 @@
 {
-  "current": "1.1.3",
+  "current": "1.1.4",
   "releases": [
+    {
+      "version": "1.1.4",
+      "date": "2026-12-08",
+      "kind": "update",
+      "title": "Ekran Start, wyszukiwarka miejsc, nowe mapy",
+      "features": [
+        "Nowa zakładka Start: liczba nurkowań, czas pod wodą, rekord głębokości, kraje, miejsca i dni nurkowe",
+        "Kraje z flagami i liczbą nurkowań; kraj liczony też z GPS nurkowania, gdy nie ma przypisanego miejsca",
+        "Karta „Ten wyjazd”: nurkowania, czas i głębokość z bieżącego wyjazdu",
+        "Ostatnie nurkowanie, ulubione miejsca i podsumowanie wynurzania na starcie",
+        "Wyszukiwarka w Miejscach: Twoje miejsca i baza świata, dodawanie jednym stuknięciem, pokazanie na mapie",
+        "Mapa bez klucza API: OpenStreetMap w ciemnym motywie i zdjęcia satelitarne (Esri) z przełącznikiem; zapamiętany wybór",
+        "Automatyczne przełączenie podkładu, gdy jeden z nich nie działa"
+      ],
+      "commits": []
+    },
     {
       "version": "1.1.3",
       "date": "2026-12-08",
@@ -26,7 +42,11 @@
         "Lankan Manta Point z aliasami (Lankan Paradise Manta Point, Lankanfinolhu Faru)",
         "Wyszukiwanie po aliasach nazw, ~5 ms na wyszukiwanie, bez przycinania przy pisaniu"
       ],
-      "commits": ["b997225", "667c525", "d01661c"]
+      "commits": [
+        "b997225",
+        "667c525",
+        "d01661c"
+      ]
     },
     {
       "version": "1.1.1",
@@ -40,7 +60,13 @@
         "Podpowiedź położenia i kraju po nazwie miejsca (baza + geokodowanie)",
         "Mapa OpenStreetMap (Leaflet): baza świata w klastrach, moje miejsca, nurkowania bez miejsca, wybór punktu"
       ],
-      "commits": ["e65a166", "40ea311", "6a2096b", "090f9ec", "e7eaf11"]
+      "commits": [
+        "e65a166",
+        "40ea311",
+        "6a2096b",
+        "090f9ec",
+        "e7eaf11"
+      ]
     },
     {
       "version": "1.1.0",
@@ -54,7 +80,9 @@
         "„Kopiuj log” w diagnostyce",
         "Moduły natywne na zapas: zdjęcia, pliki, WebView (mapa), schowek, wibracje — kolejne funkcje mogą przychodzić w tle"
       ],
-      "commits": ["10d6918"]
+      "commits": [
+        "10d6918"
+      ]
     },
     {
       "version": "0.2.0",
@@ -71,7 +99,9 @@
         "Diagnostyka: pogrupowane komunikaty z opisami po polsku, „Profiles are not continuous” jako informacja, nie ostrzeżenie",
         "Eksport logbooka do JSON, ikona, splash screen, ciemny motyw"
       ],
-      "commits": ["5edc088"]
+      "commits": [
+        "5edc088"
+      ]
     },
     {
       "version": "1.0.0",
@@ -86,7 +116,17 @@
         "Naprawa crasha (R8 zmieniał nazwy metod JNI)",
         "Aktualizacje w tle (EAS Update), APK tylko arm64"
       ],
-      "commits": ["7561e34", "e136242", "68b186e", "2e33636", "ad08574", "4b1887a", "6b91145", "2843ddc", "984a941"]
+      "commits": [
+        "7561e34",
+        "e136242",
+        "68b186e",
+        "2e33636",
+        "ad08574",
+        "4b1887a",
+        "6b91145",
+        "2843ddc",
+        "984a941"
+      ]
     }
   ]
 }

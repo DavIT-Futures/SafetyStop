@@ -114,7 +114,7 @@ export default function MoreScreen() {
       </View>
 
       <Text style={styles.footer}>
-        SafetyStop · logbook nurkowy{'\n'}Komunikacja z komputerami nurkowymi: libdivecomputer (LGPL-2.1){'\n'}Miejsca nurkowe: © OpenStreetMap contributors (ODbL), kraje: Natural Earth{'\n'}Mapa: Leaflet, kafelki © OpenStreetMap © CARTO
+        SafetyStop · logbook nurkowy{'\n'}Komunikacja z komputerami nurkowymi: libdivecomputer (LGPL-2.1){'\n'}Miejsca nurkowe: © OpenStreetMap contributors (ODbL), kraje: Natural Earth{'\n'}Mapa: Leaflet, kafelki © OpenStreetMap contributors, zdjęcia satelitarne © Esri
       </Text>
     </ScrollView>
   );

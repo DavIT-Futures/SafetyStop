@@ -3,7 +3,7 @@ import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
 import { WebView as RNWebView } from 'react-native-webview';
 
 import { allCatalogSites } from '@/data/catalog';
-import type { Site } from '@/db/database';
+import { getMeta, setMeta, type Site } from '@/db/database';
 import { diag } from '@/diagnostics';
 import { buildMapHtml } from '@/map/mapHtml';
 import { colors } from '@/theme';
@@ -72,6 +72,9 @@ export const SiteMap = forwardRef<SiteMapHandle, Props>(function SiteMap(props, 
   }, [mySites, post]);
 
   const sendAll = useCallback(() => {
+    getMeta('mapLayer')
+      .then((name) => name && post({ type: 'layer', name }))
+      .catch(() => {});
     if (pickMode) post({ type: 'pick', lat: pick?.lat ?? null, lon: pick?.lon ?? null });
     if (catalog) {
       const sites = allCatalogSites().map((s) => [s.lat, s.lon, s.name, s.country, s.type, s.maxDepth, s.id, s.diveSite ? 1 : 0]);
@@ -104,6 +107,8 @@ export const SiteMap = forwardRef<SiteMapHandle, Props>(function SiteMap(props, 
       sendAll();
     } else if (msg.type === 'picked') onPick?.(msg.lat as number, msg.lon as number);
     else if (msg.type === 'adopt') onAdopt?.(msg.id as string);
+    else if (msg.type === 'layer') setMeta('mapLayer', msg.name as string).catch(() => {});
+    else if (msg.type === 'tiles') diag('W', `Map tiles unavailable: ${msg.layer} (${msg.err} errors)`);
     else if (msg.type === 'open') onOpenSite?.(msg.id as number);
   };
 

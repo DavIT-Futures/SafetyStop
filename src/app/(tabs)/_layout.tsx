@@ -18,6 +18,14 @@ export default function TabsLayout() {
     >
       <Tabs.Screen
         name="index"
+        options={{
+          title: 'Start',
+          headerTitle: 'SafetyStop',
+          tabBarIcon: ({ color, size }) => <Ionicons name="speedometer-outline" color={color as string} size={size} />,
+        }}
+      />
+      <Tabs.Screen
+        name="logbook"
         options={{ title: 'Logbook', tabBarIcon: ({ color, size }) => <Ionicons name="book-outline" color={color as string} size={size} /> }}
       />
       <Tabs.Screen

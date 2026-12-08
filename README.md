@@ -4,7 +4,7 @@
 
 Cross-platform (Android + iOS) logbook nurkowy dla komputerów Aqualung, alternatywa dla DiverLog+.
 
-## Stan (wersja 1.1.3)
+## Stan (wersja 1.1.4)
 
 - ✅ Zgrywanie nurkowań z Aqualung i330R przez Bluetooth (przetestowane: 53 nurkowania), parowanie PIN-em
 - ✅ Przyrostowe zgrywanie: tylko nowe nurkowania (fingerprint najnowszego nurkowania per komputer)
@@ -16,7 +16,8 @@ Cross-platform (Android + iOS) logbook nurkowy dla komputerów Aqualung, alterna
 - ✅ Aktualizacje OTA (EAS Update), splash, ikona
 - ✅ Baza ~20 tys. miejsc nurkowych świata: OpenStreetMap + GeoNames + ręcznie sprawdzone (`scripts/extra_sites.json`, z aliasami nazw); `scripts/build_dive_sites.py`, workflow „Dive sites dataset”, commit z `[sites]`
 - ✅ GPS nurkowań z telefonu przy zgrywaniu, podpowiedzi miejsc po GPS i po nazwie (baza + geokodowanie)
-- ✅ Mapa (Leaflet w WebView, kafelki OSM/CARTO): baza świata, moje miejsca, wybór punktu
+- ✅ Mapa (Leaflet w WebView, OpenStreetMap + satelita Esri, bez klucza API): baza świata, moje miejsca, wybór punktu
+- ✅ Ekran Start (kraje z flagami, bieżący wyjazd), wyszukiwarka miejsc
 - ✅ „Nie leć przed…” (minimalne przerwy DAN), statystyki, zdjęcia do nurkowań z GPS z EXIF, ekran „Co nowego”
 - ⏳ i770R na prawdziwym urządzeniu, iOS, eksport UDDF, import
 

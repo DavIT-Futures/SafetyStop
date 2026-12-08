@@ -96,9 +96,9 @@ export default function DiveScreen() {
             label={`najszybsze (na ${analysis.maxAscentRateDepth.toFixed(0)} m)`}
             value={analysis.maxAscentRate.toFixed(1)}
             unit="m/min"
-            tone={tooFast ? 'warning' : undefined}
+            tone={tooFast ? 'dive' : undefined}
           />
-          <Stat label="alarmy komputera" value={String(analysis.ascentEvents.length)} tone={analysis.ascentEvents.length ? 'warning' : undefined} />
+          <Stat label="alarmy komputera" value={String(analysis.ascentEvents.length)} tone={analysis.ascentEvents.length ? 'dive' : undefined} />
           <Stat
             label="przystanek 3–6 m"
             value={formatMinutes(analysis.safetyStopSec)}
@@ -253,7 +253,7 @@ const styles = StyleSheet.create({
   suggestTitle: { color: colors.text, fontSize: 16, fontWeight: '700' },
   suggestRow: { flexDirection: 'row', alignItems: 'center', gap: space.m, paddingVertical: space.s },
   suggestName: { color: colors.text, fontSize: 15, fontWeight: '600' },
-  fastItem: { color: colors.warning, fontSize: 13, marginTop: 4 },
+  fastItem: { color: colors.dive, fontSize: 13, marginTop: 4 },
   inputs: { gap: space.s },
   input: {
     backgroundColor: colors.surface,

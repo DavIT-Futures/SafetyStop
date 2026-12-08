@@ -10,7 +10,7 @@ import { DownloadHandle, downloadDives, SyncReport } from '@/ble/download';
 import { PinPrompt } from '@/components/PinPrompt';
 import { Badge, Button, Card, SectionTitle } from '@/components/ui';
 import { COMPUTER_COUNT, STATUS, supportStatus } from '@/data/computers';
-import { getMeta, listDevices } from '@/db/database';
+import { deviceLabel, getMeta, listDevices } from '@/db/database';
 import { useQuery } from '@/db/store';
 import { diag } from '@/diagnostics';
 import { describe } from '@/diagnosticsMessages';
@@ -155,7 +155,7 @@ export default function SyncScreen() {
     pinResolver.current = null;
   };
 
-  const known = devices.data ?? [];
+  const known = (devices.data ?? []).filter((d) => !d.imported);
   const report = lastReport.data;
 
   return (
@@ -167,9 +167,9 @@ export default function SyncScreen() {
               <View style={styles.deviceHead}>
                 <Ionicons name="watch-outline" size={26} color={colors.accent} />
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.deviceName}>{d.model}</Text>
+                  <Text style={styles.deviceName}>{deviceLabel(d)}</Text>
                   <Text style={styles.meta}>
-                    {d.bleName}
+                    {d.name ? `${d.model} · ${d.bleName}` : d.bleName}
                     {d.lastSync ? ` · ostatnio ${formatTimestamp(d.lastSync)}` : ''}
                   </Text>
                 </View>

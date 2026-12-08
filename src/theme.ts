@@ -10,6 +10,8 @@ export const colors = {
   warning: '#FFB020',
   error: '#FF5A5F',
   info: '#5AA9E6',
+  /** Events of the dive itself (ascent alarms, too fast): information, not something to fix. */
+  dive: '#B48CFF',
   depth: '#2EC4B6',
   depthFill: 'rgba(46,196,182,0.18)',
   temp: '#FF8C42',

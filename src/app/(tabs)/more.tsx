@@ -11,7 +11,7 @@ import { versionLabel } from '@/components/UpdateBanner';
 import { Row, SectionTitle } from '@/components/ui';
 import { COMPUTER_COUNT } from '@/data/computers';
 import { catalogInfo } from '@/data/catalog';
-import { exportAll, listDevices, updateDevice } from '@/db/database';
+import { deviceLabel, exportAll, listDevices, updateDevice } from '@/db/database';
 import { useQuery } from '@/db/store';
 import { diag } from '@/diagnostics';
 import { formatTimestamp } from '@/dive/summary';
@@ -59,21 +59,26 @@ export default function MoreScreen() {
     }
   };
 
-  const deviceActions = (id: number, bleName: string, model: string) =>
-    Alert.alert(model, bleName, [
+  const deviceActions = (id: number, bleName: string, title: string, imported: boolean) =>
+    Alert.alert(title, imported ? 'Nurkowania z plików DiverLog+' : bleName, [
+      { text: 'Zmień nazwę', onPress: () => router.push({ pathname: '/device-name', params: { id: String(id) } }) },
+      ...(imported
+        ? []
+        : [
       {
         text: 'Następnym razem zgraj wszystko',
         onPress: () => updateDevice(id, { fingerprint: null }),
       },
       {
         text: 'Zapomnij parowanie (PIN)',
-        style: 'destructive',
+        style: 'destructive' as const,
         onPress: async () => {
           await forgetPairing(bleName);
           Alert.alert('Gotowe', 'Przy następnym połączeniu komputer poprosi o PIN.');
         },
       },
-      { text: 'Anuluj', style: 'cancel' },
+          ]),
+      { text: 'Anuluj', style: 'cancel' as const },
     ]);
 
   return (
@@ -85,9 +90,9 @@ export default function MoreScreen() {
           <Row
             key={d.id}
             icon="watch-outline"
-            label={d.model}
-            value={d.lastSync ? formatTimestamp(d.lastSync) : d.bleName}
-            onPress={() => deviceActions(d.id, d.bleName, d.model)}
+            label={deviceLabel(d)}
+            value={d.imported ? 'z DiverLog+' : d.lastSync ? formatTimestamp(d.lastSync) : d.bleName}
+            onPress={() => deviceActions(d.id, d.bleName, deviceLabel(d), d.imported)}
           />
         ))}
       </View>

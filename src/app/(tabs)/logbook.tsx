@@ -27,7 +27,7 @@ export default function LogbookScreen() {
             <View style={{ flex: 1 }}>
               <Text style={styles.toggleTitle}>Inne zegarki ({otherCount} nurk.)</Text>
               <Text style={styles.toggleHint} numberOfLines={2}>
-                Główny: {main ? `${main.model}${main.serial ? ` ${main.serial}` : ''}` : '–'}. Inne: {others.map((d) => `${d.model}${d.serial ? ` ${d.serial}` : ''}`).join(', ')}
+                Główny: {main?.label ?? '–'}. Inne: {others.map((d) => d.label).join(', ')}
               </Text>
             </View>
             <Switch
@@ -86,9 +86,9 @@ function DiveRow({ dive, showDate }: { dive: DiveSummary; showDate: boolean }) {
             {dive.o2 && dive.o2 > 21.5 ? ` · EAN${Math.round(dive.o2)}` : ''}
           </Text>
         </View>
-        {dive.otherComputer ? <Badge text={dive.otherComputer.replace(/^Aqualung /, '')} tone="info" /> : null}
+        {dive.otherComputer ? <Badge text={dive.otherComputer} tone="info" /> : null}
         {dive.timeConflict ? <Ionicons name="time-outline" size={18} color={colors.warning} /> : null}
-        {warnings > 0 ? <Badge text={`⚠ ${warnings}`} tone="warning" /> : null}
+        {warnings > 0 ? <Badge text={`↑ ${warnings}`} tone="dive" /> : null}
         <Ionicons name="chevron-forward" size={18} color={colors.muted} />
       </Pressable>
     </>

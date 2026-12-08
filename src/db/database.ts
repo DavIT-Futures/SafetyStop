@@ -23,7 +23,17 @@ export type Device = {
   lastSync: string | null;
   /** Fingerprint of the newest downloaded dive: next download stops there. */
   fingerprint: string | null;
+  /** The user's own name for the computer ("Mój i330R", "Zegarek Ani"). */
+  name: string | null;
+  /** Imported from DiverLog+ files only: not connected over Bluetooth. */
+  imported: boolean;
 };
+
+/** How a dive computer is shown: the user's name, else model and serial number. */
+export function deviceLabel(d: { name?: string | null; model?: string | null; serial?: number | null }): string {
+  if (d.name?.trim()) return d.name.trim();
+  return `${(d.model ?? 'komputer').replace(/^Aqualung /, '')}${d.serial ? ` ${d.serial}` : ''}`;
+}
 
 export type Site = {
   id: number;
@@ -191,6 +201,10 @@ const MIGRATIONS: string[] = [
   ALTER TABLE dives ADD COLUMN duplicate_of INTEGER REFERENCES dives(id) ON DELETE SET NULL;
   CREATE TABLE IF NOT EXISTS dup_dismissed (a INTEGER NOT NULL, b INTEGER NOT NULL, PRIMARY KEY (a, b));
   `,
+  // 7: the user's own name for a dive computer
+  `
+  ALTER TABLE devices ADD COLUMN name TEXT;
+  `,
 ];
 
 /** True if the computer reported a mandatory decompression stop during the dive. */
@@ -266,6 +280,7 @@ type DeviceRow = {
   firmware: number | null;
   last_sync: string | null;
   fingerprint: string | null;
+  name: string | null;
 };
 
 const toDevice = (r: DeviceRow): Device => ({
@@ -276,7 +291,15 @@ const toDevice = (r: DeviceRow): Device => ({
   firmware: r.firmware,
   lastSync: r.last_sync,
   fingerprint: r.fingerprint,
+  name: r.name ?? null,
+  imported: r.ble_name.startsWith('DiveCloud '),
 });
+
+export async function renameDevice(id: number, name: string | null): Promise<void> {
+  const conn = await getDb();
+  await conn.runAsync('UPDATE devices SET name = ? WHERE id = ?', name?.trim() || null, id);
+  notifyDataChanged();
+}
 
 export async function listDevices(): Promise<Device[]> {
   const conn = await getDb();
@@ -391,16 +414,25 @@ export async function setShowOtherComputers(show: boolean): Promise<void> {
   notifyDataChanged();
 }
 
-export type DeviceCount = { id: number; model: string; serial: number | null; bleName: string; dives: number; isMain: boolean };
+export type DeviceCount = { id: number; model: string; serial: number | null; bleName: string; name: string | null; label: string; dives: number; isMain: boolean };
 
 export async function listDeviceCounts(): Promise<DeviceCount[]> {
   const conn = await getDb();
   const v = await getVisibility();
-  const rows = await conn.getAllAsync<{ id: number; model: string; serial: number | null; ble_name: string; n: number }>(
-    `SELECT dv.id, dv.model, dv.serial, dv.ble_name, COUNT(d.id) AS n FROM devices dv
+  const rows = await conn.getAllAsync<{ id: number; model: string; serial: number | null; ble_name: string; name: string | null; n: number }>(
+    `SELECT dv.id, dv.model, dv.serial, dv.ble_name, dv.name, COUNT(d.id) AS n FROM devices dv
      LEFT JOIN dives d ON d.device_id = dv.id AND d.duplicate_of IS NULL GROUP BY dv.id ORDER BY n DESC`,
   );
-  return rows.map((r) => ({ id: r.id, model: r.model, serial: r.serial, bleName: r.ble_name, dives: r.n, isMain: r.id === v.mainId }));
+  return rows.map((r) => ({
+    id: r.id,
+    model: r.model,
+    serial: r.serial,
+    bleName: r.ble_name,
+    name: r.name,
+    label: deviceLabel(r),
+    dives: r.n,
+    isMain: r.id === v.mainId,
+  }));
 }
 
 /** Phone and computer times differ by more than 2 minutes and the user has not chosen yet. */
@@ -414,7 +446,7 @@ const SUMMARY_SELECT = `
          (SELECT COUNT(*) FROM dives d2
            WHERE (COALESCE(d2.datetime, '') < COALESCE(d.datetime, '')
               OR (COALESCE(d2.datetime, '') = COALESCE(d.datetime, '') AND d2.id <= d.id)) AND {{VISIBLE_D2}}) AS number,
-         d.device_id, dv.model AS device_model, dv.serial AS device_serial
+         d.device_id, dv.model AS device_model, dv.serial AS device_serial, dv.name AS device_name
   FROM dives d LEFT JOIN sites s ON s.id = d.site_id LEFT JOIN devices dv ON dv.id = d.device_id`;
 
 const summarySelect = (v: Visibility) => SUMMARY_SELECT.replace('{{VISIBLE_D2}}', visibleSql(v, 'd2'));
@@ -437,6 +469,7 @@ type SummaryRow = {
   device_id: number | null;
   device_model: string | null;
   device_serial: number | null;
+  device_name: string | null;
   rating: number | null;
 };
 
@@ -459,7 +492,7 @@ const toSummary = (r: SummaryRow, v?: Visibility): DiveSummary => ({
   deviceId: r.device_id,
   otherComputer:
     v && v.mainId !== null && r.device_id !== null && r.device_id !== v.mainId
-      ? `${r.device_model ?? 'komputer'}${r.device_serial ? ` ${r.device_serial}` : ''}`
+      ? deviceLabel({ name: r.device_name, model: r.device_model, serial: r.device_serial })
       : null,
 });
 
@@ -497,7 +530,7 @@ export async function getDive(id: number): Promise<DiveDetail | null> {
     time_choice: 'watch' | 'phone' | null;
   }>(
     `SELECT d.lat, d.lon, d.gps_source, s.lat AS site_lat, s.lon AS site_lon,
-            d.device_id, dv.model AS device_model, d.fingerprint, d.buddy, d.notes, d.raw,
+            d.device_id, COALESCE(dv.name, dv.model) AS device_model, d.fingerprint, d.buddy, d.notes, d.raw,
             d.watch_datetime, d.phone_datetime, d.phone_time_source, d.time_choice
      FROM dives d LEFT JOIN devices dv ON dv.id = d.device_id LEFT JOIN sites s ON s.id = d.site_id WHERE d.id = ?`,
     id,
@@ -1069,6 +1102,7 @@ export async function listProfiles(): Promise<ProfileDive[]> {
     device_id: number | null;
     model: string | null;
     serial: number | null;
+    device_name: string | null;
     datetime: string | null;
     duration_sec: number | null;
     max_depth: number | null;
@@ -1079,7 +1113,7 @@ export async function listProfiles(): Promise<ProfileDive[]> {
     notes: string | null;
     raw: string;
   }>(
-    `SELECT d.id, d.device_id, dv.model, dv.serial, d.datetime, d.duration_sec, d.max_depth, d.avg_depth, d.temp_min,
+    `SELECT d.id, d.device_id, dv.model, dv.serial, dv.name AS device_name, d.datetime, d.duration_sec, d.max_depth, d.avg_depth, d.temp_min,
             s.name AS site_name, d.lat, d.notes, d.raw
      FROM dives d LEFT JOIN devices dv ON dv.id = d.device_id LEFT JOIN sites s ON s.id = d.site_id
      WHERE d.duplicate_of IS NULL ORDER BY d.datetime`,
@@ -1096,7 +1130,7 @@ export async function listProfiles(): Promise<ProfileDive[]> {
     return {
       id: r.id,
       deviceId: r.device_id,
-      device: r.model ? `${r.model}${r.serial ? ` ${r.serial}` : ''}` : null,
+      device: r.model ? deviceLabel({ name: r.device_name, model: r.model, serial: r.serial }) : null,
       datetime: r.datetime,
       durationSec: r.duration_sec,
       maxDepth: r.max_depth,
@@ -1157,15 +1191,24 @@ export type HiddenDuplicate = { id: number; keepId: number; datetime: string | n
 
 export async function listHiddenDuplicates(): Promise<HiddenDuplicate[]> {
   const conn = await getDb();
-  const rows = await conn.getAllAsync<{ id: number; duplicate_of: number; datetime: string | null; model: string | null; serial: number | null; max_depth: number | null; duration_sec: number | null }>(
-    `SELECT d.id, d.duplicate_of, d.datetime, dv.model, dv.serial, d.max_depth, d.duration_sec FROM dives d
+  const rows = await conn.getAllAsync<{
+    id: number;
+    duplicate_of: number;
+    datetime: string | null;
+    model: string | null;
+    serial: number | null;
+    name: string | null;
+    max_depth: number | null;
+    duration_sec: number | null;
+  }>(
+    `SELECT d.id, d.duplicate_of, d.datetime, dv.model, dv.serial, dv.name, d.max_depth, d.duration_sec FROM dives d
      LEFT JOIN devices dv ON dv.id = d.device_id WHERE d.duplicate_of IS NOT NULL ORDER BY d.datetime DESC`,
   );
   return rows.map((r) => ({
     id: r.id,
     keepId: r.duplicate_of,
     datetime: r.datetime,
-    device: r.model ? `${r.model}${r.serial ? ` ${r.serial}` : ''}` : null,
+    device: r.model ? deviceLabel(r) : null,
     maxDepth: r.max_depth,
     durationSec: r.duration_sec,
   }));

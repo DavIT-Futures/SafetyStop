@@ -1,5 +1,6 @@
 import {
   addPosition,
+  applyClockOffset,
   assignSiteByName,
   backupNow,
   ClockDive,
@@ -105,4 +106,36 @@ export async function applyDiveCloud(matches: DiveCloudMatch[], overwriteGps: bo
   }
   diag('IMPORT', `DiverLog+: ${matches.length} dives, times ${times}, GPS ${gps}, sites ${sites}`);
   return { times, gps, sites };
+}
+
+/**
+ * For each trip with imported phone times: the most common clock difference
+ * found there, and the dives of that trip that still lack a phone time.
+ */
+export async function tripOffsets(matched: DiveCloudMatch[]): Promise<{ offsetMin: number; ids: number[] }[]> {
+  const all = await listClockDives();
+  const done = new Set(matched.map((m) => m.diveId));
+  const groups = new Map<string, { offsets: number[]; trip: number[] }>();
+  for (const m of matched) {
+    const trip = tripDiveIds(all, m.diveId);
+    const key = trip.join(',');
+    const g = groups.get(key) ?? { offsets: [], trip };
+    g.offsets.push(m.offsetMin);
+    groups.set(key, g);
+  }
+  const out: { offsetMin: number; ids: number[] }[] = [];
+  for (const g of groups.values()) {
+    const counts = new Map<number, number>();
+    for (const o of g.offsets) counts.set(o, (counts.get(o) ?? 0) + 1);
+    const [offsetMin] = [...counts.entries()].sort((a, b) => b[1] - a[1])[0];
+    const ids = all.filter((d) => g.trip.includes(d.id) && !d.choice && !done.has(d.id)).map((d) => d.id);
+    if (Math.abs(offsetMin) > 2 && ids.length) out.push({ offsetMin, ids });
+  }
+  return out;
+}
+
+export async function applyTripOffsets(groups: { offsetMin: number; ids: number[] }[]): Promise<number> {
+  let n = 0;
+  for (const g of groups) n += await applyClockOffset(g.ids, g.offsetMin, 'offset');
+  return n;
 }

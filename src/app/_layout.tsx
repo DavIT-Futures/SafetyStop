@@ -45,6 +45,7 @@ export default function RootLayout() {
         <Stack.Screen name="computers" options={{ title: 'Obsługiwane komputery' }} />
         <Stack.Screen name="import" options={{ title: 'GPS i miejsca: import' }} />
         <Stack.Screen name="backups" options={{ title: 'Kopie zapasowe' }} />
+        <Stack.Screen name="divecloud" options={{ title: 'DiverLog+ z DiveCloud' }} />
       </Stack>
       <LiveUpdateBanner />
     </>

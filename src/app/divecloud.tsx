@@ -1,0 +1,209 @@
+import { Ionicons } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
+import { router } from 'expo-router';
+import { ComponentType, Ref, useCallback, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { WebView as RNWebView } from 'react-native-webview';
+
+import { Button } from '@/components/ui';
+import { listClockDives } from '@/db/database';
+import { useQuery } from '@/db/store';
+import { diag } from '@/diagnostics';
+import { applyDiveCloud, applyTripOffsets, tripOffsets } from '@/import/apply';
+import { DiveCloudDive, formatOffset, matchDiveCloud } from '@/import/divecloud';
+import { candidateLinks, DIVECLOUD_START, diveFromPage, divesFromJson, HOOK_JS, jsonShape, linksInHtml, SCAN_JS } from '@/import/divecloudSync';
+import { colors, space } from '@/theme';
+
+type WebViewHandle = { injectJavaScript: (js: string) => void; goBack: () => void };
+type WebViewProps = {
+  ref?: Ref<WebViewHandle>;
+  source: { uri: string };
+  style?: object;
+  injectedJavaScriptBeforeContentLoaded?: string;
+  injectedJavaScript?: string;
+  onMessage?: (e: { nativeEvent: { data: string } }) => void;
+  onLoadStart?: () => void;
+  onLoadEnd?: () => void;
+  sharedCookiesEnabled?: boolean;
+  thirdPartyCookiesEnabled?: boolean;
+  setSupportMultipleWindows?: boolean;
+};
+const WebView = RNWebView as unknown as ComponentType<WebViewProps>;
+
+const MAX_FETCH = 600;
+const key = (d: DiveCloudDive) => `${d.at}|${d.durationSec ?? ''}|${d.maxDepth?.toFixed(1) ?? ''}`;
+
+/** Logs into DiveCloud in an in-app browser and imports every DiverLog+ dive at once. */
+export default function DiveCloudScreen() {
+  const web = useRef<WebViewHandle>(null);
+  const clock = useQuery(listClockDives);
+  const [found, setFound] = useState<Map<string, DiveCloudDive>>(new Map());
+  const [loading, setLoading] = useState(true);
+  const [crawl, setCrawl] = useState<{ done: number; total: number } | null>(null);
+  const [saving, setSaving] = useState(false);
+  const known = useRef(new Set<string>());
+  const fetched = useRef(new Set<string>());
+  const queue = useRef<string[]>([]);
+  const shapes = useRef(new Set<string>());
+
+  const add = useCallback((dives: DiveCloudDive[]) => {
+    if (!dives.length) return;
+    setFound((prev) => {
+      const next = new Map(prev);
+      for (const d of dives) if (!next.has(key(d)) || (d.lat !== null && next.get(key(d))!.lat === null)) next.set(key(d), d);
+      return next;
+    });
+  }, []);
+
+  const enqueue = (links: string[]) => {
+    for (const l of links) {
+      if (known.current.has(l)) continue;
+      known.current.add(l);
+      queue.current.push(l);
+    }
+  };
+
+  const fetchNext = () => {
+    const url = queue.current.shift();
+    if (!url || fetched.current.size >= MAX_FETCH) {
+      setCrawl((c) => (c ? { ...c, total: c.done } : c));
+      diag('DIVECLOUD', `Crawl finished: ${fetched.current.size} pages`);
+      return;
+    }
+    fetched.current.add(url);
+    setCrawl({ done: fetched.current.size, total: fetched.current.size + queue.current.length });
+    web.current?.injectJavaScript(`window.__ssFetch && window.__ssFetch(${JSON.stringify(url)}); true;`);
+  };
+
+  const onMessage = (e: { nativeEvent: { data: string } }) => {
+    let msg: { type: string; url?: string; html?: string | null; links?: string[]; body?: string; status?: number; error?: string };
+    try {
+      msg = JSON.parse(e.nativeEvent.data);
+    } catch {
+      return;
+    }
+    if (msg.type === 'page') {
+      diag('DIVECLOUD', `Page ${msg.url}`);
+      const d = msg.html ? diveFromPage(msg.html, msg.url ?? '') : null;
+      if (d) add([d]);
+      enqueue(candidateLinks(msg.links ?? []));
+    } else if (msg.type === 'json' && msg.body) {
+      const dives = divesFromJson(msg.body, msg.url ?? 'json');
+      if (dives.length) {
+        diag('DIVECLOUD', `JSON ${msg.url}: ${dives.length} dives`);
+        add(dives);
+      } else if (msg.url && !shapes.current.has(msg.url)) {
+        shapes.current.add(msg.url);
+        diag('DIVECLOUD', `JSON ${msg.url} fields: ${jsonShape(msg.body)}`);
+      }
+    } else if (msg.type === 'fetched') {
+      const html = msg.html ?? '';
+      if (msg.error || (msg.status ?? 200) >= 400) diag('DIVECLOUD', `Fetch ${msg.url}: ${msg.error ?? msg.status}`);
+      const trimmed = html.trimStart();
+      if (trimmed.startsWith('{') || trimmed.startsWith('[')) add(divesFromJson(html, msg.url ?? ''));
+      else {
+        const d = diveFromPage(html, msg.url ?? '');
+        if (d) add([d]);
+        else enqueue(linksInHtml(html, msg.url ?? DIVECLOUD_START));
+      }
+      setTimeout(fetchNext, 120);
+    }
+  };
+
+  const startCrawl = () => {
+    if (!queue.current.length) {
+      Alert.alert('Otwórz listę nurkowań', 'Zaloguj się i przejdź do listy swoich nurkowań w DiveCloud, potem stuknij ponownie.');
+      return;
+    }
+    diag('DIVECLOUD', `Crawl start: ${queue.current.length} links`);
+    fetchNext();
+  };
+
+  const matches = useMemo(() => {
+    const dives = clock.data ?? [];
+    return [...found.values()].map((d) => ({ d, m: matchDiveCloud(d, dives) }));
+  }, [found, clock.data]);
+  const matched = matches.filter((x) => x.m).map((x) => x.m!);
+  const withGps = matches.filter((x) => x.m && x.d.lat !== null).length;
+  const crawling = !!crawl && crawl.done < crawl.total;
+
+  const save = async () => {
+    setSaving(true);
+    try {
+      const r = await applyDiveCloud(matched, false);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      const groups = await tripOffsets(matched);
+      const rest = groups.reduce((n, g) => n + g.ids.length, 0);
+      const summary = `Godzina z telefonu: ${r.times}\nGPS: ${r.gps}\nMiejsca: ${r.sites}\n\nTwoje ręczne GPS, miejsca i notatki zostały bez zmian.`;
+      const finish = () => router.back();
+      if (rest) {
+        Alert.alert(
+          'Zapisano',
+          `${summary}\n\nZegarek różni się od telefonu (${groups.map((g) => formatOffset(g.offsetMin)).join(', ')}). Poprawić tak samo ${rest} nurkowań z tych wyjazdów, których nie ma w DiveCloud?`,
+          [
+            { text: 'Nie', style: 'cancel', onPress: finish },
+            { text: 'Popraw', onPress: () => applyTripOffsets(groups).then(finish) },
+          ],
+        );
+      } else Alert.alert('Zapisano', summary, [{ text: 'OK', onPress: finish }]);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <View style={styles.screen}>
+      <WebView
+        ref={web}
+        source={{ uri: DIVECLOUD_START }}
+        style={styles.web}
+        injectedJavaScriptBeforeContentLoaded={HOOK_JS}
+        injectedJavaScript={SCAN_JS}
+        onMessage={onMessage}
+        onLoadStart={() => setLoading(true)}
+        onLoadEnd={() => setLoading(false)}
+        sharedCookiesEnabled
+        thirdPartyCookiesEnabled
+        setSupportMultipleWindows={false}
+      />
+      <View style={styles.panel}>
+        <View style={styles.row}>
+          <Pressable onPress={() => web.current?.goBack()} hitSlop={10}>
+            <Ionicons name="arrow-back" size={22} color={colors.text} />
+          </Pressable>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.title}>
+              {found.size ? `Znaleziono ${found.size} nurk. · ${matched.length} w logbooku · ${withGps} z GPS` : 'Zaloguj się do DiveCloud'}
+            </Text>
+            <Text style={styles.hint}>
+              {crawling
+                ? `Przeglądam strony ${crawl!.done}/${crawl!.total}…`
+                : found.size
+                  ? 'Dopasowanie po czasie trwania i głębokości.'
+                  : 'Konto DiverLog+. Potem otwórz listę nurkowań i stuknij „Pobierz wszystkie”. Hasło wpisujesz tylko na stronie DiveCloud.'}
+            </Text>
+          </View>
+          {loading || crawling ? <ActivityIndicator color={colors.accent} /> : null}
+        </View>
+        <View style={styles.buttons}>
+          <View style={{ flex: 1 }}>
+            <Button title="Pobierz wszystkie" icon="cloud-download-outline" variant="secondary" onPress={startCrawl} disabled={crawling} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Button title={`Zapisz (${matched.length})`} icon="checkmark" onPress={save} disabled={!matched.length || crawling} loading={saving} />
+          </View>
+        </View>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.background },
+  web: { flex: 1, backgroundColor: '#fff' },
+  panel: { padding: space.m, paddingBottom: space.l, gap: space.s, borderTopWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.m },
+  title: { color: colors.text, fontSize: 14, fontWeight: '700' },
+  hint: { color: colors.muted, fontSize: 12, lineHeight: 16 },
+  buttons: { flexDirection: 'row', gap: space.s },
+});

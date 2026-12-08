@@ -9,6 +9,7 @@ import { FoundComputer, requestBluetoothPermissions, scanForDiveComputers, waitF
 import { DownloadHandle, downloadDives, SyncReport } from '@/ble/download';
 import { PinPrompt } from '@/components/PinPrompt';
 import { Badge, Button, Card, SectionTitle } from '@/components/ui';
+import { COMPUTER_COUNT, STATUS, supportStatus } from '@/data/computers';
 import { getMeta, listDevices } from '@/db/database';
 import { useQuery } from '@/db/store';
 import { diag } from '@/diagnostics';
@@ -182,6 +183,10 @@ export default function SyncScreen() {
             variant={known.length ? 'secondary' : 'primary'}
             onPress={() => scan()}
           />
+          <Pressable onPress={() => router.push('/computers')} style={styles.toggle}>
+            <Ionicons name="list-outline" size={20} color={colors.muted} />
+            <Text style={styles.toggleText}>Obsługiwane komputery ({COMPUTER_COUNT}): Aqualung, Shearwater, Suunto, Mares, Scubapro…</Text>
+          </Pressable>
           {known.length ? (
             <Pressable onPress={() => setFullResync((v) => !v)} style={styles.toggle}>
               <Ionicons name={fullResync ? 'checkbox' : 'square-outline'} size={20} color={colors.muted} />
@@ -204,7 +209,12 @@ export default function SyncScreen() {
           <ActivityIndicator color={colors.accent} style={{ marginTop: space.l }} />
           {found.map((c) => (
             <Card key={c.device.id} onPress={() => start(c)}>
-              <Text style={styles.deviceName}>{c.model}</Text>
+              <View style={styles.foundHead}>
+                <Text style={[styles.deviceName, { flex: 1 }]}>{c.model}</Text>
+                {supportStatus(c.model) !== 'tested' ? (
+                  <Badge text={STATUS[supportStatus(c.model)].label} tone={STATUS[supportStatus(c.model)].tone} />
+                ) : null}
+              </View>
               <Text style={styles.meta}>
                 {c.bleName}
                 {c.rssi !== null ? ` · sygnał ${c.rssi} dBm` : ''}
@@ -268,6 +278,7 @@ export default function SyncScreen() {
 }
 
 const styles = StyleSheet.create({
+  foundHead: { flexDirection: 'row', alignItems: 'center', gap: space.s },
   screen: { flex: 1, backgroundColor: colors.background },
   content: { padding: space.l, gap: space.m, paddingBottom: 48 },
   deviceHead: { flexDirection: 'row', alignItems: 'center', gap: space.m, marginBottom: space.m },

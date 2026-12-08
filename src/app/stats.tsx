@@ -3,70 +3,11 @@ import { useMemo } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Card, Empty, SectionTitle, Stat } from '@/components/ui';
-import { countryName } from '@/data/catalog';
 import { StatsDive, statsDives } from '@/db/database';
 import { useQuery } from '@/db/store';
+import { Bar, computeStats } from '@/dive/stats';
 import { formatDate, formatHours } from '@/dive/summary';
 import { colors, space } from '@/theme';
-
-type Bar = { label: string; value: number; detail?: string };
-
-function countryOf(d: StatsDive): string | null {
-  if (d.siteCountry) return countryName(d.siteCountry) ?? d.siteCountry;
-  if (d.siteRegion) return d.siteRegion.split(',').pop()?.trim() || null;
-  return null;
-}
-
-function computeStats(dives: StatsDive[]) {
-  const total = dives.length;
-  const totalSec = dives.reduce((n, d) => n + (d.durationSec ?? 0), 0);
-  const depths = dives.map((d) => d.maxDepth).filter((x): x is number => x !== null);
-  const days = new Set(dives.map((d) => d.datetime?.slice(0, 10)).filter(Boolean)).size;
-
-  const byYear = new Map<string, { n: number; sec: number }>();
-  const byCountry = new Map<string, number>();
-  const bySite = new Map<string, number>();
-  for (const d of dives) {
-    const y = d.datetime?.slice(0, 4) ?? '?';
-    const e = byYear.get(y) ?? { n: 0, sec: 0 };
-    e.n++;
-    e.sec += d.durationSec ?? 0;
-    byYear.set(y, e);
-    const c = countryOf(d);
-    if (c) byCountry.set(c, (byCountry.get(c) ?? 0) + 1);
-    if (d.siteName) bySite.set(d.siteName, (bySite.get(d.siteName) ?? 0) + 1);
-  }
-
-  const pick = (cmp: (a: StatsDive, b: StatsDive) => number, filter: (d: StatsDive) => boolean) =>
-    dives.filter(filter).sort(cmp)[0] ?? null;
-
-  const withAlarm = dives.filter((d) => d.ascentWarnings > 0).length;
-  const withFast = dives.filter((d) => d.fastAscents > 0).length;
-  const last10 = dives.slice(-10);
-  const last10Fast = last10.filter((d) => d.fastAscents > 0 || d.ascentWarnings > 0).length;
-
-  return {
-    total,
-    totalSec,
-    days,
-    avgDepth: depths.length ? depths.reduce((a, b) => a + b, 0) / depths.length : null,
-    avgMin: total ? totalSec / total / 60 : null,
-    nitrox: dives.filter((d) => (d.o2 ?? 21) > 21.5).length,
-    years: [...byYear.entries()].sort((a, b) => b[0].localeCompare(a[0])).map(([label, e]) => ({ label, value: e.n, detail: formatHours(e.sec) })),
-    countries: [...byCountry.entries()].sort((a, b) => b[1] - a[1]).map(([label, value]) => ({ label, value })),
-    sites: [...bySite.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([label, value]) => ({ label, value })),
-    unassigned: dives.filter((d) => !d.siteId).length,
-    deepest: pick((a, b) => (b.maxDepth ?? 0) - (a.maxDepth ?? 0), (d) => d.maxDepth !== null),
-    longest: pick((a, b) => (b.durationSec ?? 0) - (a.durationSec ?? 0), (d) => d.durationSec !== null),
-    coldest: pick((a, b) => (a.tempMin ?? 99) - (b.tempMin ?? 99), (d) => d.tempMin !== null),
-    warmest: pick((a, b) => (b.tempMin ?? -99) - (a.tempMin ?? -99), (d) => d.tempMin !== null),
-    fastest: pick((a, b) => (b.maxAscentRate ?? 0) - (a.maxAscentRate ?? 0), (d) => d.maxAscentRate !== null),
-    withAlarm,
-    withFast,
-    last10Fast,
-    last10Count: last10.length,
-  };
-}
 
 export default function StatsScreen() {
   const dives = useQuery(statsDives);
@@ -125,7 +66,7 @@ export default function StatsScreen() {
       {s.countries.length ? (
         <>
           <SectionTitle>Kraje</SectionTitle>
-          <Bars items={s.countries} />
+          <Bars items={s.countryBars} />
         </>
       ) : null}
 

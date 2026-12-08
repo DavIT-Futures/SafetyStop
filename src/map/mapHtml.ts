@@ -3,8 +3,10 @@ import { colors } from '@/theme';
 import { LEAFLET_CSS, LEAFLET_JS } from './vendor/leaflet';
 
 /**
- * Self-contained Leaflet page for the WebView. Map tiles come from CARTO
- * (OpenStreetMap data); everything else is inline, so the page itself works
+ * Self-contained Leaflet page for the WebView. Two keyless tile layers:
+ * OpenStreetMap (darkened with a CSS filter to match the app) and Esri World
+ * Imagery (satellite, shows reefs and atolls). If a layer keeps failing the
+ * page switches to the other one. Everything else is inline, so the page works
  * without a CDN. Talks to React Native with postMessage in both directions.
  */
 export function buildMapHtml(): string {
@@ -28,12 +30,21 @@ export function buildMapHtml(): string {
         font-weight: 700; font-size: 12px; display: flex; align-items: center; justify-content: center; }
   .pin { width: 26px; height: 26px; border-radius: 50% 50% 50% 0; background: ${colors.accent}; transform: rotate(-45deg);
          border: 3px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,0.5); }
+  .dark-tiles { filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.9) saturate(0.6); }
+  .layer-btn { position: absolute; z-index: 1000; right: 10px; bottom: 26px; display: flex; gap: 6px; align-items: center;
+               background: rgba(14,36,51,0.92); color: ${colors.text}; border: 1px solid ${colors.border}; border-radius: 10px;
+               padding: 8px 12px; font: 600 13px -apple-system, Roboto, sans-serif; }
+  .toast { position: absolute; z-index: 1000; left: 50%; bottom: 70px; transform: translateX(-50%); background: rgba(14,36,51,0.95);
+           color: ${colors.text}; padding: 8px 12px; border-radius: 10px; font: 13px -apple-system, Roboto, sans-serif;
+           border: 1px solid ${colors.border}; display: none; text-align: center; max-width: 80%; }
   .hint { position: absolute; z-index: 1000; top: 10px; left: 50%; transform: translateX(-50%); background: rgba(14,36,51,0.92);
           color: ${colors.text}; padding: 8px 12px; border-radius: 10px; font: 13px -apple-system, Roboto, sans-serif; border: 1px solid ${colors.border}; display: none; }
 </style>
 </head><body>
 <div id="map"></div>
 <div id="hint" class="hint">Stuknij mapę, żeby wskazać miejsce</div>
+<button id="layerBtn" class="layer-btn" type="button"></button>
+<div id="toast" class="toast"></div>
 <script>${LEAFLET_JS}</script>
 <script>
 (function () {
@@ -42,10 +53,46 @@ export function buildMapHtml(): string {
   var TYPES = { w: 'wrak', r: 'rafa', c: 'jaskinia', s: 'z brzegu' };
 
   var map = L.map('map', { zoomControl: false, worldCopyJump: true, attributionControl: true }).setView([15, 30], 2);
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-    subdomains: 'abcd', maxZoom: 19,
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'
-  }).addTo(map);
+  var OSM_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
+  var LAYERS = {
+    map: L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19, className: 'dark-tiles', attribution: OSM_ATTR
+    }),
+    sat: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+      maxZoom: 19, maxNativeZoom: 18, attribution: 'Zdjęcia &copy; Esri, Maxar, Earthstar Geographics'
+    })
+  };
+  var LABEL = { map: 'Satelita', sat: 'Mapa' };
+  var active = null;
+  var stats = { map: { ok: 0, err: 0 }, sat: { ok: 0, err: 0 } };
+  var btn = document.getElementById('layerBtn');
+  function toast(text) {
+    var t = document.getElementById('toast'); t.textContent = text; t.style.display = 'block';
+    setTimeout(function () { t.style.display = 'none'; }, 4000);
+  }
+  function setLayer(name, silent) {
+    if (!LAYERS[name] || name === active) return;
+    if (active) map.removeLayer(LAYERS[active]);
+    active = name;
+    LAYERS[name].addTo(map);
+    btn.innerHTML = (name === 'map' ? '&#127757; ' : '&#128506; ') + LABEL[name];
+    if (!silent) send({ type: 'layer', name: name });
+  }
+  Object.keys(LAYERS).forEach(function (name) {
+    LAYERS[name].on('tileload', function () { stats[name].ok++; });
+    LAYERS[name].on('tileerror', function () {
+      var st = stats[name]; st.err++;
+      // A layer that never loaded a tile is unreachable (offline, blocked, or the provider changed its terms).
+      if (st.ok === 0 && st.err === 6 && name === active) {
+        var other = name === 'map' ? 'sat' : 'map';
+        if (stats[other].err < 6) { setLayer(other, true); toast((name === 'map' ? 'Mapa' : 'Satelita') + ' niedostępna, pokazuję ' + (other === 'map' ? 'mapę' : 'satelitę')); }
+        else toast('Brak podkładu mapy: sprawdź internet. Miejsca działają offline.');
+        send({ type: 'tiles', layer: name, ok: st.ok, err: st.err });
+      }
+    });
+  });
+  btn.onclick = function () { setLayer(active === 'map' ? 'sat' : 'map'); };
+  setLayer('map', true);
 
   var cluster = L.markerClusterGroup({
     chunkedLoading: true, showCoverageOnHover: false, maxClusterRadius: 45, spiderfyOnMaxZoom: true,
@@ -118,6 +165,8 @@ export function buildMapHtml(): string {
         me = L.circleMarker([msg.lat, msg.lon], { radius: 7, color: '#fff', weight: 2, fillColor: '${colors.info}', fillOpacity: 1 }).addTo(map);
       } else if (msg.type === 'view') {
         map.setView([msg.lat, msg.lon], msg.zoom || map.getZoom());
+      } else if (msg.type === 'layer') {
+        setLayer(msg.name, true);
       } else if (msg.type === 'pick') {
         picking = true;
         document.getElementById('hint').style.display = 'block';

@@ -7,6 +7,18 @@ https://davit-futures.github.io/SafetyStop/#wersje
 
 Numeracja: `1.1.x` = build APK 1.1.0 + aktualizacje w tle (x). Pierwsze buildy miały domyślny numer 1.0.0 z szablonu, dlatego 0.2.0 jest późniejsza.
 
+## 1.1.4 — Ekran Start, wyszukiwarka miejsc, nowe mapy
+
+_2026-12-08 · aktualizacja w tle_
+
+- Nowa zakładka Start: liczba nurkowań, czas pod wodą, rekord głębokości, kraje, miejsca i dni nurkowe
+- Kraje z flagami i liczbą nurkowań; kraj liczony też z GPS nurkowania, gdy nie ma przypisanego miejsca
+- Karta „Ten wyjazd”: nurkowania, czas i głębokość z bieżącego wyjazdu
+- Ostatnie nurkowanie, ulubione miejsca i podsumowanie wynurzania na starcie
+- Wyszukiwarka w Miejscach: Twoje miejsca i baza świata, dodawanie jednym stuknięciem, pokazanie na mapie
+- Mapa bez klucza API: OpenStreetMap w ciemnym motywie i zdjęcia satelitarne (Esri) z przełącznikiem; zapamiętany wybór
+- Automatyczne przełączenie podkładu, gdy jeden z nich nie działa
+
 ## 1.1.3 — No-fly, statystyki, zdjęcia
 
 _2026-12-08 · aktualizacja w tle_
@@ -66,4 +78,3 @@ _2026-12-07 · nowy APK (build 1)_
 - Log odporny na crash z natywnym backtrace
 - Naprawa crasha (R8 zmieniał nazwy metod JNI)
 - Aktualizacje w tle (EAS Update), APK tylko arm64
-

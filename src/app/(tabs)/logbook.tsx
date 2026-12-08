@@ -1,0 +1,85 @@
+import { Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
+import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+
+import { Badge, Button, Empty } from '@/components/ui';
+import { DiveSummary, listDives } from '@/db/database';
+import { useQuery } from '@/db/store';
+import { formatDate, formatMinutes, formatTime } from '@/dive/summary';
+import { colors, space } from '@/theme';
+
+export default function LogbookScreen() {
+  const dives = useQuery(listDives);
+
+  return (
+    <FlatList
+      style={styles.screen}
+      contentContainerStyle={styles.content}
+      data={dives.data ?? []}
+      keyExtractor={(d) => String(d.id)}
+      renderItem={({ item, index }) => <DiveRow dive={item} showDate={index === 0 || dives.data?.[index - 1]?.datetime?.slice(0, 10) !== item.datetime?.slice(0, 10)} />}
+      ListEmptyComponent={
+        dives.loading ? undefined : (
+          <Empty icon="water-outline" title="Logbook jest pusty" text="Zgraj nurkowania z komputera nurkowego przez Bluetooth.">
+            <Button title="Zgraj nurkowania" icon="bluetooth" onPress={() => router.push('/sync')} />
+          </Empty>
+        )
+      }
+    />
+  );
+}
+
+function DiveRow({ dive, showDate }: { dive: DiveSummary; showDate: boolean }) {
+  const warnings = dive.ascentWarnings + dive.fastAscents;
+  return (
+    <>
+      {showDate ? <Text style={styles.day}>{formatDate(dive.datetime)}</Text> : null}
+      <Pressable style={({ pressed }) => [styles.row, pressed && { opacity: 0.7 }]} onPress={() => router.push(`/dive/${dive.id}`)}>
+        <View style={styles.number}>
+          <Text style={styles.numberText}>{dive.number}</Text>
+        </View>
+        <View style={styles.main}>
+          <Text style={styles.site} numberOfLines={1}>
+            {dive.siteName ?? 'Bez miejsca'}
+          </Text>
+          <Text style={styles.meta}>
+            {formatTime(dive.datetime)} · {dive.maxDepth?.toFixed(1) ?? '–'} m · {formatMinutes(dive.durationSec)} min
+            {dive.tempMin !== null ? ` · ${Math.round(dive.tempMin)}°C` : ''}
+            {dive.o2 && dive.o2 > 21.5 ? ` · EAN${Math.round(dive.o2)}` : ''}
+          </Text>
+        </View>
+        {warnings > 0 ? <Badge text={`⚠ ${warnings}`} tone="warning" /> : null}
+        <Ionicons name="chevron-forward" size={18} color={colors.muted} />
+      </Pressable>
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.background },
+  content: { paddingHorizontal: space.l, paddingBottom: 40 },
+  day: { color: colors.muted, fontSize: 13, fontWeight: '700', marginTop: space.l, marginBottom: space.s },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.m,
+    backgroundColor: colors.surface,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: space.m,
+    marginBottom: space.s,
+  },
+  number: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: colors.surfaceAlt,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  numberText: { color: colors.accent, fontWeight: '700', fontSize: 15 },
+  main: { flex: 1 },
+  site: { color: colors.text, fontSize: 16, fontWeight: '600' },
+  meta: { color: colors.muted, fontSize: 13, marginTop: 2 },
+});

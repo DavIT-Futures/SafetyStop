@@ -1,23 +1,33 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ComponentProps, useMemo, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { NoFlyCard } from '@/components/NoFlyCard';
 import { UpdateBanner } from '@/components/UpdateBanner';
-import { Badge, Button, Card, Empty, Stat } from '@/components/ui';
-import { DiveSummary, getStats, listDives } from '@/db/database';
+import { Button, Card, Empty, SectionTitle } from '@/components/ui';
+import { statsDives } from '@/db/database';
 import { useQuery } from '@/db/store';
 import { getPreviousRun } from '@/diagnostics';
-import { formatDate, formatHours, formatMinutes, formatTime } from '@/dive/summary';
+import { computeStats, flag, Stats } from '@/dive/stats';
+import { formatDate, formatHours, formatMinutes } from '@/dive/summary';
 import { colors, space } from '@/theme';
 
-export default function LogbookScreen() {
-  const dives = useQuery(listDives);
-  const stats = useQuery(getStats);
+const plural = (n: number, one: string, few: string, many: string) => {
+  if (n === 1) return one;
+  const t = n % 10;
+  const h = n % 100;
+  return t >= 2 && t <= 4 && (h < 12 || h > 14) ? few : many;
+};
+
+/** Start screen: the logbook at a glance. */
+export default function DashboardScreen() {
+  const dives = useQuery(statsDives);
+  const s = useMemo(() => (dives.data ? computeStats(dives.data) : null), [dives.data]);
   const crashed = getPreviousRun().crashed;
 
-  const header = (
-    <View style={styles.header}>
+  return (
+    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <UpdateBanner />
       {crashed ? (
         <Card onPress={() => router.push('/diagnostics')} style={styles.crash}>
@@ -26,95 +36,218 @@ export default function LogbookScreen() {
         </Card>
       ) : null}
       <NoFlyCard />
-      {stats.data && stats.data.dives > 0 ? (
-        <Card onPress={() => router.push('/stats')}>
-          <View style={styles.statsRow}>
-            <Stat label="nurkowań" value={String(stats.data.dives)} />
-            <Stat label="pod wodą" value={formatHours(stats.data.totalSec)} />
-            <Stat label="maks. głębokość" value={stats.data.maxDepth?.toFixed(1) ?? '–'} unit="m" />
-          </View>
-          <Text style={styles.more}>Statystyki →</Text>
-        </Card>
-      ) : null}
-    </View>
-  );
-
-  return (
-    <FlatList
-      style={styles.screen}
-      contentContainerStyle={styles.content}
-      data={dives.data ?? []}
-      keyExtractor={(d) => String(d.id)}
-      ListHeaderComponent={header}
-      renderItem={({ item, index }) => <DiveRow dive={item} showDate={index === 0 || dives.data?.[index - 1]?.datetime?.slice(0, 10) !== item.datetime?.slice(0, 10)} />}
-      ListEmptyComponent={
-        dives.loading ? undefined : (
-          <Empty icon="water-outline" title="Logbook jest pusty" text="Zgraj nurkowania z komputera nurkowego przez Bluetooth.">
-            <Button title="Zgraj nurkowania" icon="bluetooth" onPress={() => router.push('/sync')} />
-          </Empty>
-        )
-      }
-    />
+      {!s ? null : s.total === 0 ? (
+        <Empty icon="water-outline" title="Witaj w SafetyStop" text="Zgraj nurkowania z komputera nurkowego, a tutaj pojawią się Twoje statystyki, kraje i wyjazdy.">
+          <Button title="Zgraj nurkowania" icon="bluetooth" onPress={() => router.push('/sync')} />
+        </Empty>
+      ) : (
+        <Dashboard s={s} />
+      )}
+    </ScrollView>
   );
 }
 
-function DiveRow({ dive, showDate }: { dive: DiveSummary; showDate: boolean }) {
-  const warnings = dive.ascentWarnings + dive.fastAscents;
+function Dashboard({ s }: { s: Stats }) {
+  const [allCountries, setAllCountries] = useState(false);
+  const trip = s.trip;
+  const countries = allCountries ? s.countries : s.countries.slice(0, 8);
+
   return (
     <>
-      {showDate ? <Text style={styles.day}>{formatDate(dive.datetime)}</Text> : null}
-      <Pressable style={({ pressed }) => [styles.row, pressed && { opacity: 0.7 }]} onPress={() => router.push(`/dive/${dive.id}`)}>
-        <View style={styles.number}>
-          <Text style={styles.numberText}>{dive.number}</Text>
+      <Card onPress={() => router.push('/stats')} style={styles.hero}>
+        <Text style={styles.heroNumber}>{s.total}</Text>
+        <Text style={styles.heroLabel}>
+          {plural(s.total, 'nurkowanie', 'nurkowania', 'nurkowań')} · {formatHours(s.totalSec)} pod wodą
+        </Text>
+        <View style={styles.tiles}>
+          <Tile icon="arrow-down" value={s.maxDepth?.toFixed(1) ?? '–'} unit="m" label="maks." />
+          <Tile icon="flag-outline" value={String(s.countries.filter((c) => c.cc).length || s.countries.length)} label={plural(s.countries.length, 'kraj', 'kraje', 'krajów')} />
+          <Tile icon="location-outline" value={String(s.siteCount)} label="miejsc" />
+          <Tile icon="calendar-outline" value={String(s.days)} label="dni" />
         </View>
-        <View style={styles.main}>
-          <Text style={styles.site} numberOfLines={1}>
-            {dive.siteName ?? 'Bez miejsca'}
-          </Text>
-          <Text style={styles.meta}>
-            {formatTime(dive.datetime)} · {dive.maxDepth?.toFixed(1) ?? '–'} m · {formatMinutes(dive.durationSec)} min
-            {dive.tempMin !== null ? ` · ${Math.round(dive.tempMin)}°C` : ''}
-            {dive.o2 && dive.o2 > 21.5 ? ` · EAN${Math.round(dive.o2)}` : ''}
-          </Text>
+      </Card>
+
+      {trip && trip.dives > 1 ? (
+        <>
+          <SectionTitle>{trip.recent ? 'Ten wyjazd' : 'Ostatni wyjazd'}</SectionTitle>
+          <Card onPress={() => router.push('/logbook')}>
+            <Text style={styles.tripTitle}>
+              {trip.countries.length ? trip.countries.join(', ') : 'Nurkowania'}
+            </Text>
+            <Text style={styles.muted}>
+              {formatDate(trip.from) === formatDate(trip.to) ? formatDate(trip.from) : `${formatDate(trip.from)} – ${formatDate(trip.to)}`}
+            </Text>
+            <View style={styles.tiles}>
+              <Tile value={String(trip.dives)} label={plural(trip.dives, 'nurkowanie', 'nurkowania', 'nurkowań')} />
+              <Tile value={formatHours(trip.totalSec)} label="pod wodą" />
+              <Tile value={trip.maxDepth?.toFixed(1) ?? '–'} unit="m" label="maks." />
+            </View>
+          </Card>
+        </>
+      ) : null}
+
+      {s.last ? (
+        <>
+          <SectionTitle>Ostatnie nurkowanie</SectionTitle>
+          <Card onPress={() => router.push(`/dive/${s.last!.id}`)}>
+            <View style={styles.lastRow}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.tripTitle} numberOfLines={1}>
+                  {s.last.siteName ?? 'Bez miejsca'}
+                </Text>
+                <Text style={styles.muted}>
+                  {[formatDate(s.last.datetime), s.last.datetime?.slice(11, 16)].filter(Boolean).join(', ')}
+                </Text>
+              </View>
+              <View style={styles.lastStats}>
+                <Text style={styles.lastValue}>{s.last.maxDepth?.toFixed(1) ?? '–'} m</Text>
+                <Text style={styles.muted}>{formatMinutes(s.last.durationSec)} min</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={colors.muted} />
+            </View>
+          </Card>
+        </>
+      ) : null}
+
+      {s.countries.length ? (
+        <>
+          <SectionTitle>Kraje</SectionTitle>
+          <View style={styles.countries}>
+            {countries.map((c) => (
+              <View key={c.cc ?? c.name} style={styles.country}>
+                <Text style={styles.flag}>{flag(c.cc)}</Text>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.countryName} numberOfLines={1}>
+                    {c.name}
+                  </Text>
+                  <Text style={styles.countryMeta}>
+                    {c.dives} nurk.{c.sites ? ` · ${c.sites} ${plural(c.sites, 'miejsce', 'miejsca', 'miejsc')}` : ''}
+                  </Text>
+                </View>
+              </View>
+            ))}
+          </View>
+          {s.countries.length > 8 ? (
+            <Pressable onPress={() => setAllCountries(!allCountries)} hitSlop={8}>
+              <Text style={styles.link}>{allCountries ? 'Mniej' : `Wszystkie (${s.countries.length})`}</Text>
+            </Pressable>
+          ) : null}
+          {s.unassigned ? (
+            <Text style={styles.hint}>
+              Kraj liczy się z miejsca albo z GPS nurkowania. {s.unassigned} nurk. bez miejsca: przypisz je w Logbooku.
+            </Text>
+          ) : null}
+        </>
+      ) : null}
+
+      {s.sites.length ? (
+        <>
+          <SectionTitle>Ulubione miejsca</SectionTitle>
+          <Card style={{ gap: space.s }}>
+            {s.sites.slice(0, 5).map((site, i) => (
+              <View key={site.label} style={styles.siteRow}>
+                <Text style={styles.rank}>{i + 1}</Text>
+                <Text style={styles.siteName} numberOfLines={1}>
+                  {site.label}
+                </Text>
+                <Text style={styles.siteCount}>{site.value}×</Text>
+              </View>
+            ))}
+          </Card>
+        </>
+      ) : null}
+
+      <SectionTitle>Wynurzanie</SectionTitle>
+      <Card onPress={() => router.push('/stats')}>
+        <View style={styles.tiles}>
+          <Tile
+            value={`${Math.round((s.withAlarm / s.total) * 100)}%`}
+            label="z alarmem"
+            tone={s.withAlarm ? colors.warning : colors.accent}
+          />
+          <Tile
+            value={`${s.last10Fast}/${s.last10Count}`}
+            label="ostatnie z problemem"
+            tone={s.last10Fast ? colors.warning : colors.accent}
+          />
+          {s.deepest ? <Tile value={s.deepest.maxDepth?.toFixed(1) ?? '–'} unit="m" label="rekord głęb." /> : null}
+          {s.longest ? <Tile value={formatMinutes(s.longest.durationSec)} unit="min" label="najdłuższe" /> : null}
         </View>
-        {warnings > 0 ? <Badge text={`⚠ ${warnings}`} tone="warning" /> : null}
-        <Ionicons name="chevron-forward" size={18} color={colors.muted} />
-      </Pressable>
+      </Card>
+
+      <Button title="Wszystkie statystyki" icon="stats-chart-outline" variant="secondary" onPress={() => router.push('/stats')} />
     </>
+  );
+}
+
+function Tile({
+  icon,
+  value,
+  unit,
+  label,
+  tone,
+}: {
+  icon?: ComponentProps<typeof Ionicons>['name'];
+  value: string;
+  unit?: string;
+  label: string;
+  tone?: string;
+}) {
+  return (
+    <View style={styles.tile}>
+      <View style={styles.tileTop}>
+        {icon ? <Ionicons name={icon} size={14} color={colors.muted} /> : null}
+        <Text style={[styles.tileValue, tone ? { color: tone } : null]} numberOfLines={1} adjustsFontSizeToFit>
+          {value}
+          {unit ? <Text style={styles.tileUnit}> {unit}</Text> : null}
+        </Text>
+      </View>
+      <Text style={styles.tileLabel} numberOfLines={1}>
+        {label}
+      </Text>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  content: { padding: space.l, paddingBottom: 40 },
-  header: { gap: space.m, marginBottom: space.s },
-  statsRow: { flexDirection: 'row', gap: space.s },
-  more: { color: colors.accent, fontSize: 13, marginTop: space.xs },
+  content: { padding: space.l, paddingBottom: 48, gap: space.m },
   crash: { borderColor: colors.error },
   crashTitle: { color: colors.error, fontWeight: '700', fontSize: 15 },
   crashText: { color: colors.text, fontSize: 13, marginTop: 4 },
-  day: { color: colors.muted, fontSize: 13, fontWeight: '700', marginTop: space.l, marginBottom: space.s },
-  row: {
+  hero: { backgroundColor: colors.surfaceAlt, paddingVertical: space.l },
+  heroNumber: { color: colors.accent, fontSize: 56, fontWeight: '800', lineHeight: 60 },
+  heroLabel: { color: colors.text, fontSize: 15, marginBottom: space.m },
+  tiles: { flexDirection: 'row', gap: space.s, marginTop: space.s },
+  tile: { flex: 1, backgroundColor: colors.background, borderRadius: 10, paddingVertical: space.s, paddingHorizontal: space.s },
+  tileTop: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  tileValue: { color: colors.text, fontSize: 18, fontWeight: '700', flexShrink: 1 },
+  tileUnit: { color: colors.muted, fontSize: 12, fontWeight: '400' },
+  tileLabel: { color: colors.muted, fontSize: 11, marginTop: 2 },
+  tripTitle: { color: colors.text, fontSize: 17, fontWeight: '700' },
+  muted: { color: colors.muted, fontSize: 13, marginTop: 2 },
+  lastRow: { flexDirection: 'row', alignItems: 'center', gap: space.m },
+  lastStats: { alignItems: 'flex-end' },
+  lastValue: { color: colors.accent, fontSize: 18, fontWeight: '700' },
+  countries: { flexDirection: 'row', flexWrap: 'wrap', gap: space.s },
+  country: {
+    width: '48.5%',
     flexDirection: 'row',
     alignItems: 'center',
-    gap: space.m,
+    gap: space.s,
     backgroundColor: colors.surface,
-    borderRadius: 12,
     borderWidth: 1,
     borderColor: colors.border,
-    padding: space.m,
-    marginBottom: space.s,
+    borderRadius: 12,
+    padding: space.s,
   },
-  number: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: colors.surfaceAlt,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  numberText: { color: colors.accent, fontWeight: '700', fontSize: 15 },
-  main: { flex: 1 },
-  site: { color: colors.text, fontSize: 16, fontWeight: '600' },
-  meta: { color: colors.muted, fontSize: 13, marginTop: 2 },
+  flag: { fontSize: 26 },
+  countryName: { color: colors.text, fontSize: 14, fontWeight: '600' },
+  countryMeta: { color: colors.muted, fontSize: 12 },
+  link: { color: colors.accent, fontSize: 14, fontWeight: '600' },
+  hint: { color: colors.muted, fontSize: 12 },
+  siteRow: { flexDirection: 'row', alignItems: 'center', gap: space.m },
+  rank: { color: colors.muted, width: 16, fontWeight: '700' },
+  siteName: { color: colors.text, fontSize: 15, flex: 1 },
+  siteCount: { color: colors.accent, fontSize: 15, fontWeight: '700' },
 });

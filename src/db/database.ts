@@ -634,6 +634,10 @@ export type StatsDive = {
   siteName: string | null;
   siteCountry: string | null;
   siteRegion: string | null;
+  lat: number | null;
+  lon: number | null;
+  siteLat: number | null;
+  siteLon: number | null;
 };
 
 export async function statsDives(): Promise<StatsDive[]> {
@@ -652,9 +656,14 @@ export async function statsDives(): Promise<StatsDive[]> {
     site_name: string | null;
     country: string | null;
     region: string | null;
+    lat: number | null;
+    lon: number | null;
+    site_lat: number | null;
+    site_lon: number | null;
   }>(
     `SELECT d.id, d.datetime, d.duration_sec, d.max_depth, d.temp_min, d.ascent_warnings, d.fast_ascents,
-            d.max_ascent_rate, d.o2, d.site_id, s.name AS site_name, s.country, s.region
+            d.max_ascent_rate, d.o2, d.site_id, s.name AS site_name, s.country, s.region,
+            d.lat, d.lon, s.lat AS site_lat, s.lon AS site_lon
      FROM dives d LEFT JOIN sites s ON s.id = d.site_id ORDER BY d.datetime`,
   );
   return rows.map((r) => ({
@@ -671,6 +680,10 @@ export async function statsDives(): Promise<StatsDive[]> {
     siteName: r.site_name,
     siteCountry: r.country,
     siteRegion: r.region,
+    lat: r.lat,
+    lon: r.lon,
+    siteLat: r.site_lat,
+    siteLon: r.site_lon,
   }));
 }
 

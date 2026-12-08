@@ -70,9 +70,9 @@ const FEATURES = [
   ['profile', 'Profil i prędkość wynurzania', 'Wykres głębokości z odcinkami za szybkiego wynurzania (limit 9/18 m/min), alarmami komputera i strefą 3–6 m.'],
   ['globe', `${fmt(sites.sites.length)} miejsc nurkowych`, 'Wbudowana baza świata z OpenStreetMap i GeoNames: działa offline, z krajem i aliasami nazw.'],
   ['pin', 'GPS i podpowiedzi miejsc', 'Położenie telefonu przy zgrywaniu albo ze zdjęcia. Aplikacja sama podpowiada, gdzie było nurkowanie.'],
-  ['map', 'Mapa', 'OpenStreetMap z klastrami tysięcy miejsc, Twoimi miejscami i wyborem punktu jednym stuknięciem.'],
+  ['map', 'Mapa i satelita', 'OpenStreetMap i zdjęcia satelitarne raf, klastry tysięcy miejsc, Twoje miejsca i wybór punktu jednym stuknięciem.'],
   ['plane', 'Nie leć przed…', 'Odliczanie do bezpiecznego lotu po nurkowaniach według minimalnych przerw DAN.'],
-  ['stats', 'Statystyki', 'Rekordy, lata, kraje, najczęstsze miejsca i postępy w spokojnym wynurzaniu.'],
+  ['stats', 'Ekran Start i statystyki', 'Kraje z flagami, bieżący wyjazd, rekordy, ulubione miejsca i postępy w spokojnym wynurzaniu.'],
   ['photo', 'Zdjęcia', 'Zdjęcia przy każdym nurkowaniu, z galerii lub aparatu.'],
   ['pulse', 'Diagnostyka', 'Komunikaty po polsku zamiast kodów, log odporny na crash, udostępnianie jednym przyciskiem.'],
   ['cloud', 'Aktualizacje w tle', 'Nowe funkcje przychodzą bez reinstalacji. Nowy APK tylko przy zmianach natywnych.'],
@@ -235,7 +235,7 @@ const html = `<!DOCTYPE html>
     <div class="card"><h4>Bluetooth (TypeScript)</h4><p>react-native-ble-plx: skan, połączenie, MTU 517, zapis i powiadomienia GATT.</p></div>
     <div class="card"><h4>Rdzeń (C)</h4><p>libdivecomputer + warstwa SafetyStop: kolejka pakietów, PIN i kod dostępu, eksport nurkowań do JSON, log odporny na crash.</p></div>
     <div class="card"><h4>Moduł Expo</h4><p>Kotlin + JNI na Androidzie, Swift na iOS. Pobieranie na osobnym wątku.</p></div>
-    <div class="card"><h4>Aplikacja</h4><p>Expo Router, SQLite, wykresy SVG, mapa Leaflet, aktualizacje EAS Update.</p></div>
+    <div class="card"><h4>Aplikacja</h4><p>Expo Router, SQLite, wykresy SVG, mapa Leaflet (OSM + satelita), aktualizacje EAS Update.</p></div>
   </div>
   <p class="flow">zegarek ⇄ Bluetooth ⇄ libdivecomputer ⇄ moduł natywny ⇄ logbook w telefonie</p>
   <div class="two" style="margin-top:28px">
@@ -275,7 +275,7 @@ npx expo run:android    # development build</pre></div>
 
 <footer><div class="wrap">
   <p><b>SafetyStop</b> · logbook nurkowy · <a href="${REPO}">${REPO.replace('https://', '')}</a></p>
-  <p>Komunikacja z komputerami: libdivecomputer (LGPL-2.1). Miejsca: © OpenStreetMap contributors (ODbL), GeoNames (CC BY 4.0), Natural Earth. Mapa: Leaflet, kafelki © OpenStreetMap © CARTO.</p>
+  <p>Komunikacja z komputerami: libdivecomputer (LGPL-2.1). Miejsca: © OpenStreetMap contributors (ODbL), GeoNames (CC BY 4.0), Natural Earth. Mapa: Leaflet, kafelki © OpenStreetMap contributors, zdjęcia satelitarne © Esri.</p>
   <p>Czas „nie leć przed” to minimalne przerwy wg DAN; zawsze ważniejszy jest czas no-fly z komputera nurkowego. Strona wygenerowana ${new Date().toISOString().slice(0, 10)}.</p>
 </div></footer>
 </body>

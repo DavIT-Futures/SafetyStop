@@ -64,6 +64,18 @@ export function countryName(cc: string | null | undefined): string | null {
   return cc ? (load().countries[cc] ?? null) : null;
 }
 
+let byName: Map<string, string> | null = null;
+
+/** ISO code for a country name as stored in the catalog ("Malediwy" → "MV"). */
+export function countryCodeByName(name: string | null | undefined): string | null {
+  if (!name) return null;
+  if (!byName) {
+    byName = new Map();
+    for (const [cc, n] of Object.entries(load().countries)) byName.set(normalizeName(n), cc);
+  }
+  return byName.get(normalizeName(name)) ?? null;
+}
+
 export function typeLabel(type: string): string | null {
   return { w: 'wrak', r: 'rafa', c: 'jaskinia', s: 'z brzegu' }[type] ?? null;
 }

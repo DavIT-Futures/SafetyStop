@@ -7,6 +7,14 @@ https://davit-futures.github.io/SafetyStop/#wersje
 
 Numeracja: `1.1.x` = build APK 1.1.0 + aktualizacje w tle (x). Pierwsze buildy miały domyślny numer 1.0.0 z szablonu, dlatego 0.2.0 jest późniejsza.
 
+## 1.1.6 — Powiadomienie o nowej wersji
+
+_2026-12-08 · aktualizacja w tle_
+
+- Aplikacja sprawdza nowe wersje także w trakcie działania: co 10 minut i po powrocie do aplikacji
+- Baner u góry każdego ekranu: numer i nazwa nowej wersji, pobieranie w tle, „Uruchom ponownie” jednym stuknięciem
+- Gdy wyjdzie nowy APK (zmiany natywne), baner z przyciskiem „Pobierz”
+
 ## 1.1.5 — 115 komputerów nurkowych, pobieranie APK
 
 _2026-12-08 · aktualizacja w tle_

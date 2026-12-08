@@ -7,6 +7,17 @@ https://davit-futures.github.io/SafetyStop/#wersje
 
 Numeracja: `1.1.x` = build APK 1.1.0 + aktualizacje w tle (x). Pierwsze buildy miały domyślny numer 1.0.0 z szablonu, dlatego 0.2.0 jest późniejsza.
 
+## 1.1.11 — Inne zegarki i potencjalne duplikaty
+
+_2026-12-08 · aktualizacja w tle_
+
+- Główny zegarek to ten z największą liczbą nurkowań; nurkowania z innych zegarków (np. żony) są w logbooku pod przełącznikiem „Inne zegarki” i z plakietką modelu
+- Statystyki, numeracja i „Nie leć przed…” liczą tylko Twoje nurkowania (statystyki i numeracja uwzględniają inne zegarki po włączeniu przełącznika)
+- Import z DiveCloud dodaje nurkowania, których brakuje w logbooku: z Twojego zegarka i z innych zegarków na tym samym koncie, z profilem, GPS i miejscem
+- Rozpoznawanie własnego zegarka po numerze seryjnym albo po dopasowaniu większości nurkowań
+- Sekcja „Potencjalne duplikaty”: porównanie profilu nurkowania (nałożone wykresy), czasu, głębokości maks. i średniej, temperatury wody i miejsca; data tylko pomaga, bo zegar mógł być zły
+- „Zostaw A / Zostaw B” ukrywa kopię i przenosi GPS, miejsce, notatki i zdjęcia; „To dwa różne nurkowania” usuwa ostrzeżenie; ukryte można przywrócić
+
 ## 1.1.10 — Pliki DiverLog+ (.zxu) z DiveCloud
 
 _2026-12-08 · aktualizacja w tle_

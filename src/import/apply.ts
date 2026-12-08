@@ -5,18 +5,23 @@ import {
   backupNow,
   ClockDive,
   fillNotesIfEmpty,
+  importedDevice,
+  insertImportedDive,
   listClockDives,
   listDiveTimes,
   listPositions,
   localNow,
   setDiveGps,
   setPhoneTime,
+  updateDevice,
 } from '@/db/database';
 import { diag } from '@/diagnostics';
 import { getPosition } from '@/location';
 
 import type { DiveCloudMatch } from './divecloud';
+import type { DiveCloudPlan } from './divecloudPlan';
 import { Fix, matchFixes, MatchResult } from './gpsImport';
+import { ZxuDive, zxuToRawDive } from './zxu';
 
 /** Writes matched positions (and site names) into the logbook. Returns how many dives changed. */
 export async function applyMatches(matches: MatchResult[], source: string, overwrite: boolean): Promise<{ gps: number; sites: number }> {
@@ -138,4 +143,35 @@ export async function applyTripOffsets(groups: { offsetMin: number; ids: number[
   let n = 0;
   for (const g of groups) n += await applyClockOffset(g.ids, g.offsetMin, 'offset');
   return n;
+}
+
+/** Runs a DiveCloud import plan: updates matched dives, adds missing ones (own and other computers). */
+export async function applyDiveCloudPlan(
+  plan: DiveCloudPlan,
+  texts: Map<ZxuDive, string>,
+): Promise<{ times: number; gps: number; sites: number; addedOwn: number; addedOther: number }> {
+  const r = await applyDiveCloud(plan.matches, false); // makes a backup first
+  for (const l of plan.learnSerial) await updateDevice(l.deviceId, { serial: Number(l.serial) });
+  const add = async (deviceId: number, z: ZxuDive) => {
+    const text = texts.get(z);
+    if (!text) return false;
+    const id = await insertImportedDive(deviceId, zxuToRawDive(text, z), {
+      lat: z.lat,
+      lon: z.lon,
+      siteName: z.siteName,
+      region: z.region,
+      memo: z.memo,
+      source: 'diverlog',
+    });
+    return id !== null;
+  };
+  let addedOwn = 0;
+  for (const { dive, deviceId } of plan.addOwn) if (await add(deviceId, dive)) addedOwn++;
+  let addedOther = 0;
+  for (const [serial, dives] of plan.other) {
+    const deviceId = await importedDevice(serial, dives[0]?.model ?? null);
+    for (const z of dives) if (await add(deviceId, z)) addedOther++;
+  }
+  diag('IMPORT', `DiveCloud plan: matched ${plan.matches.length}, added own ${addedOwn}, other ${addedOther}`);
+  return { ...r, addedOwn, addedOther };
 }

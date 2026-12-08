@@ -9,8 +9,9 @@ import { Button } from '@/components/ui';
 import { listClockDives, listDevices } from '@/db/database';
 import { useQuery } from '@/db/store';
 import { diag } from '@/diagnostics';
-import { applyDiveCloud, applyTripOffsets, tripOffsets } from '@/import/apply';
-import { DiveCloudDive, formatOffset, matchDiveCloud } from '@/import/divecloud';
+import { applyDiveCloudPlan, applyTripOffsets, tripOffsets } from '@/import/apply';
+import { DiveCloudDive, formatOffset } from '@/import/divecloud';
+import { planDiveCloud } from '@/import/divecloudPlan';
 import {
   candidateLinks,
   CloudFile,
@@ -23,7 +24,7 @@ import {
   linksInHtml,
   SCAN_JS,
 } from '@/import/divecloudSync';
-import { isZxu, parseZxu } from '@/import/zxu';
+import { isZxu, parseZxu, ZxuDive } from '@/import/zxu';
 import { colors, space } from '@/theme';
 
 type WebViewHandle = { injectJavaScript: (js: string) => void; goBack: () => void };
@@ -62,14 +63,18 @@ export default function DiveCloudScreen() {
   const [fileRun, setFileRun] = useState<{ done: number; total: number; failed: number } | null>(null);
   const [needForm, setNeedForm] = useState(false);
   const fileQueue = useRef<CloudFile[]>([]);
+  const texts = useRef(new Map<string, string>());
 
-  // Only files from the user's own dive computer(s), when their serial is known.
-  const mine = useMemo(() => {
-    const serials = new Set((devices.data ?? []).map((d) => (d.serial !== null ? String(d.serial) : null)).filter(Boolean));
-    const own = files.filter((f) => serials.has(fileInfo(f.name).serial ?? ''));
-    return own.length ? own : files;
-  }, [files, devices.data]);
-  const otherSerials = [...new Set(files.filter((f) => !mine.includes(f)).map((f) => fileInfo(f.name).serial))].filter(Boolean);
+  // Files per computer (serial in the file name); all are downloaded, the plan decides what they are.
+  const mine = files;
+  const serialCounts = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const f of files) {
+      const s = fileInfo(f.name).serial ?? '?';
+      m.set(s, (m.get(s) ?? 0) + 1);
+    }
+    return [...m.entries()].sort((a, b) => b[1] - a[1]);
+  }, [files]);
 
   const nextFile = () => {
     const f = fileQueue.current.shift();
@@ -144,7 +149,9 @@ export default function DiveCloudScreen() {
       if (z.files) {
         const dives = z.files.filter((f) => isZxu(f.text)).flatMap((f) => {
           try {
-            return [parseZxu(f.text, z.name)];
+            const d = parseZxu(f.text, z.name);
+            texts.current.set(key(d), f.text);
+            return [d];
           } catch {
             return [];
           }
@@ -202,22 +209,35 @@ export default function DiveCloudScreen() {
     fetchNext();
   };
 
-  const matches = useMemo(() => {
-    const dives = clock.data ?? [];
-    return [...found.values()].map((d) => ({ d, m: matchDiveCloud(d, dives) }));
-  }, [found, clock.data]);
-  const matched = matches.filter((x) => x.m).map((x) => x.m!);
-  const withGps = matches.filter((x) => x.m && x.d.lat !== null).length;
+  const plan = useMemo(
+    () => planDiveCloud([...found.values()], clock.data ?? [], devices.data ?? []),
+    [found, clock.data, devices.data],
+  );
+  const matched = plan.matches;
+  const withGps = matched.filter((m) => m.dive.lat !== null).length;
+  const addOther = [...plan.other.values()].reduce((n, l) => n + l.length, 0);
+  const toSave = matched.length + plan.addOwn.length + addOther;
   const crawling = (!!crawl && crawl.done < crawl.total) || (!!fileRun && fileRun.done < fileRun.total);
 
   const save = async () => {
     setSaving(true);
     try {
-      const r = await applyDiveCloud(matched, false);
+      const byDive = new Map<ZxuDive, string>();
+      for (const d of found.values()) {
+        const t = texts.current.get(key(d));
+        if (t) byDive.set(d as ZxuDive, t);
+      }
+      const r = await applyDiveCloudPlan(plan, byDive);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-      const groups = await tripOffsets(matched);
+      const groups = await tripOffsets(plan.matches);
       const rest = groups.reduce((n, g) => n + g.ids.length, 0);
-      const summary = `Godzina z telefonu: ${r.times}\nGPS: ${r.gps}\nMiejsca: ${r.sites}\n\nTwoje ręczne GPS, miejsca i notatki zostały bez zmian.`;
+      const lines = [
+        `Uzupełnione nurkowania: ${r.times} (GPS: ${r.gps}, miejsca: ${r.sites})`,
+        r.addedOwn ? `Dodane brakujące z Twojego zegarka: ${r.addedOwn}` : null,
+        r.addedOther ? `Dodane z innych zegarków: ${r.addedOther} (w Logbooku przełącznik „Inne zegarki”)` : null,
+        'Twoje ręczne GPS, miejsca i notatki zostały bez zmian. Podobne nurkowania znajdziesz w „Potencjalne duplikaty”.',
+      ].filter(Boolean);
+      const summary = lines.join('\n');
       const finish = () => router.back();
       if (rest) {
         Alert.alert(
@@ -256,7 +276,9 @@ export default function DiveCloudScreen() {
           </Pressable>
           <View style={{ flex: 1 }}>
             <Text style={styles.title}>
-              {found.size ? `Znaleziono ${found.size} nurk. · ${matched.length} w logbooku · ${withGps} z GPS` : 'Zaloguj się do DiveCloud'}
+              {found.size
+                ? `Pobrane: ${found.size} · pasuje: ${matched.length} (${withGps} z GPS) · nowe: ${plan.addOwn.length}${addOther ? ` · inne zegarki: ${addOther}` : ''}`
+                : 'Zaloguj się do DiveCloud'}
             </Text>
             <Text style={styles.hint}>
               {needForm
@@ -268,7 +290,7 @@ export default function DiveCloudScreen() {
                     : found.size
                       ? `Dopasowanie po czasie trwania i głębokości.${fileRun?.failed ? ` Nieudane: ${fileRun.failed}.` : ''}`
                       : mine.length
-                        ? `Na liście ${mine.length} nurkowań z Twojego zegarka${otherSerials.length ? ` (pomijam inny komputer: ${otherSerials.join(', ')})` : ''}. Stuknij „Pobierz wszystkie”.`
+                        ? `Na liście ${mine.length} nurkowań (${serialCounts.map(([s, n]) => `zegarek ${s}: ${n}`).join(', ')}). Stuknij „Pobierz wszystkie”.`
                         : 'Konto DiverLog+. Potem otwórz listę nurkowań i stuknij „Pobierz wszystkie”. Hasło wpisujesz tylko na stronie DiveCloud.'}
             </Text>
           </View>
@@ -279,7 +301,7 @@ export default function DiveCloudScreen() {
             <Button title="Pobierz wszystkie" icon="cloud-download-outline" variant="secondary" onPress={startCrawl} disabled={crawling} />
           </View>
           <View style={{ flex: 1 }}>
-            <Button title={`Zapisz (${matched.length})`} icon="checkmark" onPress={save} disabled={!matched.length || crawling} loading={saving} />
+            <Button title={`Zapisz (${toSave})`} icon="checkmark" onPress={save} disabled={!toSave || crawling} loading={saving} />
           </View>
         </View>
       </View>

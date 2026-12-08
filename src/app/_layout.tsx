@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
 import { dailyCloudBackup } from '@/cloud/cloud';
+import { dailyDriveBackup, googleAvailable } from '@/cloud/google';
 import { LiveUpdateBanner } from '@/components/LiveUpdateBanner';
 import { versionLabel } from '@/components/UpdateBanner';
 import { getDb, dailyBackup } from '@/db/database';
@@ -20,7 +21,7 @@ export default function RootLayout() {
   useEffect(() => {
     getDb()
       .then(() => dailyBackup())
-      .then(() => dailyCloudBackup())
+      .then(() => (googleAvailable() ? dailyDriveBackup() : dailyCloudBackup()))
       .catch((e: Error) => diag('E', `Database: ${e.message}`))
       .finally(() => SplashScreen.hideAsync().catch(() => {}));
   }, []);

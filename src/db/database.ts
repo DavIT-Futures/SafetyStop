@@ -1094,7 +1094,20 @@ export type ProfileDive = {
   profile: [number, number][];
 };
 
-/** All visible-or-not, non-hidden dives with a light profile for comparisons. */
+/** Profiles never change after download: parse each dive's samples once per app run. */
+const profileCache = new Map<number, [number, number][]>();
+
+function lightProfile(raw: string): [number, number][] {
+  try {
+    const samples = (JSON.parse(raw) as RawDive).samples.filter((x) => x.depth !== undefined);
+    const step = Math.max(1, Math.ceil(samples.length / 120));
+    return samples.filter((_, i) => i % step === 0).map((x) => [x.t, x.depth!]);
+  } catch {
+    return [];
+  }
+}
+
+/** All non-hidden dives with a light profile for comparisons. */
 export async function listProfiles(): Promise<ProfileDive[]> {
   const conn = await getDb();
   const rows = await conn.getAllAsync<{
@@ -1111,37 +1124,32 @@ export async function listProfiles(): Promise<ProfileDive[]> {
     site_name: string | null;
     lat: number | null;
     notes: string | null;
-    raw: string;
   }>(
     `SELECT d.id, d.device_id, dv.model, dv.serial, dv.name AS device_name, d.datetime, d.duration_sec, d.max_depth, d.avg_depth, d.temp_min,
-            s.name AS site_name, d.lat, d.notes, d.raw
+            s.name AS site_name, d.lat, d.notes
      FROM dives d LEFT JOIN devices dv ON dv.id = d.device_id LEFT JOIN sites s ON s.id = d.site_id
      WHERE d.duplicate_of IS NULL ORDER BY d.datetime`,
   );
-  return rows.map((r) => {
-    let profile: [number, number][] = [];
-    try {
-      const samples = (JSON.parse(r.raw) as RawDive).samples.filter((x) => x.depth !== undefined);
-      const step = Math.max(1, Math.ceil(samples.length / 120));
-      profile = samples.filter((_, i) => i % step === 0).map((x) => [x.t, x.depth!]);
-    } catch {
-      // no profile
-    }
-    return {
-      id: r.id,
-      deviceId: r.device_id,
-      device: r.model ? deviceLabel({ name: r.device_name, model: r.model, serial: r.serial }) : null,
-      datetime: r.datetime,
-      durationSec: r.duration_sec,
-      maxDepth: r.max_depth,
-      avgDepth: r.avg_depth,
-      tempMin: r.temp_min,
-      siteName: r.site_name,
-      lat: r.lat,
-      notes: r.notes,
-      profile,
-    };
-  });
+  const missing = rows.filter((r) => !profileCache.has(r.id)).map((r) => r.id);
+  for (let i = 0; i < missing.length; i += 50) {
+    const ids = missing.slice(i, i + 50);
+    const raws = await conn.getAllAsync<{ id: number; raw: string }>(`SELECT id, raw FROM dives WHERE id IN (${ids.map(() => '?').join(',')})`, ...ids);
+    for (const r of raws) profileCache.set(r.id, lightProfile(r.raw));
+  }
+  return rows.map((r) => ({
+    id: r.id,
+    deviceId: r.device_id,
+    device: r.model ? deviceLabel({ name: r.device_name, model: r.model, serial: r.serial }) : null,
+    datetime: r.datetime,
+    durationSec: r.duration_sec,
+    maxDepth: r.max_depth,
+    avgDepth: r.avg_depth,
+    tempMin: r.temp_min,
+    siteName: r.site_name,
+    lat: r.lat,
+    notes: r.notes,
+    profile: profileCache.get(r.id) ?? [],
+  }));
 }
 
 export async function listDismissedPairs(): Promise<Set<string>> {

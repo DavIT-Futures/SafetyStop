@@ -168,7 +168,17 @@ export async function applyDiveCloudPlan(
   return batchChanges(() => runPlan(plan, texts, onProgress));
 }
 
-async function runPlan(plan: DiveCloudPlan, texts: Map<ZxuDive, string>, onProgress?: ImportProgress) {
+async function runPlan(plan: DiveCloudPlan, texts: Map<ZxuDive, string>, report?: ImportProgress) {
+  const started = Date.now();
+  let lastLog = -1;
+  const onProgress: ImportProgress = (done, total, phase) => {
+    report?.(done, total, phase);
+    // Every 10 dives in the log, so a stall shows where it happened.
+    if (done % 10 === 0 && done !== lastLog) {
+      lastLog = done;
+      diag('IMPORT', `Saving ${done}/${total} (${phase}) after ${((Date.now() - started) / 1000).toFixed(1)} s`);
+    }
+  };
   const otherCount = [...plan.other.values()].reduce((n, l) => n + l.length, 0);
   const total = plan.matches.length + plan.addOwn.length + otherCount;
   let done = 0;

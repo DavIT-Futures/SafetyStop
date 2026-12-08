@@ -1,6 +1,18 @@
 {
-  "current": "1.1.14",
+  "current": "1.1.15",
   "releases": [
+    {
+      "version": "1.1.15",
+      "date": "2026-12-08",
+      "kind": "update",
+      "title": "Zapis importu bez zawieszania",
+      "features": [
+        "Naprawione zawieszanie zapisu importu (np. na 19 z 53): każde zapisane nurkowanie odświeżało wszystkie ekrany i za każdym razem od nowa czytało profile wszystkich nurkowań",
+        "Profile nurkowań do wykrywania duplikatów są czytane raz i zapamiętywane",
+        "Błąd w trakcie zapisu pokazuje się na ekranie (logbook ma kopię sprzed importu), a postęp co 10 nurkowań trafia do diagnostyki"
+      ],
+      "commits": []
+    },
     {
       "version": "1.1.14",
       "date": "2026-12-08",

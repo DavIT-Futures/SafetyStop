@@ -4,7 +4,7 @@
 
 Cross-platform (Android + iOS) logbook nurkowy dla komputerów Aqualung, alternatywa dla DiverLog+.
 
-## Stan (wersja 1.1.10)
+## Stan (wersja 1.1.11)
 
 - ✅ Zgrywanie nurkowań z Aqualung i330R przez Bluetooth (przetestowane: 53 nurkowania), parowanie PIN-em
 - ✅ Przyrostowe zgrywanie: tylko nowe nurkowania (fingerprint najnowszego nurkowania per komputer)
@@ -19,6 +19,7 @@ Cross-platform (Android + iOS) logbook nurkowy dla komputerów Aqualung, alterna
 - ✅ Mapa (Leaflet w WebView, OpenStreetMap + satelita Esri, bez klucza API): baza świata, moje miejsca, wybór punktu
 - ✅ 115 komputerów z Bluetooth (libdivecomputer), sprawdzony Aqualung i330R; lista w aplikacji i na stronie
 - ✅ Pobieranie APK: https://github.com/DavIT-Futures/SafetyStop/releases/latest/download/SafetyStop.apk
+- ✅ Inne zegarki pod przełącznikiem, wykrywanie duplikatów po profilu nurkowania
 - ✅ Import z DiverLog+: logowanie do DiveCloud i pobranie wszystkich plików .zxu (GPS, miejsce, godzina z telefonu), linki / .mht, dwie godziny (zegarek / telefon) z wyborem, automatyczne kopie zapasowe
 - ✅ Import GPS i miejsc: oś czasu Google Maps, UDDF, Subsurface; pozycje zapisane na łodzi
 - ✅ Ekran Start (kraje z flagami, bieżący wyjazd), wyszukiwarka miejsc

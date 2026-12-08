@@ -7,6 +7,8 @@
  *   <DIVESTATS>DIVENO=1,…,EDT=004300,SI=002100,MAXDEPTH=27.127…,MINTEMP=26.1</DIVESTATS>
  *   <DIVEMEMO>…</DIVEMEMO>, <PDC_SERIAL>, <PDC_MODEL>, <DUID>
  */
+import type { RawDive, RawSample } from '@modules/dive-computer';
+
 import type { DiveCloudDive } from './divecloud';
 
 export type ZxuDive = DiveCloudDive & { serial: string | null; duid: string | null };
@@ -66,5 +68,41 @@ export function parseZxu(text: string, source: string): ZxuDive {
     source,
     serial: tag(text, 'PDC_SERIAL'),
     duid: tag(text, 'DUID'),
+  };
+}
+
+/** The dive profile of a .zxu file as a RawDive, for dives not downloaded from a dive computer. */
+export function zxuToRawDive(text: string, z: ZxuDive): RawDive {
+  const samples: RawSample[] = [];
+  const zdp = /ZDP\{([\s\S]*?)ZDP\}/.exec(text)?.[1] ?? '';
+  for (const line of zdp.split(/\r?\n/)) {
+    const f = line.split('|');
+    if (f.length < 3 || f[1] === '') continue;
+    const t = Math.round(Number(f[1]) * 60);
+    const depth = Number(f[2]);
+    if (!Number.isFinite(t) || !Number.isFinite(depth)) continue;
+    const temp = f[8] ? Number(f[8].replace(',', '.')) : NaN;
+    samples.push({ t, depth, ...(Number.isFinite(temp) ? { temp } : {}) });
+  }
+  const depths = samples.map((s) => s.depth ?? 0);
+  const temps = samples.map((s) => s.temp).filter((x): x is number => x !== undefined);
+  const stats = tag(text, 'DIVESTATS');
+  const tank = tag(text, 'TANK');
+  const fo2 = Number(field(tank, 'FO2'));
+  const avg = Number(field(tank, 'AVGDEPTH'));
+  const minTemp = Number(field(stats, 'MINTEMP'));
+  return {
+    fingerprint: `zxu:${z.duid ?? `${z.serial}_${z.at}`}`,
+    datetime: z.at,
+    durationSec: z.durationSec ?? (samples.length ? samples[samples.length - 1].t : undefined),
+    maxDepth: z.maxDepth ?? (depths.length ? Math.max(...depths) : undefined),
+    avgDepth: Number.isFinite(avg) && avg > 0 ? avg : undefined,
+    tempMin: Number.isFinite(minTemp) ? minTemp : temps.length ? Math.min(...temps) : undefined,
+    water: 'salt',
+    diveMode: 'oc',
+    gasmixes: [{ o2: Number.isFinite(fo2) && fo2 > 21 ? fo2 : 21, he: 0 }],
+    tanks: [],
+    samples,
+    events: [],
   };
 }

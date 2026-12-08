@@ -1,6 +1,21 @@
 {
-  "current": "1.1.10",
+  "current": "1.1.11",
   "releases": [
+    {
+      "version": "1.1.11",
+      "date": "2026-12-08",
+      "kind": "update",
+      "title": "Inne zegarki i potencjalne duplikaty",
+      "features": [
+        "Główny zegarek to ten z największą liczbą nurkowań; nurkowania z innych zegarków (np. żony) są w logbooku pod przełącznikiem „Inne zegarki” i z plakietką modelu",
+        "Statystyki, numeracja i „Nie leć przed…” liczą tylko Twoje nurkowania (statystyki i numeracja uwzględniają inne zegarki po włączeniu przełącznika)",
+        "Import z DiveCloud dodaje nurkowania, których brakuje w logbooku: z Twojego zegarka i z innych zegarków na tym samym koncie, z profilem, GPS i miejscem",
+        "Rozpoznawanie własnego zegarka po numerze seryjnym albo po dopasowaniu większości nurkowań",
+        "Sekcja „Potencjalne duplikaty”: porównanie profilu nurkowania (nałożone wykresy), czasu, głębokości maks. i średniej, temperatury wody i miejsca; data tylko pomaga, bo zegar mógł być zły",
+        "„Zostaw A / Zostaw B” ukrywa kopię i przenosi GPS, miejsce, notatki i zdjęcia; „To dwa różne nurkowania” usuwa ostrzeżenie; ukryte można przywrócić"
+      ],
+      "commits": []
+    },
     {
       "version": "1.1.10",
       "date": "2026-12-08",

@@ -1,6 +1,19 @@
 {
-  "current": "1.1.18",
+  "current": "1.1.19",
   "releases": [
+    {
+      "version": "1.1.19",
+      "date": "2026-12-08",
+      "kind": "update",
+      "title": "Konto i kopia w chmurze",
+      "features": [
+        "Konto SafetyStop (Supabase): logowanie linkiem z maila, bez hasła; link otwiera aplikację",
+        "Kopia całego logbooka w chmurze raz dziennie, gdy jesteś zalogowany i jest internet; ręcznie „Wyślij kopię teraz”",
+        "Lista kopii w chmurze i przywracanie, także na nowym telefonie po zalogowaniu tym samym e-mailem; trzymane 20 ostatnich",
+        "Kopie są prywatne: zasady dostępu w bazie pozwalają je czytać tylko właścicielowi"
+      ],
+      "commits": []
+    },
     {
       "version": "1.1.18",
       "date": "2026-12-08",

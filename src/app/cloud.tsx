@@ -1,0 +1,206 @@
+import { Ionicons } from '@expo/vector-icons';
+import * as Updates from 'expo-updates';
+import { useCallback, useEffect, useState } from 'react';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+
+import { Button, Card, SectionTitle } from '@/components/ui';
+import { CloudBackup, cloud, downloadBackup, listCloudBackups, sendLoginLink, signOut, uploadBackup, useSession } from '@/cloud/cloud';
+import { restoreFromBackup } from '@/db/database';
+import { formatDate, formatTime } from '@/dive/summary';
+import { colors, space } from '@/theme';
+
+const localWall = (iso: string) => {
+  const d = new Date(iso);
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}:00`;
+};
+
+/** Account and cloud backups of the whole logbook. */
+export default function CloudScreen() {
+  const { session, ready } = useSession();
+  const [email, setEmail] = useState('');
+  const [sent, setSent] = useState(false);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [backups, setBackups] = useState<CloudBackup[] | null>(null);
+
+  const refresh = useCallback(() => {
+    listCloudBackups()
+      .then(setBackups)
+      .catch(() => setBackups([]));
+  }, []);
+  useEffect(() => {
+    if (session) refresh();
+  }, [session, refresh]);
+
+  if (!cloud()) {
+    return (
+      <View style={styles.screen}>
+        <Text style={styles.text}>Chmura nie jest jeszcze skonfigurowana w tej wersji aplikacji.</Text>
+      </View>
+    );
+  }
+
+  const send = async () => {
+    setBusy('send');
+    try {
+      await sendLoginLink(email);
+      setSent(true);
+    } catch (e) {
+      Alert.alert('Nie udało się wysłać', (e as Error).message);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const backupNow = async () => {
+    setBusy('upload');
+    try {
+      await uploadBackup();
+      refresh();
+    } catch (e) {
+      Alert.alert('Kopia nie została wysłana', (e as Error).message);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const restore = (b: CloudBackup) =>
+    Alert.alert(
+      'Przywrócić kopię z chmury?',
+      `Logbook wróci do stanu z ${formatDate(localWall(b.created_at))} ${formatTime(localWall(b.created_at))} (${b.dives ?? '?'} nurk.). Obecny stan zostanie najpierw zapisany w kopiach na telefonie.`,
+      [
+        { text: 'Anuluj', style: 'cancel' },
+        {
+          text: 'Przywróć',
+          style: 'destructive',
+          onPress: async () => {
+            setBusy('restore');
+            try {
+              const file = await downloadBackup(b);
+              await restoreFromBackup(file);
+              Alert.alert('Przywrócono', 'Aplikacja uruchomi się ponownie.', [{ text: 'OK', onPress: () => Updates.reloadAsync().catch(() => {}) }]);
+            } catch (e) {
+              Alert.alert('Nie udało się', (e as Error).message);
+              setBusy(null);
+            }
+          },
+        },
+      ],
+    );
+
+  if (!ready) return <View style={styles.screen} />;
+
+  if (!session) {
+    return (
+      <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <Card style={{ gap: space.s }}>
+          <Text style={styles.title}>Konto SafetyStop</Text>
+          <Text style={styles.text}>
+            Kopia logbooka w chmurze, odtworzenie na nowym telefonie, a wkrótce grupy i udostępnianie miejsc znajomym. Bez konta wszystko działa
+            jak dotąd, tylko na tym telefonie.
+          </Text>
+          <TextInput
+            value={email}
+            onChangeText={(v) => {
+              setEmail(v);
+              setSent(false);
+            }}
+            placeholder="twój@email.pl"
+            placeholderTextColor={colors.muted}
+            style={styles.input}
+            autoCapitalize="none"
+            autoCorrect={false}
+            keyboardType="email-address"
+            textContentType="emailAddress"
+          />
+          <Button title="Wyślij link logowania" icon="mail-outline" onPress={send} loading={busy === 'send'} disabled={!/^\S+@\S+\.\S+$/.test(email)} />
+          {sent ? (
+            <View style={styles.sent}>
+              <Ionicons name="mail-open-outline" size={22} color={colors.accent} />
+              <Text style={[styles.text, { flex: 1 }]}>
+                Wysłane. Otwórz maila od Supabase („Magic Link” albo przy pierwszym razie „Confirm Your Signup”) na tym telefonie i stuknij link: otworzy się SafetyStop i będziesz
+                zalogowany. Sprawdź też spam.
+              </Text>
+            </View>
+          ) : null}
+          <Text style={styles.hint}>Bez hasła: każde logowanie to nowy link z maila. Ten sam e-mail na nowym telefonie = te same kopie.</Text>
+        </Card>
+      </ScrollView>
+    );
+  }
+
+  const last = backups?.[0];
+  return (
+    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+      <Card style={{ gap: space.s }}>
+        <View style={styles.row}>
+          <Ionicons name="person-circle-outline" size={32} color={colors.accent} />
+          <View style={{ flex: 1 }}>
+            <Text style={styles.title}>{session.user.email}</Text>
+            <Text style={styles.hint}>Zalogowany</Text>
+          </View>
+          <Pressable onPress={() => signOut()} hitSlop={8}>
+            <Text style={styles.link}>Wyloguj</Text>
+          </Pressable>
+        </View>
+      </Card>
+
+      <SectionTitle>Kopia w chmurze</SectionTitle>
+      <Card style={{ gap: space.s }}>
+        <Text style={styles.text}>
+          Raz dziennie, gdy jest internet, cały logbook (nurkowania, GPS, miejsca, notatki, nazwy zegarków) trafia do Twojej prywatnej kopii. Widzisz
+          ją tylko Ty.
+        </Text>
+        <Text style={styles.status}>
+          {last ? `Ostatnia: ${formatDate(localWall(last.created_at))} ${formatTime(localWall(last.created_at))} · ${last.dives ?? '?'} nurk.` : 'Jeszcze nie ma kopii w chmurze.'}
+        </Text>
+        <Button title="Wyślij kopię teraz" icon="cloud-upload-outline" onPress={backupNow} loading={busy === 'upload'} disabled={!!busy} />
+      </Card>
+
+      {backups?.length ? (
+        <>
+          <SectionTitle>Kopie w chmurze ({backups.length})</SectionTitle>
+          {backups.map((b) => (
+            <Card key={b.id} style={styles.row}>
+              <Ionicons name="cloud-done-outline" size={20} color={colors.accent} />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.item}>
+                  {formatDate(localWall(b.created_at))} {formatTime(localWall(b.created_at))}
+                </Text>
+                <Text style={styles.hint}>
+                  {b.dives ?? '?'} nurk. · {Math.max(1, Math.round((b.size_bytes ?? 0) / 1024))} KB · {b.app_version ?? ''}
+                </Text>
+              </View>
+              <Pressable onPress={() => restore(b)} hitSlop={8} disabled={!!busy}>
+                <Text style={styles.link}>Przywróć</Text>
+              </Pressable>
+            </Card>
+          ))}
+        </>
+      ) : null}
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.background },
+  content: { padding: space.l, paddingBottom: 48, gap: space.m },
+  title: { color: colors.text, fontSize: 17, fontWeight: '700' },
+  text: { color: colors.text, fontSize: 14, lineHeight: 20 },
+  hint: { color: colors.muted, fontSize: 12, lineHeight: 17 },
+  status: { color: colors.accent, fontSize: 15, fontWeight: '700' },
+  item: { color: colors.text, fontSize: 15, fontWeight: '600' },
+  link: { color: colors.accent, fontSize: 14, fontWeight: '700' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.m },
+  sent: { flexDirection: 'row', gap: space.s, alignItems: 'flex-start' },
+  input: {
+    color: colors.text,
+    fontSize: 16,
+    backgroundColor: colors.background,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 10,
+    paddingHorizontal: space.m,
+    paddingVertical: 12,
+  },
+});

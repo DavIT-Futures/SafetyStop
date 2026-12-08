@@ -7,6 +7,15 @@ https://davit-futures.github.io/SafetyStop/#wersje
 
 Numeracja: `1.1.x` = build APK 1.1.0 + aktualizacje w tle (x). Pierwsze buildy miały domyślny numer 1.0.0 z szablonu, dlatego 0.2.0 jest późniejsza.
 
+## 1.1.19 — Konto i kopia w chmurze
+
+_2026-12-08 · aktualizacja w tle_
+
+- Konto SafetyStop (Supabase): logowanie linkiem z maila, bez hasła; link otwiera aplikację
+- Kopia całego logbooka w chmurze raz dziennie, gdy jesteś zalogowany i jest internet; ręcznie „Wyślij kopię teraz”
+- Lista kopii w chmurze i przywracanie, także na nowym telefonie po zalogowaniu tym samym e-mailem; trzymane 20 ostatnich
+- Kopie są prywatne: zasady dostępu w bazie pozwalają je czytać tylko właścicielowi
+
 ## 1.1.18 — Jasny motyw
 
 _2026-12-08 · aktualizacja w tle_

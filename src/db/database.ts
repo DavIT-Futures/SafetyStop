@@ -1272,3 +1272,11 @@ export async function gpsStatus(): Promise<GpsStatus> {
   const missing = rows.filter((r) => !r.has).map((r) => ({ id: r.id, datetime: r.datetime, maxDepth: r.max_depth, siteName: r.site_name }));
   return { total: rows.length, withGps: rows.length - missing.length, missing };
 }
+
+/** A fresh snapshot file to upload, with the number of dives in it. */
+export async function snapshotForUpload(): Promise<{ file: FsFile; dives: number }> {
+  const conn = await getDb();
+  const file = await snapshotDatabase(conn, 'cloud');
+  const n = await conn.getFirstAsync<{ n: number }>('SELECT COUNT(*) AS n FROM dives');
+  return { file, dives: n?.n ?? 0 };
+}

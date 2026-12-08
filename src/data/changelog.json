@@ -1,6 +1,20 @@
 {
-  "current": "1.1.4",
+  "current": "1.1.5",
   "releases": [
+    {
+      "version": "1.1.5",
+      "date": "2026-12-08",
+      "kind": "update",
+      "title": "115 komputerów nurkowych, pobieranie APK",
+      "features": [
+        "Obsługa 115 komputerów z Bluetooth od 21 producentów: Shearwater, Suunto, Mares, Scubapro, Oceanic, Cressi, Apeks, Sherwood, Ratio i inne (libdivecomputer)",
+        "Automatyczne wyszukiwanie usługi Bluetooth komputera (znane usługi + bezpieczne wykrywanie, z pominięciem usług aktualizacji firmware)",
+        "Ekran „Obsługiwane komputery” z wyszukiwarką i statusem: działa / powinien działać / eksperymentalnie",
+        "Status modelu przy wyszukiwaniu komputera w zakładce Zgraj",
+        "Link „Pobierz najnowszy APK” w aplikacji i na stronie; APK publikowany automatycznie w wydaniach na GitHubie"
+      ],
+      "commits": []
+    },
     {
       "version": "1.1.4",
       "date": "2026-12-08",

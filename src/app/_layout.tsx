@@ -40,6 +40,7 @@ export default function RootLayout() {
         <Stack.Screen name="map-pick" options={{ title: 'Wskaż na mapie' }} />
         <Stack.Screen name="stats" options={{ title: 'Statystyki' }} />
         <Stack.Screen name="changelog" options={{ title: 'Co nowego' }} />
+        <Stack.Screen name="computers" options={{ title: 'Obsługiwane komputery' }} />
       </Stack>
     </>
   );

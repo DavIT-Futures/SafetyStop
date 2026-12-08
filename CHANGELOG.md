@@ -7,6 +7,16 @@ https://davit-futures.github.io/SafetyStop/#wersje
 
 Numeracja: `1.1.x` = build APK 1.1.0 + aktualizacje w tle (x). Pierwsze buildy miały domyślny numer 1.0.0 z szablonu, dlatego 0.2.0 jest późniejsza.
 
+## 1.1.5 — 115 komputerów nurkowych, pobieranie APK
+
+_2026-12-08 · aktualizacja w tle_
+
+- Obsługa 115 komputerów z Bluetooth od 21 producentów: Shearwater, Suunto, Mares, Scubapro, Oceanic, Cressi, Apeks, Sherwood, Ratio i inne (libdivecomputer)
+- Automatyczne wyszukiwanie usługi Bluetooth komputera (znane usługi + bezpieczne wykrywanie, z pominięciem usług aktualizacji firmware)
+- Ekran „Obsługiwane komputery” z wyszukiwarką i statusem: działa / powinien działać / eksperymentalnie
+- Status modelu przy wyszukiwaniu komputera w zakładce Zgraj
+- Link „Pobierz najnowszy APK” w aplikacji i na stronie; APK publikowany automatycznie w wydaniach na GitHubie
+
 ## 1.1.4 — Ekran Start, wyszukiwarka miejsc, nowe mapy
 
 _2026-12-08 · aktualizacja w tle_

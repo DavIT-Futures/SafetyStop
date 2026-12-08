@@ -10,11 +10,31 @@ import { getPosition } from '@/location';
 
 import { getBleManager } from './bleManager';
 
-/** GATT services of Pelagic dive computers (Aqualung, Oceanic, Apeks, Sherwood). */
-const PELAGIC_SERVICES = [
-  'cb3c4555-d670-4670-bc20-b61dbc851e9a', // i770R, i300C, i200C, Pro Plus X, Geo 4.0 (Atom2 protocol)
-  'ca7b0001-f785-4c38-b599-c7c5fbadb034', // i330R, DSX
+/**
+ * Known data services of BLE dive computers (lowercase). Others are found by
+ * looking for a vendor service with a writable and a notifying characteristic.
+ */
+const KNOWN_SERVICES: Record<string, string> = {
+  'cb3c4555-d670-4670-bc20-b61dbc851e9a': 'Pelagic (Atom2)', // i770R, i300C, i200C, Pro Plus X, Geo 4.0
+  'ca7b0001-f785-4c38-b599-c7c5fbadb034': 'Pelagic (i330R)', // i330R, DSX
+  'fe25c237-0ece-443c-b0aa-e02033e7029d': 'Shearwater',
+  '98ae7120-e62e-11e3-badd-0002a5d5c51b': 'Suunto',
+  'fdcdeaaa-295d-470e-bf15-04217b7aa0a0': 'Scubapro',
+  '544e326b-5b72-c6b0-1c46-41c1bc448118': 'Mares',
+  '6e400001-b5a3-f393-e0a9-e50e24dcca9e': 'Nordic UART',
+};
+
+/** Firmware-update and similar services: never write to them. */
+const BLOCKED_SERVICES = [
+  '0000fe59-0000-1000-8000-00805f9b34fb', // Nordic Secure DFU
+  '00001530-1212-efde-1523-785feabcd123', // Nordic legacy DFU
+  'f000ffc0-0451-4000-b000-000000000000', // TI OAD
+  '8d53dc1d-1db7-4cd3-868b-8a527460aa84', // mcumgr / SMP
+  '1d14d6ee-fd63-4fa1-bfa4-8f47b42119f0', // Silicon Labs OTA
 ];
+
+/** Bluetooth SIG standard services (GAP, GATT, device info, battery, ...). */
+const isStandard = (uuid: string) => /^0000(18|2a)[0-9a-f]{2}-0000-1000-8000-00805f9b34fb$/.test(uuid);
 
 export type DownloadCallbacks = {
   onStatus?: (text: string) => void;
@@ -59,15 +79,23 @@ const accessCodeKey = (bleName: string) => `accesscode.${bleName}`;
 async function findPipes(device: BleDevice): Promise<{ write: Characteristic; notify: Characteristic }> {
   const services = await device.services();
   diag('BLE', `Services: ${services.map((s) => s.uuid).join(', ')}`);
-  const service = services.find((s) => PELAGIC_SERVICES.includes(s.uuid.toLowerCase()));
-  if (!service) throw new Error('Nie znaleziono usługi Bluetooth komputera nurkowego');
 
-  const chars = await service.characteristics();
-  const write = chars.find((c) => c.isWritableWithoutResponse || c.isWritableWithResponse);
-  const notify = chars.find((c) => c.isNotifiable || c.isIndicatable);
-  if (!write || !notify) throw new Error('Brak charakterystyk do zapisu/odczytu');
-  diag('BLE', `Using write=${write.uuid} notify=${notify.uuid}`);
-  return { write, notify };
+  const candidates = services
+    .map((s) => ({ service: s, uuid: s.uuid.toLowerCase() }))
+    .filter((s) => !BLOCKED_SERVICES.includes(s.uuid) && !isStandard(s.uuid))
+    // Known dive-computer services first, then the rest in GATT order.
+    .sort((a, b) => Number(!(b.uuid in KNOWN_SERVICES)) - Number(!(a.uuid in KNOWN_SERVICES)));
+
+  for (const { service, uuid } of candidates) {
+    const chars = await service.characteristics();
+    const write = chars.find((c) => c.isWritableWithoutResponse || c.isWritableWithResponse);
+    const notify = chars.find((c) => c.isNotifiable || c.isIndicatable);
+    if (write && notify) {
+      diag('BLE', `Using ${KNOWN_SERVICES[uuid] ?? 'service'} ${uuid}: write=${write.uuid} notify=${notify.uuid}`);
+      return { write, notify };
+    }
+  }
+  throw new Error('Nie znaleziono usługi Bluetooth komputera nurkowego');
 }
 
 /**

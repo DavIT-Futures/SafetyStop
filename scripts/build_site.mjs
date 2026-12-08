@@ -15,6 +15,9 @@ const REPO = 'https://github.com/DavIT-Futures/SafetyStop';
 
 const changelog = JSON.parse(readFileSync('src/data/changelog.json', 'utf8'));
 const sites = JSON.parse(readFileSync('src/data/diveSites.json', 'utf8'));
+const computers = JSON.parse(readFileSync('src/data/computers.json', 'utf8'));
+const APK = `${REPO}/releases/latest/download/SafetyStop.apk`;
+const latestBuild = changelog.releases.find((r) => r.kind === 'build');
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const fmt = (n) => n.toLocaleString('pl-PL');
@@ -66,7 +69,7 @@ const clean = (subject) => subject.replace(/\s*\[(build|update|sites)\]/g, '');
 
 // ---- Sections ----------------------------------------------------------------
 const FEATURES = [
-  ['bt', 'Zgrywanie przez Bluetooth', 'Aqualung i330R i i770R przez libdivecomputer. Parowanie PIN-em raz, potem tylko nowe nurkowania.'],
+  ['bt', 'Zgrywanie przez Bluetooth', `${computers.count} modeli: Aqualung, Shearwater, Suunto, Mares, Scubapro, Cressi i inne. Parowanie raz, potem tylko nowe nurkowania.`],
   ['profile', 'Profil i prędkość wynurzania', 'Wykres głębokości z odcinkami za szybkiego wynurzania (limit 9/18 m/min), alarmami komputera i strefą 3–6 m.'],
   ['globe', `${fmt(sites.sites.length)} miejsc nurkowych`, 'Wbudowana baza świata z OpenStreetMap i GeoNames: działa offline, z krajem i aliasami nazw.'],
   ['pin', 'GPS i podpowiedzi miejsc', 'Położenie telefonu przy zgrywaniu albo ze zdjęcia. Aplikacja sama podpowiada, gdzie było nurkowanie.'],
@@ -118,6 +121,14 @@ const releaseHtml = releases
   </div>
 </article>`;
   })
+  .join('\n');
+
+const ST = { tested: ['działa', 'ok'], expected: ['powinien działać', 'exp'], experimental: ['eksperymentalnie', 'wip'], unsupported: ['jeszcze nie', 'no'] };
+const statusCount = (st) => computers.vendors.reduce((n, v) => n + v.models.filter((m) => m.status === st).length, 0);
+const computersHtml = computers.vendors
+  .map((v) => `<div class="card vendor"><h4>${esc(v.vendor)} <span class="note">${v.models.length}</span></h4><div class="models">${v.models
+    .map((m) => `<span class="model ${ST[m.status][1]}" title="${ST[m.status][0]}">${esc(m.name)}</span>`)
+    .join('')}</div></div>`)
   .join('\n');
 
 // Decorative dive profile for the hero.
@@ -181,7 +192,6 @@ const html = `<!DOCTYPE html>
   table { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; font-size: 15px; }
   th, td { text-align: left; padding: 12px 16px; border-bottom: 1px solid var(--border); } th { color: var(--muted); font-weight: 600; font-size: 13px; text-transform: uppercase; letter-spacing: .05em; }
   tr:last-child td { border-bottom: 0; }
-  .ok { color: var(--accent); font-weight: 700; } .wip { color: var(--warn); font-weight: 700; }
   .timeline { position: relative; padding-left: 28px; } .timeline::before { content: ''; position: absolute; left: 8px; top: 8px; bottom: 8px; width: 2px; background: var(--border); }
   .release { position: relative; margin-bottom: 18px; } .release .dot { position: absolute; left: -26px; top: 26px; width: 14px; height: 14px; border-radius: 50%; background: var(--accent); border: 3px solid var(--bg); }
   .rhead { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; } .rhead h3 { margin: 0; font-size: 24px; color: var(--accent); }
@@ -196,6 +206,15 @@ const html = `<!DOCTYPE html>
   pre { background: #041019; border: 1px solid var(--border); border-radius: 12px; padding: 16px; overflow-x: auto; font-size: 14px; color: #CFE3EE; }
   .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
   .note { color: var(--muted); font-size: 14px; }
+  .vendors { columns: 3 300px; column-gap: 12px; } .vendor { break-inside: avoid; margin-bottom: 12px; }
+  .vendor h4 { margin: 0 0 10px; font-size: 16px; }
+  .models { display: flex; flex-wrap: wrap; gap: 6px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+  .model { font-size: 13px; padding: 3px 9px; border-radius: 8px; border: 1px solid; color: #CFE3EE; }
+  .model.ok { border-color: var(--accent); background: rgba(46,196,182,.15); } .model.exp { border-color: var(--info); }
+  .model.wip { border-color: rgba(255,176,32,.6); } .model.no { border-color: rgba(255,90,95,.6); color: var(--muted); }
+  .steps { padding-left: 18px; margin: 14px 0 0; } .steps li { margin: 4px 0; }
+  #pobierz .btn { margin-top: 6px; }
   footer { padding: 40px 0 60px; color: var(--muted); font-size: 13px; border-top: 1px solid var(--border); }
   footer p { margin: 4px 0; }
   @media (max-width: 900px) { .profile { width: 100%; right: 0; opacity: .18; } }
@@ -205,7 +224,7 @@ const html = `<!DOCTYPE html>
 <body>
 <nav><div class="wrap">
   <a class="brand" href="#"><img src="icon.png" alt="">SafetyStop</a>
-  <div class="links"><a href="#funkcje">Funkcje</a><a href="#jak">Jak działa</a><a href="#komputery">Komputery</a><a href="#wersje">Wersje</a><a href="${REPO}">GitHub</a></div>
+  <div class="links"><a href="#funkcje">Funkcje</a><a href="#jak">Jak działa</a><a href="#komputery">Komputery</a><a href="#pobierz">Pobierz</a><a href="#wersje">Wersje</a><a href="${REPO}">GitHub</a></div>
 </div></nav>
 
 <header class="hero"><div class="wrap">
@@ -213,12 +232,12 @@ const html = `<!DOCTYPE html>
   <p class="lead">Zgrywa nurkowania z zegarka przez Bluetooth, pokazuje, gdzie wynurzałeś się za szybko, i sam podpowiada miejsce nurkowe spośród ${fmt(sites.sites.length)} miejsc na świecie. Bez ręcznego wpisywania „Manta Point” po raz dziesiąty.</p>
   <div class="pills">
     <span class="pill">Wersja <b>${esc(changelog.current)}</b></span>
-    <span class="pill"><b>Aqualung i330R</b> · i770R</span>
+    <span class="pill"><b>${computers.count}</b> komputerów nurkowych</span>
     <span class="pill"><b>${fmt(sites.sites.length)}</b> miejsc offline</span>
     <span class="pill">Android · iOS w drodze</span>
     <span class="pill">Open source</span>
   </div>
-  <div class="cta"><a class="btn primary" href="#wersje">Co nowego w ${esc(changelog.current)}</a><a class="btn secondary" href="${REPO}">Kod na GitHubie</a></div>
+  <div class="cta"><a class="btn primary" href="${APK}">⬇ Pobierz na Androida</a><a class="btn secondary" href="#wersje">Co nowego w ${esc(changelog.current)}</a><a class="btn secondary" href="${REPO}">Kod na GitHubie</a></div>
 </div>${heroProfile}</header>
 
 <section id="funkcje"><div class="wrap">
@@ -246,13 +265,28 @@ const html = `<!DOCTYPE html>
 
 <section id="komputery"><div class="wrap">
   <h2>Wspierane komputery</h2>
-  <p class="sub">Przetestowane na prawdziwym sprzęcie: 53 nurkowania z i330R zgrane za pierwszym razem.</p>
-  <table>
-    <tr><th>Model</th><th>Nazwa BLE</th><th>Protokół</th><th>Status</th></tr>
-    <tr><td>Aqualung i330R</td><td><code>GD…</code></td><td>pelagic_i330r, parowanie PIN-em</td><td class="ok">działa</td></tr>
-    <tr><td>Aqualung i770R</td><td><code>FQ…</code></td><td>oceanic_atom2</td><td class="wip">czeka na test</td></tr>
-    <tr><td>Inne Pelagic (i300C, i200C, i470TC, Oceanic Geo 4.0, Apeks DSX…)</td><td>—</td><td>libdivecomputer</td><td class="wip">powinny działać</td></tr>
-  </table>
+  <p class="sub">${computers.count} komputerów nurkowych z Bluetooth od ${computers.vendors.length} producentów. Protokoły pochodzą z libdivecomputer, tej samej biblioteki, której używa Subsurface. Aqualung i330R jest sprawdzony na prawdziwym sprzęcie (53 nurkowania za pierwszym razem); pozostałe czekają na pierwszy test.</p>
+  <div class="legend"><span class="model ok">działa · ${statusCount('tested')}</span><span class="model exp">powinien działać (ten sam protokół) · ${statusCount('expected')}</span><span class="model wip">eksperymentalnie · ${statusCount('experimental')}</span><span class="model no">jeszcze nie (OSTC) · ${statusCount('unsupported')}</span></div>
+  <div class="vendors">${computersHtml}</div>
+  <p class="note" style="margin-top:16px">Masz komputer „eksperymentalny”? Spróbuj zgrać nurkowania, a jeśli się nie uda, włącz szczegółowy log w Diagnostyce i <a href="${REPO}/issues">wyślij go w zgłoszeniu</a>.</p>
+</div></section>
+
+<section id="pobierz"><div class="wrap">
+  <h2>Pobierz</h2>
+  <div class="two">
+    <div class="card">
+      <h4 style="margin-top:0">Android</h4>
+      <p class="note">Najnowszy APK: wersja ${esc(latestBuild?.version ?? '')} (build ${latestBuild?.build ?? '?'}) + aktualizacje w tle do ${esc(changelog.current)}. Telefony arm64 (praktycznie wszystkie z ostatnich lat).</p>
+      <a class="btn primary" href="${APK}">Pobierz SafetyStop.apk</a>
+      <ol class="note steps"><li>Otwórz ten link na telefonie i pobierz plik.</li><li>Otwórz pobrany plik i zezwól przeglądarce na instalację aplikacji z nieznanych źródeł.</li><li>Po uruchomieniu aplikacja sama pobierze najnowszą aktualizację.</li></ol>
+    </div>
+    <div class="card">
+      <h4 style="margin-top:0">iOS</h4>
+      <p class="note">Kod działa też na iPhonie, ale instalacja wymaga konta Apple Developer (TestFlight). Na razie tylko Android.</p>
+      <h4>Wszystkie wersje</h4>
+      <p class="note">Poprzednie APK są w <a href="${REPO}/releases">wydaniach na GitHubie</a>.</p>
+    </div>
+  </div>
 </div></section>
 
 <section id="wersje"><div class="wrap">

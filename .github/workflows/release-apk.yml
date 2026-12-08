@@ -1,0 +1,76 @@
+# Publishes the newest finished Android build from Expo (EAS) as a GitHub
+# release, so the website can link to
+#   https://github.com/DavIT-Futures/SafetyStop/releases/latest/download/SafetyStop.apk
+# Runs after "EAS build", by hand (Actions → Release APK → Run workflow),
+# or on a push to main with "[release]" in the commit message.
+name: Release APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      called:
+        type: boolean
+        default: true
+    secrets:
+      EXPO_TOKEN:
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    if: inputs.called || github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[release]')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Find the newest APK
+        run: |
+          eas build:list --platform android --status finished --limit 20 --json --non-interactive > builds.json
+          node -e '
+            const builds = require("./builds.json");
+            const b = builds.find((x) => /\.apk(\?|$)/.test(x.artifacts?.buildUrl ?? x.artifacts?.applicationArchiveUrl ?? ""));
+            if (!b) { console.error("No finished APK build found"); process.exit(1); }
+            const url = b.artifacts.buildUrl ?? b.artifacts.applicationArchiveUrl;
+            const out = [`APK_URL=${url}`, `VERSION=${b.appVersion}`, `BUILD=${b.appBuildVersion}`, `COMMIT=${(b.gitCommitHash ?? "").slice(0, 7)}`, `BUILT=${(b.completedAt ?? b.createdAt ?? "").slice(0, 10)}`];
+            require("fs").appendFileSync(process.env.GITHUB_ENV, out.join("\n") + "\n");
+            console.log(out.join("\n"));
+          '
+
+      - name: Download
+        run: |
+          curl -fsSL -o SafetyStop.apk "$APK_URL"
+          ls -la SafetyStop.apk
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="apk-${VERSION}-build${BUILD}"
+          cat > notes.md <<NOTES
+          SafetyStop ${VERSION} (build ${BUILD}), Android APK (arm64), zbudowany ${BUILT}.
+
+          **Instalacja:** pobierz \`SafetyStop.apk\` na telefonie, otwórz plik i zezwól przeglądarce na instalowanie aplikacji z nieznanych źródeł.
+          Kolejne funkcje przychodzą same jako aktualizacje w tle, więc nowy APK jest potrzebny tylko przy zmianach natywnych.
+
+          Co nowego: https://davit-futures.github.io/SafetyStop/#wersje
+          NOTES
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" SafetyStop.apk --clobber
+          else
+            gh release create "$TAG" SafetyStop.apk --title "SafetyStop ${VERSION} (build ${BUILD})" --notes-file notes.md --latest
+          fi
+          echo "### APK: https://github.com/${GITHUB_REPOSITORY}/releases/latest/download/SafetyStop.apk" >> "$GITHUB_STEP_SUMMARY"

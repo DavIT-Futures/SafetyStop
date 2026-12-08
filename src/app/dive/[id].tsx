@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { DivePhotos } from '@/components/DivePhotos';
+import { DiveTimeCard } from '@/components/DiveTimeCard';
 import { ProfileChart, ProfileLegend } from '@/components/ProfileChart';
 import { Card, Row, SectionTitle, Stat } from '@/components/ui';
 import { adoptCatalogSite, deleteDive, DiveDetail, getDive, getPreviousDive, listSites, updateDive } from '@/db/database';
@@ -11,7 +12,7 @@ import { useQuery } from '@/db/store';
 import { nearestCatalog } from '@/data/catalog';
 import { analyzeDive, distanceKm, surfaceIntervalMin } from '@/dive/analysis';
 import { formatDistance } from '@/location';
-import { formatDate, formatDepth, formatInterval, formatMinutes, formatTime } from '@/dive/summary';
+import { formatDepth, formatInterval, formatMinutes } from '@/dive/summary';
 import { colors, space } from '@/theme';
 
 export default function DiveScreen() {
@@ -57,9 +58,7 @@ export default function DiveScreen() {
         }}
       />
 
-      <Text style={styles.date}>
-        {formatDate(dive.datetime)}, {formatTime(dive.datetime)}
-      </Text>
+      <DiveTimeCard dive={dive} />
 
       <Pressable onPress={() => router.push({ pathname: '/site-picker', params: { diveId: String(dive.id) } })}>
         <Card style={styles.siteCard}>

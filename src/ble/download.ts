@@ -4,7 +4,7 @@ import { Characteristic, Device as BleDevice, Subscription } from 'react-native-
 
 import DiveComputer, { LogLevel, RawDive } from '@modules/dive-computer';
 
-import { insertDive, setDiveGps, setMeta, updateDevice, upsertDevice } from '@/db/database';
+import { insertDive, setDiveGps, setMeta, updateDevice, upsertDevice, backupNow } from '@/db/database';
 import { diag } from '@/diagnostics';
 import { applySavedPositions } from '@/import/apply';
 import { getPosition } from '@/location';
@@ -148,6 +148,7 @@ export function downloadDives(
       }
     };
 
+    if (options.fullResync) await backupNow('before-resync');
     const record = await upsertDevice(bleName, model);
     const fingerprint = options.fullResync ? null : record.fingerprint;
 

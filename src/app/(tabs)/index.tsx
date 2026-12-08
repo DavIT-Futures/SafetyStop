@@ -6,7 +6,7 @@ import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 
 import { NoFlyCard } from '@/components/NoFlyCard';
 import { Button, Card, Empty, SectionTitle } from '@/components/ui';
-import { statsDives } from '@/db/database';
+import { countTimeConflicts, statsDives } from '@/db/database';
 import { useQuery } from '@/db/store';
 import { getPreviousRun } from '@/diagnostics';
 import { computeStats, flag, Stats } from '@/dive/stats';
@@ -24,6 +24,7 @@ const plural = (n: number, one: string, few: string, many: string) => {
 /** Start screen: the logbook at a glance. */
 export default function DashboardScreen() {
   const dives = useQuery(statsDives);
+  const conflicts = useQuery(countTimeConflicts);
   const s = useMemo(() => (dives.data ? computeStats(dives.data) : null), [dives.data]);
   const crashed = getPreviousRun().crashed;
 
@@ -36,6 +37,18 @@ export default function DashboardScreen() {
         </Card>
       ) : null}
       <NoFlyCard />
+      {conflicts.data?.count ? (
+        <Card onPress={() => router.push(`/dive/${conflicts.data!.firstId}`)} style={styles.gpsCard}>
+          <Ionicons name="time-outline" size={22} color={colors.warning} />
+          <View style={{ flex: 1 }}>
+            <Text style={styles.gpsTitle}>
+              {conflicts.data.count} {plural(conflicts.data.count, 'nurkowanie ma', 'nurkowania mają', 'nurkowań ma')} dwie różne godziny
+            </Text>
+            <Text style={styles.muted}>Zegarek i telefon się różnią: wybierz, która jest prawdziwa</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={colors.muted} />
+        </Card>
+      ) : null}
       {!s ? null : s.total === 0 ? (
         <Empty icon="water-outline" title="Witaj w SafetyStop" text="Zgraj nurkowania z komputera nurkowego, a tutaj pojawią się Twoje statystyki, kraje i wyjazdy.">
           <Button title="Zgraj nurkowania" icon="bluetooth" onPress={() => router.push('/sync')} />

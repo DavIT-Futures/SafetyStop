@@ -7,6 +7,18 @@ https://davit-futures.github.io/SafetyStop/#wersje
 
 Numeracja: `1.1.x` = build APK 1.1.0 + aktualizacje w tle (x). Pierwsze buildy miały domyślny numer 1.0.0 z szablonu, dlatego 0.2.0 jest późniejsza.
 
+## 1.1.8 — DiverLog+, dwie godziny, kopie zapasowe
+
+_2026-12-08 · aktualizacja w tle_
+
+- Import z DiverLog+ przez DiveCloud: wklej link udostępnionego nurkowania (kilka naraz) albo wybierz zapisaną stronę .mht; przychodzi godzina z telefonu, miejsce, GPS i notatka
+- Dopasowanie po czasie trwania i głębokości, więc działa też przy złym zegarze w komputerze
+- Dwie godziny nurkowania: z zegarka i z telefonu. Godzina z telefonu ma pierwszeństwo, a przy różnicy pojawia się ostrzeżenie z wyborem właściwej
+- Poprawienie godziny o ±15 min / ±1 h dla jednego nurkowania albo całego wyjazdu; różnica z DiverLog+ może objąć cały wyjazd
+- Automatyczne kopie zapasowe logbooka: codziennie, przed aktualizacją bazy, importem, ponownym pobraniem i usunięciem nurkowania
+- Ekran „Kopie zapasowe”: udostępnianie (Dysk, e-mail) i przywracanie, także z pliku; przywrócenie zawsze da się cofnąć
+- Ręcznie wpisane dane (GPS, miejsca, notatki) nigdy nie są nadpisywane przez import bez Twojej zgody
+
 ## 1.1.7 — Import GPS i miejsc
 
 _2026-12-08 · aktualizacja w tle_

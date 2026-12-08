@@ -5,7 +5,7 @@ import { useEffect } from 'react';
 
 import { LiveUpdateBanner } from '@/components/LiveUpdateBanner';
 import { versionLabel } from '@/components/UpdateBanner';
-import { getDb } from '@/db/database';
+import { getDb, dailyBackup } from '@/db/database';
 import { diag, startDiagnostics } from '@/diagnostics';
 import { colors } from '@/theme';
 import { APP_VERSION } from '@/version';
@@ -18,6 +18,7 @@ SplashScreen.setOptions({ duration: 300, fade: true });
 export default function RootLayout() {
   useEffect(() => {
     getDb()
+      .then(() => dailyBackup())
       .catch((e: Error) => diag('E', `Database: ${e.message}`))
       .finally(() => SplashScreen.hideAsync().catch(() => {}));
   }, []);
@@ -43,6 +44,7 @@ export default function RootLayout() {
         <Stack.Screen name="changelog" options={{ title: 'Co nowego' }} />
         <Stack.Screen name="computers" options={{ title: 'Obsługiwane komputery' }} />
         <Stack.Screen name="import" options={{ title: 'GPS i miejsca: import' }} />
+        <Stack.Screen name="backups" options={{ title: 'Kopie zapasowe' }} />
       </Stack>
       <LiveUpdateBanner />
     </>

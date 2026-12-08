@@ -20,6 +20,7 @@ import {
   divesFromJson,
   fileInfo,
   HOOK_JS,
+  isDownloadUrl,
   jsonShape,
   linksInHtml,
   SCAN_JS,
@@ -36,6 +37,7 @@ type WebViewProps = {
   injectedJavaScript?: string;
   onMessage?: (e: { nativeEvent: { data: string } }) => void;
   onLoadStart?: () => void;
+  onShouldStartLoadWithRequest?: (e: { url: string; isTopFrame?: boolean }) => boolean;
   onLoadEnd?: () => void;
   sharedCookiesEnabled?: boolean;
   thirdPartyCookiesEnabled?: boolean;
@@ -139,13 +141,19 @@ export default function DiveCloudScreen() {
       });
       return;
     }
-    if (msg.type === 'form') {
-      diag('DIVECLOUD', `Download form captured: ${msg.url ?? ''}`);
-      if (needForm) startFiles();
+    if (msg.type === 'form' || msg.type === 'net') {
+      const n = msg as unknown as { kind?: string; method?: string; url?: string; body?: string };
+      diag('DIVECLOUD', `Download request learned (${n.kind ?? 'form'}): ${n.method ?? ''} ${n.url ?? ''} ${n.body ?? ''}`);
+      if (needForm) setTimeout(startFiles, 300);
       return;
     }
     if (msg.type === 'zxu') {
       const z = msg as unknown as { name: string; files?: { name: string; text: string }[]; error?: string; via?: string };
+      if (z.files && !z.name) {
+        // A file the user downloaded by hand (intercepted): keep it, then do the rest.
+        diag('DIVECLOUD', `Manual download intercepted (${z.via})`);
+        if (needForm) setTimeout(startFiles, 300);
+      }
       if (z.files) {
         const dives = z.files.filter((f) => isZxu(f.text)).flatMap((f) => {
           try {
@@ -159,7 +167,7 @@ export default function DiveCloudScreen() {
         add(dives);
       } else {
         diag('DIVECLOUD', `${z.name}: ${z.error}`);
-        if (z.error === 'noform') {
+        if (z.error === 'noform' || z.error === 'notemplate') {
           // Direct links do not work: the site's download form is needed once.
           fileQueue.current.unshift(mine.find((f) => f.name === z.name)!);
           setFileRun(null);
@@ -177,7 +185,14 @@ export default function DiveCloudScreen() {
       if (d) add([d]);
       enqueue(candidateLinks(msg.links ?? []));
     } else if (msg.type === 'json' && msg.body) {
-      const dives = divesFromJson(msg.body, msg.url ?? 'json');
+      // The activity map embeds its points as a script array ("var scriptOutlets = [...]").
+      const embedded = /scriptOutlets\s*=\s*(\[[\s\S]*?\]);/.exec(msg.body)?.[1];
+      const jsonText = embedded ? embedded.replace(/,\s*([}\]])/g, '$1') : msg.body;
+      const dives = divesFromJson(jsonText, msg.url ?? 'json');
+      if (msg.url?.includes('refreshLocation') && !shapes.current.has('refreshLocation')) {
+        shapes.current.add('refreshLocation');
+        diag('DIVECLOUD', `refreshLocation sample: ${msg.body.replace(/\s+/g, ' ').slice(0, 3000)}`);
+      }
       if (dives.length) {
         diag('DIVECLOUD', `JSON ${msg.url}: ${dives.length} dives`);
         add(dives);
@@ -264,6 +279,13 @@ export default function DiveCloudScreen() {
         injectedJavaScript={SCAN_JS}
         onMessage={onMessage}
         onLoadStart={() => setLoading(true)}
+        onShouldStartLoadWithRequest={(e) => {
+          if (!isDownloadUrl(e.url)) return true;
+          // A file download: the WebView cannot hand it to us, so fetch it in the page instead.
+          diag('DIVECLOUD', `Download navigation: ${e.url}`);
+          web.current?.injectJavaScript(`window.__ssFetchFile && window.__ssFetchFile(${JSON.stringify(e.url)}); true;`);
+          return false;
+        }}
         onLoadEnd={() => setLoading(false)}
         sharedCookiesEnabled
         thirdPartyCookiesEnabled

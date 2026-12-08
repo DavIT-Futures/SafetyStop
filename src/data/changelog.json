@@ -1,6 +1,18 @@
 {
-  "current": "1.1.12",
+  "current": "1.1.13",
   "releases": [
+    {
+      "version": "1.1.13",
+      "date": "2026-12-08",
+      "kind": "update",
+      "title": "Pobieranie z DiveCloud: każdy sposób pobierania",
+      "features": [
+        "Ręczne pobranie jednego nurkowania uczy aplikację, jak DiveCloud pobiera pliki (formularz, XHR, fetch, link, nowe okno, iframe lub zwykłe pobranie pliku), a potem powtarza to dla wszystkich",
+        "Pobranie pliku w przeglądarce w aplikacji jest przechwytywane i od razu importowane",
+        "Mapa aktywności DiveCloud (refreshLocation) jest odczytywana i zapisywana w diagnostyce"
+      ],
+      "commits": []
+    },
     {
       "version": "1.1.12",
       "date": "2026-12-08",

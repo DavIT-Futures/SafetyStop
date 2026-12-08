@@ -7,6 +7,15 @@ https://davit-futures.github.io/SafetyStop/#wersje
 
 Numeracja: `1.1.x` = build APK 1.1.0 + aktualizacje w tle (x). Pierwsze buildy miały domyślny numer 1.0.0 z szablonu, dlatego 0.2.0 jest późniejsza.
 
+## 1.1.18 — Jasny motyw
+
+_2026-12-08 · aktualizacja w tle_
+
+- Jasny motyw jako domyślny, z ciemnym i „jak w telefonie” do wyboru: Więcej → Wygląd
+- Mapa w jasnym motywie bez przyciemniania, pasek statusu dopasowany do motywu
+- Okienka z wyborem mają najwyżej trzy przyciski (Android pokazuje tylko trzy), np. „Zmień nazwę” zegarka jest zawsze widoczne
+- Przygotowana chmura SafetyStop na Supabase: schemat bazy z prywatnymi kopiami, grupami i udostępnianiem oraz automat zakładania i podtrzymywania projektu
+
 ## 1.1.17 — GPS po nazwie miejsca
 
 _2026-12-08 · aktualizacja w tle_

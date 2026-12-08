@@ -19,7 +19,7 @@ import { formatDate, formatMinutes, formatTime } from '@/dive/summary';
 import { colors, space } from '@/theme';
 
 const A_COLOR = colors.accent;
-const B_COLOR = '#FFB020';
+const B_COLOR = colors.warning;
 
 /** Probable duplicates (same dive on two computers or with a broken clock), compared side by side. */
 export default function DuplicatesScreen() {

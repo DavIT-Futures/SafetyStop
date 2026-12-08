@@ -15,8 +15,10 @@ import { deviceLabel, exportAll, listDevices, updateDevice } from '@/db/database
 import { useQuery } from '@/db/store';
 import { diag } from '@/diagnostics';
 import { formatTimestamp } from '@/dive/summary';
-import { colors, space } from '@/theme';
+import { colors, space, saveThemeMode, scheme, ThemeMode, themeMode } from '@/theme';
 import { APK_URL, APP_VERSION } from '@/version';
+
+const THEME_LABEL: Record<ThemeMode, string> = { light: 'Jasny', dark: 'Ciemny', system: 'Jak w telefonie' };
 
 export default function MoreScreen() {
   const devices = useQuery(listDevices);
@@ -78,8 +80,8 @@ export default function MoreScreen() {
         },
       },
           ]),
-      { text: 'Anuluj', style: 'cancel' as const },
-    ]);
+      // Android shows at most three buttons: tapping outside cancels.
+    ], { cancelable: true });
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
@@ -114,6 +116,23 @@ export default function MoreScreen() {
       <SectionTitle>O aplikacji</SectionTitle>
       <View style={styles.group}>
         <Row icon="information-circle-outline" label="Wersja" value={`${APP_VERSION} (APK ${Application.nativeApplicationVersion ?? '?'}, build ${Application.nativeBuildVersion ?? '?'})`} />
+        <Row
+          icon={scheme === 'dark' ? 'moon-outline' : 'sunny-outline'}
+          label="Wygląd"
+          value={THEME_LABEL[themeMode]}
+          onPress={() =>
+            Alert.alert('Wygląd', 'Aplikacja uruchomi się ponownie z nowymi kolorami.', [
+              ...(['light', 'dark', 'system'] as ThemeMode[]).map((m) => ({
+                text: `${THEME_LABEL[m]}${m === themeMode ? ' ✓' : ''}`,
+                onPress: () => {
+                  if (m === themeMode) return;
+                  saveThemeMode(m);
+                  Updates.reloadAsync().catch(() => Alert.alert('Wygląd', 'Zamknij i otwórz aplikację, żeby zobaczyć nowe kolory.'));
+                },
+              })),
+            ], { cancelable: true })
+          }
+        />
         <Row icon="sparkles-outline" label="Co nowego" onPress={() => router.push('/changelog')} />
         <Row icon="watch-outline" label="Obsługiwane komputery" value={String(COMPUTER_COUNT)} onPress={() => router.push('/computers')} />
         <Row icon="download-outline" label="Pobierz najnowszy APK" onPress={() => Linking.openURL(APK_URL)} />

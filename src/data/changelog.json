@@ -1,6 +1,19 @@
 {
-  "current": "1.1.16",
+  "current": "1.1.17",
   "releases": [
+    {
+      "version": "1.1.17",
+      "date": "2026-12-08",
+      "kind": "update",
+      "title": "GPS po nazwie miejsca",
+      "features": [
+        "„Znajdź GPS po nazwie” dla miejsc, które mają nazwę, ale nie mają pozycji: baza miejsc świata (z krajem z regionu i odległością od innych nurkowań z wyjazdu), a gdy tam nie ma, wyszukiwarka map w telefonie",
+        "Propozycje do zaznaczenia; pewne dopasowania zaznaczone od razu, niepewne oznaczone „sprawdź”, nieznalezione prowadzą do wskazania na mapie",
+        "Import z DiveCloud sam uzupełnia GPS miejsc po nazwie, gdy dopasowanie w bazie jest pewne",
+        "Karta stanu GPS rozdziela nurkowania bez GPS na te z nazwą miejsca i bez nazwy"
+      ],
+      "commits": []
+    },
     {
       "version": "1.1.16",
       "date": "2026-12-08",

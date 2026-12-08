@@ -256,6 +256,7 @@ export default function DiveCloudScreen() {
           `Uzupełnione nurkowania: ${r.times} (GPS: ${r.gps}, miejsca: ${r.sites})`,
           r.addedOwn ? `Dodane brakujące z Twojego zegarka: ${r.addedOwn}` : '',
           r.addedOther ? `Dodane z innych zegarków: ${r.addedOther} (w Logbooku przełącznik „Inne zegarki”)` : '',
+          r.sitesFound ? `GPS znaleziony po nazwie miejsca: ${r.sitesFound}` : '',
         ].filter(Boolean),
         groups,
       });

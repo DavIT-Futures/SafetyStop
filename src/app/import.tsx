@@ -7,13 +7,14 @@ import { useMemo, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Badge, Button, Card, SectionTitle } from '@/components/ui';
-import { deletePosition, DiveTime, gpsStatus, listClockDives, listDiveTimes, listPositions } from '@/db/database';
+import { backupNow, deletePosition, DiveTime, gpsStatus, listClockDives, listDiveTimes, listPositions, listSites, saveSite } from '@/db/database';
 import { useQuery } from '@/db/store';
 import { diag } from '@/diagnostics';
 import { formatDate, formatTime } from '@/dive/summary';
 import { applyDiveCloud, applyMatches, applyTripOffsets, saveBoatPosition, tripOffsets } from '@/import/apply';
 import { DiveCloudDive, formatOffset, htmlFromMht, isDiveCloudPage, matchDiveCloud, parseDiveCloud } from '@/import/divecloud';
 import { matchFixes, parseImport, ParsedImport } from '@/import/gpsImport';
+import { proposeSitePositions, SiteProposal } from '@/import/siteLookup';
 import { isZxu, parseZxu } from '@/import/zxu';
 import { colors, space } from '@/theme';
 
@@ -32,6 +33,50 @@ export default function ImportScreen() {
 
   const all = useMemo(() => dives.data ?? [], [dives.data]);
   const status = useQuery(gpsStatus);
+  const sites = useQuery(listSites);
+  const namedNoGps = useMemo(() => (sites.data ?? []).filter((x) => x.lat === null && x.diveCount > 0 && x.name.trim()), [sites.data]);
+  const [proposals, setProposals] = useState<SiteProposal[] | null>(null);
+  const [picked, setPicked] = useState<Set<number>>(new Set());
+  const toggle = (id: number) =>
+    setPicked((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  const findByName = async () => {
+    setBusy('Szukam…');
+    try {
+      const found = await proposeSitePositions(namedNoGps, await listDiveTimes());
+      setProposals(found);
+      setPicked(new Set(found.filter((p) => p.confident).map((p) => p.site.id)));
+    } finally {
+      setBusy(null);
+    }
+  };
+  const applyProposals = async () => {
+    if (!proposals) return;
+    setBusy('Zapisuję…');
+    try {
+      await backupNow('before-site-gps');
+      for (const p of proposals.filter((x) => picked.has(x.site.id))) {
+        await saveSite({
+          id: p.site.id,
+          name: p.site.name,
+          region: p.site.region,
+          lat: p.lat,
+          lon: p.lon,
+          notes: p.site.notes,
+          country: p.cc,
+          catalogId: p.catalogId,
+        });
+      }
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      setProposals(null);
+    } finally {
+      setBusy(null);
+    }
+  };
   const [showMissing, setShowMissing] = useState(false);
 
   const preview = useMemo(() => {
@@ -196,7 +241,8 @@ export default function ImportScreen() {
             <>
               <Pressable onPress={() => setShowMissing(!showMissing)} style={styles.row}>
                 <Text style={[styles.text, { flex: 1 }]}>
-                  Bez GPS: {status.data.missing.length}. Komputer nurkowy nie ma GPS, pozycja pochodzi z telefonu, DiverLog+ albo miejsca.
+                  Bez GPS: {status.data.missing.length} ({status.data.missing.filter((d) => d.siteName).length} z nazwą miejsca,{' '}
+                  {status.data.missing.filter((d) => !d.siteName).length} bez nazwy). Pozycja pochodzi z telefonu, DiverLog+ albo miejsca.
                 </Text>
                 <Ionicons name={showMissing ? 'chevron-up' : 'chevron-down'} size={18} color={colors.muted} />
               </Pressable>
@@ -215,6 +261,51 @@ export default function ImportScreen() {
           ) : (
             <Text style={styles.text}>Wszystkie nurkowania mają pozycję.</Text>
           )}
+          {namedNoGps.length ? (
+            <View style={styles.finder}>
+              <Text style={styles.text}>
+                {namedNoGps.length} {namedNoGps.length === 1 ? 'miejsce ma' : 'miejsc ma'} nazwę bez GPS (
+                {namedNoGps.reduce((n, x) => n + x.diveCount, 0)} nurk.): {namedNoGps.map((x) => x.name).join(', ')}
+              </Text>
+              {proposals === null ? (
+                <Button title="Znajdź GPS po nazwie" icon="search" variant="secondary" onPress={findByName} loading={busy === 'Szukam…'} />
+              ) : (
+                <>
+                  {proposals.map((p) => (
+                    <Pressable key={p.site.id} onPress={() => toggle(p.site.id)} style={styles.row}>
+                      <Ionicons name={picked.has(p.site.id) ? 'checkbox' : 'square-outline'} size={20} color={colors.accent} />
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.match}>
+                          {p.site.name} → {p.label}
+                        </Text>
+                        <Text style={styles.hint}>
+                          {p.source === 'catalog' ? 'baza miejsc' : 'wyszukiwarka map'}
+                          {p.kmFromTrip !== null ? ` · ${Math.round(p.kmFromTrip)} km od innych nurkowań z wyjazdu` : ''}
+                          {p.confident ? '' : ' · sprawdź'}
+                        </Text>
+                      </View>
+                    </Pressable>
+                  ))}
+                  {namedNoGps
+                    .filter((x) => !proposals.some((p) => p.site.id === x.id))
+                    .map((x) => (
+                      <Pressable
+                        key={x.id}
+                        onPress={() => router.push({ pathname: '/site-edit', params: { id: String(x.id) } })}
+                        style={styles.row}
+                      >
+                        <Ionicons name="help-circle-outline" size={20} color={colors.warning} />
+                        <Text style={[styles.match, { flex: 1 }]}>{x.name}: nie znalazłem, wskaż na mapie</Text>
+                        <Ionicons name="chevron-forward" size={16} color={colors.muted} />
+                      </Pressable>
+                    ))}
+                  {proposals.length ? (
+                    <Button title={`Zapisz GPS (${picked.size})`} icon="checkmark" onPress={applyProposals} disabled={!picked.size || !!busy} />
+                  ) : null}
+                </>
+              )}
+            </View>
+          ) : null}
         </Card>
       ) : null}
 
@@ -354,6 +445,7 @@ const styles = StyleSheet.create({
   content: { padding: space.l, paddingBottom: 48, gap: space.m },
   big: { color: colors.text, fontSize: 24, fontWeight: '800' },
   label: { color: colors.muted, fontSize: 12, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.5 },
+  finder: { gap: space.s, borderTopWidth: 1, borderColor: colors.border, paddingTop: space.s },
   bar: { height: 8, borderRadius: 4, backgroundColor: colors.surfaceAlt, overflow: 'hidden' },
   barFill: { height: 8, backgroundColor: colors.accent },
   title: { color: colors.text, fontSize: 15, fontWeight: '700' },

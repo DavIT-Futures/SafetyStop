@@ -1,0 +1,93 @@
+import * as Location from 'expo-location';
+
+import { normalizeName, searchCatalog } from '@/data/catalog';
+import type { DiveTime, Site } from '@/db/database';
+import { distanceKm } from '@/dive/analysis';
+
+/** A position found for a site that has a name but no GPS. */
+export type SiteProposal = {
+  site: Site;
+  lat: number;
+  lon: number;
+  label: string;
+  source: 'catalog' | 'maps';
+  catalogId: string | null;
+  cc: string | null;
+  /** Distance from where the same trip's other dives were, if known. */
+  kmFromTrip: number | null;
+  /** Safe to apply without looking (exact name, near the trip). */
+  confident: boolean;
+};
+
+const wallMs = (w: string) => Date.parse(w.slice(0, 19) + 'Z');
+
+/** Where the user was around this site's dives: the closest-in-time dive with GPS (within 3 days). */
+function tripHint(site: Site, dives: DiveTime[]): { lat: number; lon: number } | null {
+  const own = dives.filter((d) => d.siteId === site.id && d.datetime);
+  let best: { d: DiveTime; dt: number } | null = null;
+  for (const o of own) {
+    for (const d of dives) {
+      if (d.lat === null || d.lon === null || !d.datetime || d.siteId === site.id) continue;
+      const dt = Math.abs(wallMs(d.datetime) - wallMs(o.datetime!));
+      if (dt <= 3 * 86400000 && (!best || dt < best.dt)) best = { d, dt };
+    }
+  }
+  return best ? { lat: best.d.lat!, lon: best.d.lon! } : null;
+}
+
+/**
+ * For each site without GPS: the world catalog by name (helped by the region
+ * and by where the trip's other dives were), then the phone's map search.
+ */
+export async function proposeSitePositions(sites: Site[], dives: DiveTime[]): Promise<SiteProposal[]> {
+  const out: SiteProposal[] = [];
+  for (const site of sites) {
+    if (site.lat !== null || !site.name.trim()) continue;
+    const hint = tripHint(site, dives);
+    const region = normalizeName(site.region ?? '');
+    const found = searchCatalog(site.name, { near: hint, limit: 8, minScore: 0.6 })
+      .map((m) => {
+        const km = hint ? distanceKm(hint, { lat: m.item.lat, lon: m.item.lon }) : null;
+        const countryMatch = !!m.item.country && region.includes(normalizeName(m.item.country));
+        const rank = m.score + (countryMatch ? 0.25 : 0) - (km !== null ? Math.min(0.5, km / 400) : 0);
+        return { m, km, countryMatch, rank };
+      })
+      .sort((a, b) => b.rank - a.rank)[0];
+    if (found && (found.km === null ? found.countryMatch || found.m.score >= 0.9 : found.km < 500)) {
+      out.push({
+        site,
+        lat: found.m.item.lat,
+        lon: found.m.item.lon,
+        label: [found.m.item.name, found.m.item.country].filter(Boolean).join(', '),
+        source: 'catalog',
+        catalogId: found.m.item.id,
+        cc: found.m.item.cc || null,
+        kmFromTrip: found.km,
+        confident: found.m.score >= 0.85 && (found.km !== null ? found.km < 150 : found.countryMatch),
+      });
+      continue;
+    }
+    try {
+      const results = await Location.geocodeAsync([site.name, site.region].filter(Boolean).join(', '));
+      const r = results
+        .map((x) => ({ x, km: hint ? distanceKm(hint, { lat: x.latitude, lon: x.longitude }) : null }))
+        .sort((a, b) => (a.km ?? 0) - (b.km ?? 0))[0];
+      if (r && (r.km === null || r.km < 500)) {
+        out.push({
+          site,
+          lat: r.x.latitude,
+          lon: r.x.longitude,
+          label: `mapy: ${[site.name, site.region].filter(Boolean).join(', ')}`,
+          source: 'maps',
+          catalogId: null,
+          cc: null,
+          kmFromTrip: r.km,
+          confident: false,
+        });
+      }
+    } catch {
+      // Offline or no geocoder: leave it for manual placement.
+    }
+  }
+  return out;
+}

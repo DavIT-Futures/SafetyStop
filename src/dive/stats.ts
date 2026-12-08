@@ -122,6 +122,7 @@ export function computeStats(dives: StatsDive[]) {
       .slice(0, 6)
       .map(([label, value]): Bar => ({ label, value })),
     unassigned: dives.filter((d) => !d.siteId).length,
+    noGps: dives.filter((d) => d.lat === null && d.siteLat === null).length,
     deepest: pick((a, b) => (b.maxDepth ?? 0) - (a.maxDepth ?? 0), (d) => d.maxDepth !== null),
     longest: pick((a, b) => (b.durationSec ?? 0) - (a.durationSec ?? 0), (d) => d.durationSec !== null),
     coldest: pick((a, b) => (a.tempMin ?? 99) - (b.tempMin ?? 99), (d) => d.tempMin !== null),

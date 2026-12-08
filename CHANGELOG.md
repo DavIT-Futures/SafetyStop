@@ -7,6 +7,16 @@ https://davit-futures.github.io/SafetyStop/#wersje
 
 Numeracja: `1.1.x` = build APK 1.1.0 + aktualizacje w tle (x). Pierwsze buildy miały domyślny numer 1.0.0 z szablonu, dlatego 0.2.0 jest późniejsza.
 
+## 1.1.7 — Import GPS i miejsc
+
+_2026-12-08 · aktualizacja w tle_
+
+- Import GPS z osi czasu Google Maps (eksport Timeline.json z telefonu, iPhone i Google Takeout): pozycja telefonu z czasu nurkowania
+- Import UDDF i Subsurface XML: GPS i nazwa miejsca dopasowane po godzinie startu nurkowania
+- Podgląd przed zapisem: ile nurkowań dostanie GPS i miejsce, przykładowe dopasowania
+- „Zapisz pozycję nurkowania” na łodzi: nurkowania z ±3 godzin dostają tę pozycję, także zgrane później
+- Kafelek na ekranie Start z liczbą nurkowań bez GPS
+
 ## 1.1.6 — Powiadomienie o nowej wersji
 
 _2026-12-08 · aktualizacja w tle_

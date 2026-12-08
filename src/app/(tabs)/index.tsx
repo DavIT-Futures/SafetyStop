@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { ComponentProps, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import * as Haptics from 'expo-haptics';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { NoFlyCard } from '@/components/NoFlyCard';
 import { Button, Card, Empty, SectionTitle } from '@/components/ui';
@@ -9,6 +10,7 @@ import { statsDives } from '@/db/database';
 import { useQuery } from '@/db/store';
 import { getPreviousRun } from '@/diagnostics';
 import { computeStats, flag, Stats } from '@/dive/stats';
+import { saveBoatPosition } from '@/import/apply';
 import { formatDate, formatHours, formatMinutes } from '@/dive/summary';
 import { colors, space } from '@/theme';
 
@@ -65,6 +67,19 @@ function Dashboard({ s }: { s: Stats }) {
         </View>
       </Card>
 
+      {s.noGps > 0 ? (
+        <Card onPress={() => router.push('/import')} style={styles.gpsCard}>
+          <Ionicons name="navigate-outline" size={22} color={colors.warning} />
+          <View style={{ flex: 1 }}>
+            <Text style={styles.gpsTitle}>
+              {s.noGps} {plural(s.noGps, 'nurkowanie', 'nurkowania', 'nurkowań')} bez GPS
+            </Text>
+            <Text style={styles.muted}>Zaimportuj z osi czasu Google albo zapisuj pozycję na łodzi</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={colors.muted} />
+        </Card>
+      ) : null}
+
       {trip && trip.dives > 1 ? (
         <>
           <SectionTitle>{trip.recent ? 'Ten wyjazd' : 'Ostatni wyjazd'}</SectionTitle>
@@ -81,6 +96,7 @@ function Dashboard({ s }: { s: Stats }) {
               <Tile value={trip.maxDepth?.toFixed(1) ?? '–'} unit="m" label="maks." />
             </View>
           </Card>
+          {trip.recent ? <SavePositionButton /> : null}
         </>
       ) : null}
 
@@ -178,6 +194,24 @@ function Dashboard({ s }: { s: Stats }) {
   );
 }
 
+function SavePositionButton() {
+  const [busy, setBusy] = useState(false);
+  const save = async () => {
+    setBusy(true);
+    try {
+      const r = await saveBoatPosition();
+      if (!r) Alert.alert('Brak GPS', 'Włącz lokalizację i zezwól aplikacji na dostęp do niej.');
+      else {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+        Alert.alert('Pozycja zapisana', r.matched ? `Przypisana do ${r.matched} nurk.` : 'Nurkowania z ±3 godzin dostaną ją przy zgrywaniu.');
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+  return <Button title="Zapisz pozycję nurkowania (na łodzi)" icon="navigate" variant="secondary" onPress={save} loading={busy} />;
+}
+
 function Tile({
   icon,
   value,
@@ -244,6 +278,8 @@ const styles = StyleSheet.create({
   countryMeta: { color: colors.muted, fontSize: 12 },
   link: { color: colors.accent, fontSize: 14, fontWeight: '600' },
   hint: { color: colors.muted, fontSize: 12 },
+  gpsCard: { flexDirection: 'row', alignItems: 'center', gap: space.m, borderColor: colors.warning },
+  gpsTitle: { color: colors.text, fontSize: 15, fontWeight: '700' },
   siteRow: { flexDirection: 'row', alignItems: 'center', gap: space.m },
   rank: { color: colors.muted, width: 16, fontWeight: '700' },
   siteName: { color: colors.text, fontSize: 15, flex: 1 },

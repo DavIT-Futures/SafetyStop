@@ -7,6 +7,14 @@ https://davit-futures.github.io/SafetyStop/#wersje
 
 Numeracja: `1.1.x` = build APK 1.1.0 + aktualizacje w tle (x). Pierwsze buildy miały domyślny numer 1.0.0 z szablonu, dlatego 0.2.0 jest późniejsza.
 
+## 1.1.13 — Pobieranie z DiveCloud: każdy sposób pobierania
+
+_2026-12-08 · aktualizacja w tle_
+
+- Ręczne pobranie jednego nurkowania uczy aplikację, jak DiveCloud pobiera pliki (formularz, XHR, fetch, link, nowe okno, iframe lub zwykłe pobranie pliku), a potem powtarza to dla wszystkich
+- Pobranie pliku w przeglądarce w aplikacji jest przechwytywane i od razu importowane
+- Mapa aktywności DiveCloud (refreshLocation) jest odczytywana i zapisywana w diagnostyce
+
 ## 1.1.12 — Nazwy zegarków, zdarzenia nurkowe osobno
 
 _2026-12-08 · aktualizacja w tle_

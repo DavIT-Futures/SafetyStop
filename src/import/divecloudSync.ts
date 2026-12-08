@@ -11,43 +11,68 @@ import { type DiveCloudDive, isDiveCloudPage, parseDiveCloud } from './divecloud
 
 export const DIVECLOUD_START = 'https://divecloud.net/login';
 
-/** Runs before the site's own scripts: reports background JSON with positions. */
-export const HOOK_JS = `(function(){
+/**
+ * Runs before the site's own scripts. Reports background JSON with positions,
+ * and learns how the site downloads a dive file (form, XHR, fetch, link,
+ * window.open or iframe) when the user downloads one by hand, so the same
+ * request can be repeated for every other file.
+ */
+export const HOOK_JS = String.raw`(function(){
   if (window.__ssHooked) return; window.__ssHooked = true;
   function post(o){ try { window.ReactNativeWebView.postMessage(JSON.stringify(o)); } catch(e){} }
   function useful(t){ return typeof t === 'string' && t.length > 20 && t.length < 8000000 && /lat/i.test(t) && /(lon|lng)/i.test(t); }
+  function isDl(s){ return /download|\.zxu|\.zip|dlog|getfile|export|attachment/i.test(String(s || '')); }
+  function ser(b){
+    try {
+      if (b == null) return '';
+      if (typeof b === 'string') return b;
+      if (b instanceof URLSearchParams) return b.toString();
+      if (typeof FormData !== 'undefined' && b instanceof FormData) { var u = new URLSearchParams(); b.forEach(function(v, k){ u.append(k, String(v)); }); return u.toString(); }
+    } catch(e){}
+    return '';
+  }
+  function learn(kind, method, url, body){
+    if (!isDl(url) && !isDl(body)) return;
+    var abs; try { abs = new URL(url, location.href).toString(); } catch(e){ abs = String(url); }
+    window.__ssDl = { kind: kind, method: (method || 'GET').toUpperCase(), url: abs, body: body || '' };
+    post({ type: 'net', kind: kind, method: window.__ssDl.method, url: abs, body: String(body || '').slice(0, 400) });
+  }
   var OX = XMLHttpRequest.prototype.open, OS = XMLHttpRequest.prototype.send;
-  XMLHttpRequest.prototype.open = function(m, u){ this.__ssUrl = u; return OX.apply(this, arguments); };
-  XMLHttpRequest.prototype.send = function(){
+  XMLHttpRequest.prototype.open = function(m, u){ this.__ssUrl = u; this.__ssMethod = m; return OX.apply(this, arguments); };
+  XMLHttpRequest.prototype.send = function(body){
     var x = this;
-    x.addEventListener('load', function(){ try { var t = x.responseType === '' || x.responseType === 'text' ? x.responseText : (typeof x.response === 'string' ? x.response : JSON.stringify(x.response)); if (useful(t)) post({ type: 'json', url: String(x.__ssUrl), body: t }); } catch(e){} });
+    try { learn('xhr', x.__ssMethod, x.__ssUrl, ser(body)); } catch(e){}
+    x.addEventListener('load', function(){ try { var t = x.responseType === '' || x.responseType === 'text' ? x.responseText : (typeof x.response === 'string' ? x.response : ''); if (useful(t)) post({ type: 'json', url: String(x.__ssUrl), body: t }); } catch(e){} });
     return OS.apply(this, arguments);
   };
   if (window.fetch) {
     var of = window.fetch;
-    window.fetch = function(input){
+    window.__ssRawFetch = of;
+    window.fetch = function(input, init){
+      try { if (!window.__ssSelf) learn('fetch', init && init.method, input && input.url || input, ser(init && init.body)); } catch(e){}
       return of.apply(this, arguments).then(function(r){
         try { r.clone().text().then(function(t){ if (useful(t)) post({ type: 'json', url: String(input && input.url || input), body: t }); }); } catch(e){}
         return r;
       });
     };
   }
-  // DiveCloud's file list: each dive is a DiverLog+ .zxu file. Downloads go
-  // through a hidden form; remember its fields when the user downloads one by hand.
-  function formFields(f){ var o = {}; for (var i = 0; i < f.elements.length; i++) { var e = f.elements[i]; if (e.name) o[e.name] = e.value; } return o; }
-  function captureForm(f){
-    try {
-      var action = f.action || '';
-      if (!/download/i.test(action)) return;
-      window.__ssForm = { action: action, fields: formFields(f) };
-      post({ type: 'form', action: action, fields: Object.keys(window.__ssForm.fields) });
-    } catch(e){}
-  }
+  var OOPEN = window.open;
+  window.open = function(u){ try { learn('open', 'GET', u, ''); } catch(e){} return OOPEN.apply(this, arguments); };
+  document.addEventListener('click', function(e){
+    try { var a = e.target && e.target.closest && e.target.closest('a[href]'); if (a) learn('link', 'GET', a.href, ''); } catch(err){}
+  }, true);
+  try {
+    var desc = Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype, 'src');
+    Object.defineProperty(HTMLIFrameElement.prototype, 'src', { configurable: true, get: function(){ return desc.get.call(this); }, set: function(v){ try { learn('iframe', 'GET', v, ''); } catch(e){} return desc.set.call(this, v); } });
+  } catch(e){}
+  function formFields(f){ var u = new URLSearchParams(); for (var i = 0; i < f.elements.length; i++) { var e = f.elements[i]; if (e.name) u.append(e.name, e.value); } return u.toString(); }
+  function captureForm(f){ try { learn('form', f.method || 'GET', f.action || location.href, formFields(f)); } catch(e){} }
   var OSUB = HTMLFormElement.prototype.submit;
   HTMLFormElement.prototype.submit = function(){ captureForm(this); return OSUB.apply(this, arguments); };
   document.addEventListener('submit', function(e){ captureForm(e.target); }, true);
+
   function unzip(buf){
-    var dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength), out = [], eocd = -1;
+    var dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength), eocd = -1;
     for (var i = buf.length - 22; i >= Math.max(0, buf.length - 70000); i--) if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
     if (eocd < 0) return Promise.reject(new Error('zip'));
     var n = dv.getUint16(eocd + 10, true), p = dv.getUint32(eocd + 16, true), jobs = [];
@@ -70,36 +95,71 @@ export const HOOK_JS = `(function(){
       return [{ name: '', text: new TextDecoder().decode(b) }];
     });
   }
-  function isZxu(files){ return files.some(function(f){ return /^\\s*FSH\\|/.test(f.text); }); }
+  function isZxu(files){ return files.some(function(f){ return /^\s*FSH\|/.test(f.text); }); }
+  function rawFetch(url, init){ window.__ssSelf = true; try { return (window.__ssRawFetch || fetch)(url, init); } finally { window.__ssSelf = false; } }
+  function send(req){
+    var init = { method: req.method, credentials: 'include' };
+    var url = req.url;
+    if (req.method === 'GET') { if (req.body) url += (url.indexOf('?') < 0 ? '?' : '&') + req.body; }
+    else { init.body = req.body; init.headers = { 'Content-Type': 'application/x-www-form-urlencoded' }; }
+    return rawFetch(url, init).then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return asFiles(r); });
+  }
+  // Identifiers of a file in the list: file name, its id without .zxu, the row id.
+  function ids(li){ var n = li.getAttribute('name') || ''; return [n, n.replace(/\.zxu$/i, ''), li.getAttribute('duid') || '', li.id || ''].filter(function(x){ return x; }); }
+  function rows(){ return Array.prototype.slice.call(document.querySelectorAll('li[name$=".zxu"]')); }
+  /** The learned download request, rewritten for another file. */
+  function requestFor(name){
+    var t = window.__ssDl; if (!t) return null;
+    var target = rows().filter(function(li){ return li.getAttribute('name') === name; })[0];
+    if (!target) return null;
+    var text = t.url + '\n' + t.body, tid = ids(target);
+    var all = rows();
+    for (var i = 0; i < all.length; i++) {
+      var sid = ids(all[i]);
+      for (var j = 0; j < sid.length; j++) {
+        if (sid[j].length > 3 && text.indexOf(sid[j]) >= 0) {
+          var rep = function(s){ return s.split(sid[j]).join(tid[j]).split(encodeURIComponent(sid[j])).join(encodeURIComponent(tid[j])); };
+          return { method: t.method, url: rep(t.url), body: rep(t.body) };
+        }
+      }
+    }
+    return null;
+  }
+  window.__ssFetchFile = function(url){
+    window.__ssDl = window.__ssDl || { kind: 'nav', method: 'GET', url: url, body: '' };
+    send({ method: 'GET', url: url, body: '' })
+      .then(function(files){ post({ type: 'zxu', name: '', via: 'nav', files: files }); })
+      .catch(function(e){ post({ type: 'zxu', name: '', error: 'nav: ' + e }); });
+  };
   window.__ssDownloadItem = function(name, fpath){
-    var base = location.origin, dir = (fpath || '').replace(/\\.\\.\\/images\\/?$/, '');
-    var urls = dir ? [base + dir + name, base + dir.replace(/ALL\\/?$/, '') + name] : [];
+    var base = location.origin, dir = (fpath || '').replace(/\.\.\/images\/?$/, '');
+    var urls = dir ? [base + dir + name, base + dir.replace(/ALL\/?$/, '') + name] : [];
     var i = 0;
-    function viaForm(){
-      var f = window.__ssForm;
-      if (!f) { post({ type: 'zxu', name: name, error: 'noform' }); return; }
-      var body = new URLSearchParams();
-      for (var k in f.fields) body.append(k, k === 'ITEMS' ? name : f.fields[k]);
-      fetch(f.action, { method: 'POST', credentials: 'include', body: body })
-        .then(asFiles)
-        .then(function(files){ post(isZxu(files) ? { type: 'zxu', name: name, via: 'form', files: files } : { type: 'zxu', name: name, error: 'form: ' + (files[0] ? files[0].text.slice(0, 80) : '') }); })
-        .catch(function(e){ post({ type: 'zxu', name: name, error: 'form: ' + e }); });
+    function viaLearned(){
+      var req = requestFor(name);
+      if (!req) { post({ type: 'zxu', name: name, error: window.__ssDl ? 'notemplate' : 'noform' }); return; }
+      send(req)
+        .then(function(files){ post(isZxu(files) ? { type: 'zxu', name: name, via: window.__ssDl.kind, files: files } : { type: 'zxu', name: name, error: window.__ssDl.kind + ': ' + (files[0] ? files[0].text.slice(0, 120) : '') }); })
+        .catch(function(e){ post({ type: 'zxu', name: name, error: window.__ssDl.kind + ': ' + e }); });
     }
     (function next(){
-      if (i >= urls.length) return viaForm();
+      if (i >= urls.length) return viaLearned();
       var u = urls[i++];
-      fetch(u, { credentials: 'include' })
+      rawFetch(u, { credentials: 'include' })
         .then(function(r){ if (!r.ok) throw new Error(String(r.status)); return asFiles(r); })
         .then(function(files){ if (isZxu(files)) post({ type: 'zxu', name: name, via: u, files: files }); else next(); })
         .catch(function(){ next(); });
     })();
   };
   window.__ssFetch = function(url){
-    fetch(url, { credentials: 'include' })
+    rawFetch(url, { credentials: 'include' })
       .then(function(r){ return r.text().then(function(t){ post({ type: 'fetched', url: url, status: r.status, html: t }); }); })
       .catch(function(e){ post({ type: 'fetched', url: url, status: 0, error: String(e) }); });
   };
 })(); true;`;
+
+/** URLs that look like a file download (stopped in the WebView and fetched by the app instead). */
+export const isDownloadUrl = (url: string) => /download|\.zxu(\?|$)|\.zip(\?|$)|getfile|attachment/i.test(url) && !/login|logout|#/i.test(url);
 
 /** Runs after every page load: reports the page (if it shows a dive) and its links. */
 export const SCAN_JS = `(function(){

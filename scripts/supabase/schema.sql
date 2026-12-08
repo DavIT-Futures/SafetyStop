@@ -152,3 +152,16 @@ language sql security definer stable set search_path = public, auth as $$
   select id from auth.users where lower(auth.users.email) = lower(trim(find_user.email)) limit 1
 $$;
 revoke all on function public.find_user(text) from anon;
+
+-- Privileges for the app's signed-in users (row-level security above decides
+-- which rows). Anonymous visitors get nothing.
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on
+  public.profiles, public.backups, public.groups, public.group_members, public.shared_sites, public.shared_dives
+  to authenticated;
+grant usage, select on all sequences in schema public to authenticated;
+grant execute on function public.is_member(uuid), public.join_group(text), public.find_user(text) to authenticated;
+revoke all on
+  public.profiles, public.backups, public.groups, public.group_members, public.shared_sites, public.shared_dives
+  from anon;
+revoke execute on function public.join_group(text), public.find_user(text) from anon, public;

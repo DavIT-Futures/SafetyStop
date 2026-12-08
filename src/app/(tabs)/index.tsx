@@ -87,7 +87,7 @@ function Dashboard({ s }: { s: Stats }) {
             <Text style={styles.gpsTitle}>
               {s.noGps} {plural(s.noGps, 'nurkowanie', 'nurkowania', 'nurkowań')} bez GPS
             </Text>
-            <Text style={styles.muted}>Zaimportuj z osi czasu Google albo zapisuj pozycję na łodzi</Text>
+            <Text style={styles.muted}>Pobierz z DiverLog+ (DiveCloud), osi czasu Google albo zapisuj pozycję na łodzi</Text>
           </View>
           <Ionicons name="chevron-forward" size={18} color={colors.muted} />
         </Card>

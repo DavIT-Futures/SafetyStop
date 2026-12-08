@@ -1,6 +1,19 @@
 {
-  "current": "1.1.8",
+  "current": "1.1.9",
   "releases": [
+    {
+      "version": "1.1.9",
+      "date": "2026-12-08",
+      "kind": "update",
+      "title": "Cały DiverLog+ jednym przyciskiem",
+      "features": [
+        "Logowanie do DiveCloud (konto DiverLog+) w przeglądarce w aplikacji i pobranie wszystkich nurkowań naraz: godzina z telefonu, miejsce, GPS, notatka",
+        "Działa i ze stronami nurkowań, i z danymi ładowanymi przez stronę w tle; aplikacja tylko czyta, nigdy nie otwiera linków zmieniających konto (usuń, edytuj, udostępnij)",
+        "Różnica zegara z DiverLog+ liczona osobno dla każdego wyjazdu i proponowana dla nurkowań, których nie ma w DiveCloud",
+        "Hasło wpisujesz tylko na stronie DiveCloud; aplikacja go nie widzi i nie zapisuje"
+      ],
+      "commits": []
+    },
     {
       "version": "1.1.8",
       "date": "2026-12-08",

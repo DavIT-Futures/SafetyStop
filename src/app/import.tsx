@@ -2,15 +2,16 @@ import { Ionicons } from '@expo/vector-icons';
 import * as DocumentPicker from 'expo-document-picker';
 import { File } from 'expo-file-system';
 import * as Haptics from 'expo-haptics';
+import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Badge, Button, Card, SectionTitle } from '@/components/ui';
-import { applyClockOffset, deletePosition, DiveTime, listClockDives, listDiveTimes, listPositions } from '@/db/database';
+import { deletePosition, DiveTime, listClockDives, listDiveTimes, listPositions } from '@/db/database';
 import { useQuery } from '@/db/store';
 import { diag } from '@/diagnostics';
 import { formatDate, formatTime } from '@/dive/summary';
-import { applyDiveCloud, applyMatches, saveBoatPosition, tripDiveIds } from '@/import/apply';
+import { applyDiveCloud, applyMatches, applyTripOffsets, saveBoatPosition, tripOffsets } from '@/import/apply';
 import { DiveCloudDive, formatOffset, htmlFromMht, isDiveCloudPage, matchDiveCloud, parseDiveCloud } from '@/import/divecloud';
 import { matchFixes, parseImport, ParsedImport } from '@/import/gpsImport';
 import { colors, space } from '@/theme';
@@ -85,18 +86,13 @@ export default function ImportScreen() {
       const r = await applyDiveCloud(matched, overwrite);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       setDcDives([]);
-      // The most common clock difference: offer it for the rest of the trip.
-      const counts = new Map<number, number>();
-      for (const m of matched) counts.set(m.offsetMin, (counts.get(m.offsetMin) ?? 0) + 1);
-      const [offset] = [...counts.entries()].sort((a, b) => b[1] - a[1])[0];
-      const all = await listClockDives();
-      const trip = [...new Set(matched.flatMap((m) => tripDiveIds(all, m.diveId)))];
-      const rest = all.filter((d) => trip.includes(d.id) && !d.choice && !matched.some((m) => m.diveId === d.id));
+      const groups = await tripOffsets(matched);
+      const rest = groups.reduce((n, g) => n + g.ids.length, 0);
       const summary = `Godzina z telefonu: ${r.times} · GPS: ${r.gps} · miejsca: ${r.sites}`;
-      if (Math.abs(offset) > 2 && rest.length) {
-        Alert.alert('Zapisano', `${summary}\n\nZegarek różni się od telefonu o ${formatOffset(offset)}. Poprawić tak samo ${rest.length} pozostałych nurkowań z tego wyjazdu?`, [
+      if (rest) {
+        Alert.alert('Zapisano', `${summary}\n\nZegarek różni się od telefonu (${groups.map((g) => formatOffset(g.offsetMin)).join(', ')}). Poprawić tak samo ${rest} pozostałych nurkowań z tych wyjazdów?`, [
           { text: 'Nie', style: 'cancel' },
-          { text: 'Popraw', onPress: () => applyClockOffset(rest.map((d) => d.id), offset, 'offset') },
+          { text: 'Popraw', onPress: () => applyTripOffsets(groups) },
         ]);
       } else Alert.alert('Zapisano', summary);
     } finally {
@@ -186,8 +182,11 @@ export default function ImportScreen() {
       <SectionTitle>DiverLog+ (DiveCloud)</SectionTitle>
       <Card style={{ gap: space.s }}>
         <Text style={styles.text}>
-          DiverLog+ zapisywał godzinę z telefonu, miejsce i GPS. W DiverLog+ udostępnij nurkowanie i wklej tu link (można kilka naraz) albo wybierz zapisaną stronę (.mht).
+          DiverLog+ zapisywał godzinę z telefonu, miejsce i GPS w chmurze DiveCloud. Zaloguj się tam tym samym kontem, a aplikacja pobierze wszystkie
+          nurkowania naraz.
         </Text>
+        <Button title="Zaloguj do DiveCloud i pobierz wszystko" icon="cloud-download" onPress={() => router.push('/divecloud')} />
+        <Text style={styles.hint}>Albo pojedynczo: wklej link z „Udostępnij” w DiverLog+ (można kilka) lub wybierz zapisaną stronę .mht.</Text>
         <TextInput
           value={link}
           onChangeText={setLink}

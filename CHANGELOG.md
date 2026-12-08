@@ -7,6 +7,15 @@ https://davit-futures.github.io/SafetyStop/#wersje
 
 Numeracja: `1.1.x` = build APK 1.1.0 + aktualizacje w tle (x). Pierwsze buildy miały domyślny numer 1.0.0 z szablonu, dlatego 0.2.0 jest późniejsza.
 
+## 1.1.9 — Cały DiverLog+ jednym przyciskiem
+
+_2026-12-08 · aktualizacja w tle_
+
+- Logowanie do DiveCloud (konto DiverLog+) w przeglądarce w aplikacji i pobranie wszystkich nurkowań naraz: godzina z telefonu, miejsce, GPS, notatka
+- Działa i ze stronami nurkowań, i z danymi ładowanymi przez stronę w tle; aplikacja tylko czyta, nigdy nie otwiera linków zmieniających konto (usuń, edytuj, udostępnij)
+- Różnica zegara z DiverLog+ liczona osobno dla każdego wyjazdu i proponowana dla nurkowań, których nie ma w DiveCloud
+- Hasło wpisujesz tylko na stronie DiveCloud; aplikacja go nie widzi i nie zapisuje
+
 ## 1.1.8 — DiverLog+, dwie godziny, kopie zapasowe
 
 _2026-12-08 · aktualizacja w tle_

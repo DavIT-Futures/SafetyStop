@@ -1,6 +1,18 @@
 {
-  "current": "1.1.5",
+  "current": "1.1.6",
   "releases": [
+    {
+      "version": "1.1.6",
+      "date": "2026-12-08",
+      "kind": "update",
+      "title": "Powiadomienie o nowej wersji",
+      "features": [
+        "Aplikacja sprawdza nowe wersje także w trakcie działania: co 10 minut i po powrocie do aplikacji",
+        "Baner u góry każdego ekranu: numer i nazwa nowej wersji, pobieranie w tle, „Uruchom ponownie” jednym stuknięciem",
+        "Gdy wyjdzie nowy APK (zmiany natywne), baner z przyciskiem „Pobierz”"
+      ],
+      "commits": []
+    },
     {
       "version": "1.1.5",
       "date": "2026-12-08",

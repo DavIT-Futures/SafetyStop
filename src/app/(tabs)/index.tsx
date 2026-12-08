@@ -4,7 +4,6 @@ import { ComponentProps, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { NoFlyCard } from '@/components/NoFlyCard';
-import { UpdateBanner } from '@/components/UpdateBanner';
 import { Button, Card, Empty, SectionTitle } from '@/components/ui';
 import { statsDives } from '@/db/database';
 import { useQuery } from '@/db/store';
@@ -28,7 +27,6 @@ export default function DashboardScreen() {
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
-      <UpdateBanner />
       {crashed ? (
         <Card onPress={() => router.push('/diagnostics')} style={styles.crash}>
           <Text style={styles.crashTitle}>Poprzednie uruchomienie zakończyło się błędem</Text>

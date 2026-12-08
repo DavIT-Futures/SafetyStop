@@ -3,6 +3,7 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
+import { LiveUpdateBanner } from '@/components/LiveUpdateBanner';
 import { versionLabel } from '@/components/UpdateBanner';
 import { getDb } from '@/db/database';
 import { diag, startDiagnostics } from '@/diagnostics';
@@ -42,6 +43,7 @@ export default function RootLayout() {
         <Stack.Screen name="changelog" options={{ title: 'Co nowego' }} />
         <Stack.Screen name="computers" options={{ title: 'Obsługiwane komputery' }} />
       </Stack>
+      <LiveUpdateBanner />
     </>
   );
 }

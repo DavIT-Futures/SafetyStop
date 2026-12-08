@@ -89,17 +89,16 @@ async function publishableKey(ref) {
 }
 
 async function setupAuth(ref) {
-  const code = `<h2>SafetyStop</h2><p>Twój kod logowania:</p><p style="font-size:28px;font-weight:bold;letter-spacing:4px">{{ .Token }}</p><p>Wpisz go w aplikacji. Kod jest ważny godzinę.</p>`;
+  // Free projects cannot change e-mail templates with the built-in mailer, so
+  // sign-in uses the standard magic link, which opens the app (safetystop://auth).
   await api('PATCH', `/v1/projects/${ref}/config/auth`, {
+    site_url: 'safetystop://auth',
+    uri_allow_list: 'safetystop://**,exp://**',
     external_email_enabled: true,
     disable_signup: false,
     mailer_otp_exp: 3600,
-    mailer_subjects_magic_link: 'Kod logowania SafetyStop',
-    mailer_templates_magic_link_content: code,
-    mailer_subjects_confirmation: 'Kod logowania SafetyStop',
-    mailer_templates_confirmation_content: code,
   });
-  console.log('Logowanie e-mailem z kodem: ustawione.');
+  console.log('Logowanie linkiem z e-maila do aplikacji: ustawione.');
 }
 
 const ping = process.argv.includes('--ping');
@@ -117,3 +116,11 @@ await setupAuth(ref).catch((e) => console.log(`::warning::Ustawienia logowania: 
 const config = { url: `https://${ref}.supabase.co`, ref, publishableKey: await publishableKey(ref) };
 writeFileSync(CONFIG, JSON.stringify(config, null, 2) + '\n');
 console.log(`Zapisano ${CONFIG}: ${config.url}`);
+
+// Smoke test with the app's public key: tables reachable, private data hidden, e-mail sign-in on.
+const pub = { apikey: config.publishableKey };
+const rest = await fetch(`${config.url}/rest/v1/backups?select=id`, { headers: pub });
+console.log(`Test REST /backups (bez logowania): HTTP ${rest.status}, ${(await rest.text()).slice(0, 60)}`);
+const settings = await fetch(`${config.url}/auth/v1/settings`, { headers: pub }).then((r) => r.json());
+console.log(`Test logowania: e-mail ${settings.external?.email ? 'włączony' : 'WYŁĄCZONY'}, rejestracja ${settings.disable_signup ? 'WYŁĄCZONA' : 'włączona'}`);
+if (!rest.ok) process.exit(1);

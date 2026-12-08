@@ -3,6 +3,7 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
+import { dailyCloudBackup } from '@/cloud/cloud';
 import { LiveUpdateBanner } from '@/components/LiveUpdateBanner';
 import { versionLabel } from '@/components/UpdateBanner';
 import { getDb, dailyBackup } from '@/db/database';
@@ -19,6 +20,7 @@ export default function RootLayout() {
   useEffect(() => {
     getDb()
       .then(() => dailyBackup())
+      .then(() => dailyCloudBackup())
       .catch((e: Error) => diag('E', `Database: ${e.message}`))
       .finally(() => SplashScreen.hideAsync().catch(() => {}));
   }, []);
@@ -48,6 +50,8 @@ export default function RootLayout() {
         <Stack.Screen name="divecloud" options={{ title: 'DiverLog+ z DiveCloud' }} />
         <Stack.Screen name="duplicates" options={{ title: 'Potencjalne duplikaty' }} />
         <Stack.Screen name="device-name" options={{ title: 'Nazwa komputera', presentation: 'modal' }} />
+        <Stack.Screen name="cloud" options={{ title: 'Konto i chmura' }} />
+        <Stack.Screen name="auth" options={{ title: 'Logowanie', headerShown: false }} />
       </Stack>
       <LiveUpdateBanner />
     </>

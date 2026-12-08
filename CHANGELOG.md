@@ -7,6 +7,15 @@ https://davit-futures.github.io/SafetyStop/#wersje
 
 Numeracja: `1.1.x` = build APK 1.1.0 + aktualizacje w tle (x). Pierwsze buildy miały domyślny numer 1.0.0 z szablonu, dlatego 0.2.0 jest późniejsza.
 
+## 1.1.17 — GPS po nazwie miejsca
+
+_2026-12-08 · aktualizacja w tle_
+
+- „Znajdź GPS po nazwie” dla miejsc, które mają nazwę, ale nie mają pozycji: baza miejsc świata (z krajem z regionu i odległością od innych nurkowań z wyjazdu), a gdy tam nie ma, wyszukiwarka map w telefonie
+- Propozycje do zaznaczenia; pewne dopasowania zaznaczone od razu, niepewne oznaczone „sprawdź”, nieznalezione prowadzą do wskazania na mapie
+- Import z DiveCloud sam uzupełnia GPS miejsc po nazwie, gdy dopasowanie w bazie jest pewne
+- Karta stanu GPS rozdziela nurkowania bez GPS na te z nazwą miejsca i bez nazwy
+
 ## 1.1.16 — Czytelny stan GPS
 
 _2026-12-08 · aktualizacja w tle_

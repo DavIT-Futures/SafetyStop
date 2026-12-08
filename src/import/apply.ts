@@ -10,7 +10,9 @@ import {
   listClockDives,
   listDiveTimes,
   listPositions,
+  listSites,
   localNow,
+  saveSite,
   setDiveGps,
   setPhoneTime,
   updateDevice,
@@ -22,6 +24,7 @@ import { getPosition } from '@/location';
 import type { DiveCloudMatch } from './divecloud';
 import type { DiveCloudPlan } from './divecloudPlan';
 import { Fix, matchFixes, MatchResult } from './gpsImport';
+import { proposeSitePositions } from './siteLookup';
 import { ZxuDive, zxuToRawDive } from './zxu';
 
 /** Writes matched positions (and site names) into the logbook. Returns how many dives changed. */
@@ -164,7 +167,7 @@ export async function applyDiveCloudPlan(
   plan: DiveCloudPlan,
   texts: Map<ZxuDive, string>,
   onProgress?: ImportProgress,
-): Promise<{ times: number; gps: number; sites: number; addedOwn: number; addedOther: number }> {
+): Promise<{ times: number; gps: number; sites: number; addedOwn: number; addedOther: number; sitesFound: number }> {
   return batchChanges(() => runPlan(plan, texts, onProgress));
 }
 
@@ -213,7 +216,18 @@ async function runPlan(plan: DiveCloudPlan, texts: Map<ZxuDive, string>, report?
       if (await add(deviceId, z)) addedOther++;
     }
   }
+  // Sites that came with a name but no GPS: take the position from the world catalog when the match is sure.
+  onProgress?.(total, total, 'Szukam GPS po nazwach miejsc');
+  const named = (await listSites()).filter((x) => x.lat === null && x.diveCount > 0 && x.name.trim());
+  let sitesFound = 0;
+  if (named.length) {
+    for (const p of await proposeSitePositions(named, await listDiveTimes())) {
+      if (!p.confident || p.source !== 'catalog') continue;
+      await saveSite({ id: p.site.id, name: p.site.name, region: p.site.region, lat: p.lat, lon: p.lon, notes: p.site.notes, country: p.cc, catalogId: p.catalogId });
+      sitesFound++;
+    }
+  }
   onProgress?.(total, total, 'Gotowe');
   diag('IMPORT', `DiveCloud plan: matched ${plan.matches.length}, added own ${addedOwn}, other ${addedOther}`);
-  return { ...r, addedOwn, addedOther };
+  return { ...r, addedOwn, addedOther, sitesFound };
 }

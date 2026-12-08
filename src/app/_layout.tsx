@@ -7,7 +7,7 @@ import { LiveUpdateBanner } from '@/components/LiveUpdateBanner';
 import { versionLabel } from '@/components/UpdateBanner';
 import { getDb, dailyBackup } from '@/db/database';
 import { diag, startDiagnostics } from '@/diagnostics';
-import { colors } from '@/theme';
+import { colors, scheme } from '@/theme';
 import { APP_VERSION } from '@/version';
 
 startDiagnostics();
@@ -25,7 +25,7 @@ export default function RootLayout() {
 
   return (
     <>
-      <StatusBar style="light" />
+      <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
       <Stack
         screenOptions={{
           headerStyle: { backgroundColor: colors.background },

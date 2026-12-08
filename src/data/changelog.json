@@ -1,6 +1,19 @@
 {
-  "current": "1.1.17",
+  "current": "1.1.18",
   "releases": [
+    {
+      "version": "1.1.18",
+      "date": "2026-12-08",
+      "kind": "update",
+      "title": "Jasny motyw",
+      "features": [
+        "Jasny motyw jako domyślny, z ciemnym i „jak w telefonie” do wyboru: Więcej → Wygląd",
+        "Mapa w jasnym motywie bez przyciemniania, pasek statusu dopasowany do motywu",
+        "Okienka z wyborem mają najwyżej trzy przyciski (Android pokazuje tylko trzy), np. „Zmień nazwę” zegarka jest zawsze widoczne",
+        "Przygotowana chmura SafetyStop na Supabase: schemat bazy z prywatnymi kopiami, grupami i udostępnianiem oraz automat zakładania i podtrzymywania projektu"
+      ],
+      "commits": []
+    },
     {
       "version": "1.1.17",
       "date": "2026-12-08",

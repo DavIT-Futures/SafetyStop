@@ -34,7 +34,7 @@ export default function LogbookScreen() {
               value={showingOthers}
               onValueChange={(v) => setShowOtherComputers(v)}
               trackColor={{ true: colors.accent, false: colors.border }}
-              thumbColor={colors.text}
+              thumbColor="#FFFFFF"
             />
           </View>
         ) : null}

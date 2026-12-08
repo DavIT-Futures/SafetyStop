@@ -1,4 +1,4 @@
-import { colors } from '@/theme';
+import { colors, scheme } from '@/theme';
 
 import { LEAFLET_CSS, LEAFLET_JS } from './vendor/leaflet';
 
@@ -24,7 +24,7 @@ export function buildMapHtml(): string {
   .btn { display: block; width: 100%; margin-top: 10px; padding: 9px; border: 0; border-radius: 8px; font-weight: 700; font-size: 14px;
          background: ${colors.accent}; color: ${colors.onAccent}; }
   .btn.secondary { background: transparent; color: ${colors.accent}; border: 1px solid ${colors.border}; }
-  .leaflet-control-attribution { background: rgba(6,20,31,0.7) !important; color: ${colors.muted} !important; font-size: 10px; }
+  .leaflet-control-attribution { background: ${colors.overlay} !important; color: ${colors.muted} !important; font-size: 10px; }
   .leaflet-control-attribution a { color: ${colors.muted} !important; }
   .cl { background: rgba(46,196,182,0.25); border: 2px solid ${colors.accent}; border-radius: 50%; color: ${colors.text};
         font-weight: 700; font-size: 12px; display: flex; align-items: center; justify-content: center; }
@@ -32,12 +32,12 @@ export function buildMapHtml(): string {
          border: 3px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,0.5); }
   .dark-tiles { filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.9) saturate(0.6); }
   .layer-btn { position: absolute; z-index: 1000; right: 10px; bottom: 26px; display: flex; gap: 6px; align-items: center;
-               background: rgba(14,36,51,0.92); color: ${colors.text}; border: 1px solid ${colors.border}; border-radius: 10px;
+               background: ${colors.overlay}; color: ${colors.text}; border: 1px solid ${colors.border}; border-radius: 10px;
                padding: 8px 12px; font: 600 13px -apple-system, Roboto, sans-serif; }
-  .toast { position: absolute; z-index: 1000; left: 50%; bottom: 70px; transform: translateX(-50%); background: rgba(14,36,51,0.95);
+  .toast { position: absolute; z-index: 1000; left: 50%; bottom: 70px; transform: translateX(-50%); background: ${colors.overlay};
            color: ${colors.text}; padding: 8px 12px; border-radius: 10px; font: 13px -apple-system, Roboto, sans-serif;
            border: 1px solid ${colors.border}; display: none; text-align: center; max-width: 80%; }
-  .hint { position: absolute; z-index: 1000; top: 10px; left: 50%; transform: translateX(-50%); background: rgba(14,36,51,0.92);
+  .hint { position: absolute; z-index: 1000; top: 10px; left: 50%; transform: translateX(-50%); background: ${colors.overlay};
           color: ${colors.text}; padding: 8px 12px; border-radius: 10px; font: 13px -apple-system, Roboto, sans-serif; border: 1px solid ${colors.border}; display: none; }
 </style>
 </head><body>
@@ -56,7 +56,7 @@ export function buildMapHtml(): string {
   var OSM_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
   var LAYERS = {
     map: L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19, className: 'dark-tiles', attribution: OSM_ATTR
+      maxZoom: 19, className: '${scheme === 'dark' ? 'dark-tiles' : ''}', attribution: OSM_ATTR
     }),
     sat: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
       maxZoom: 19, maxNativeZoom: 18, attribution: 'Zdjęcia &copy; Esri, Maxar, Earthstar Geographics'

@@ -7,6 +7,16 @@ https://davit-futures.github.io/SafetyStop/#wersje
 
 Numeracja: `1.1.x` = build APK 1.1.0 + aktualizacje w tle (x). Pierwsze buildy miały domyślny numer 1.0.0 z szablonu, dlatego 0.2.0 jest późniejsza.
 
+## 1.1.10 — Pliki DiverLog+ (.zxu) z DiveCloud
+
+_2026-12-08 · aktualizacja w tle_
+
+- Odczyt plików nurkowań DiverLog+ (.zxu): godzina, miejsce (LOCNAME), GPS, region, notatka, numer seryjny komputera
+- Ekran DiveCloud rozpoznaje listę plików i pobiera wszystkie nurkowania z Twojego zegarka sam, bez zaznaczania i klikania Download dla każdego
+- Nurkowania z innych komputerów na tym samym koncie (np. zegarek żony) są pomijane po numerze seryjnym
+- Jeśli bezpośrednie pobieranie nie działa, wystarczy raz pobrać jedno nurkowanie ręcznie: aplikacja powtórzy to dla reszty
+- Import pojedynczych plików .zxu z telefonu w ekranie importu
+
 ## 1.1.9 — Cały DiverLog+ jednym przyciskiem
 
 _2026-12-08 · aktualizacja w tle_

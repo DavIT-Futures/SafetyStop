@@ -6,12 +6,24 @@ import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'rea
 import { WebView as RNWebView } from 'react-native-webview';
 
 import { Button } from '@/components/ui';
-import { listClockDives } from '@/db/database';
+import { listClockDives, listDevices } from '@/db/database';
 import { useQuery } from '@/db/store';
 import { diag } from '@/diagnostics';
 import { applyDiveCloud, applyTripOffsets, tripOffsets } from '@/import/apply';
 import { DiveCloudDive, formatOffset, matchDiveCloud } from '@/import/divecloud';
-import { candidateLinks, DIVECLOUD_START, diveFromPage, divesFromJson, HOOK_JS, jsonShape, linksInHtml, SCAN_JS } from '@/import/divecloudSync';
+import {
+  candidateLinks,
+  CloudFile,
+  DIVECLOUD_START,
+  diveFromPage,
+  divesFromJson,
+  fileInfo,
+  HOOK_JS,
+  jsonShape,
+  linksInHtml,
+  SCAN_JS,
+} from '@/import/divecloudSync';
+import { isZxu, parseZxu } from '@/import/zxu';
 import { colors, space } from '@/theme';
 
 type WebViewHandle = { injectJavaScript: (js: string) => void; goBack: () => void };
@@ -45,6 +57,38 @@ export default function DiveCloudScreen() {
   const fetched = useRef(new Set<string>());
   const queue = useRef<string[]>([]);
   const shapes = useRef(new Set<string>());
+  const devices = useQuery(listDevices);
+  const [files, setFiles] = useState<CloudFile[]>([]);
+  const [fileRun, setFileRun] = useState<{ done: number; total: number; failed: number } | null>(null);
+  const [needForm, setNeedForm] = useState(false);
+  const fileQueue = useRef<CloudFile[]>([]);
+
+  // Only files from the user's own dive computer(s), when their serial is known.
+  const mine = useMemo(() => {
+    const serials = new Set((devices.data ?? []).map((d) => (d.serial !== null ? String(d.serial) : null)).filter(Boolean));
+    const own = files.filter((f) => serials.has(fileInfo(f.name).serial ?? ''));
+    return own.length ? own : files;
+  }, [files, devices.data]);
+  const otherSerials = [...new Set(files.filter((f) => !mine.includes(f)).map((f) => fileInfo(f.name).serial))].filter(Boolean);
+
+  const nextFile = () => {
+    const f = fileQueue.current.shift();
+    if (!f) {
+      setFileRun((r) => (r ? { ...r, total: r.done } : r));
+      diag('DIVECLOUD', 'File download finished');
+      return;
+    }
+    setFileRun((r) => ({ done: (r?.done ?? 0) + 1, total: r?.total ?? 0, failed: r?.failed ?? 0 }));
+    web.current?.injectJavaScript(`window.__ssDownloadItem && window.__ssDownloadItem(${JSON.stringify(f.name)}, ${JSON.stringify(f.fpath ?? '')}); true;`);
+  };
+
+  const startFiles = () => {
+    fileQueue.current = [...mine];
+    setNeedForm(false);
+    setFileRun({ done: 0, total: mine.length, failed: 0 });
+    diag('DIVECLOUD', `Downloading ${mine.length} dive files`);
+    nextFile();
+  };
 
   const add = useCallback((dives: DiveCloudDive[]) => {
     if (!dives.length) return;
@@ -82,6 +126,44 @@ export default function DiveCloudScreen() {
     } catch {
       return;
     }
+    if (msg.type === 'files') {
+      const items = (msg as unknown as { items: CloudFile[] }).items ?? [];
+      setFiles((prev) => {
+        const names = new Set(prev.map((f) => f.name));
+        return [...prev, ...items.filter((i) => i.name && !names.has(i.name))];
+      });
+      return;
+    }
+    if (msg.type === 'form') {
+      diag('DIVECLOUD', `Download form captured: ${msg.url ?? ''}`);
+      if (needForm) startFiles();
+      return;
+    }
+    if (msg.type === 'zxu') {
+      const z = msg as unknown as { name: string; files?: { name: string; text: string }[]; error?: string; via?: string };
+      if (z.files) {
+        const dives = z.files.filter((f) => isZxu(f.text)).flatMap((f) => {
+          try {
+            return [parseZxu(f.text, z.name)];
+          } catch {
+            return [];
+          }
+        });
+        add(dives);
+      } else {
+        diag('DIVECLOUD', `${z.name}: ${z.error}`);
+        if (z.error === 'noform') {
+          // Direct links do not work: the site's download form is needed once.
+          fileQueue.current.unshift(mine.find((f) => f.name === z.name)!);
+          setFileRun(null);
+          setNeedForm(true);
+          return;
+        }
+        setFileRun((r) => (r ? { ...r, failed: r.failed + 1 } : r));
+      }
+      setTimeout(nextFile, 80);
+      return;
+    }
     if (msg.type === 'page') {
       diag('DIVECLOUD', `Page ${msg.url}`);
       const d = msg.html ? diveFromPage(msg.html, msg.url ?? '') : null;
@@ -111,6 +193,7 @@ export default function DiveCloudScreen() {
   };
 
   const startCrawl = () => {
+    if (mine.length) return startFiles();
     if (!queue.current.length) {
       Alert.alert('Otwórz listę nurkowań', 'Zaloguj się i przejdź do listy swoich nurkowań w DiveCloud, potem stuknij ponownie.');
       return;
@@ -125,7 +208,7 @@ export default function DiveCloudScreen() {
   }, [found, clock.data]);
   const matched = matches.filter((x) => x.m).map((x) => x.m!);
   const withGps = matches.filter((x) => x.m && x.d.lat !== null).length;
-  const crawling = !!crawl && crawl.done < crawl.total;
+  const crawling = (!!crawl && crawl.done < crawl.total) || (!!fileRun && fileRun.done < fileRun.total);
 
   const save = async () => {
     setSaving(true);
@@ -176,11 +259,17 @@ export default function DiveCloudScreen() {
               {found.size ? `Znaleziono ${found.size} nurk. · ${matched.length} w logbooku · ${withGps} z GPS` : 'Zaloguj się do DiveCloud'}
             </Text>
             <Text style={styles.hint}>
-              {crawling
-                ? `Przeglądam strony ${crawl!.done}/${crawl!.total}…`
-                : found.size
-                  ? 'Dopasowanie po czasie trwania i głębokości.'
-                  : 'Konto DiverLog+. Potem otwórz listę nurkowań i stuknij „Pobierz wszystkie”. Hasło wpisujesz tylko na stronie DiveCloud.'}
+              {needForm
+                ? 'Pobierz jedno dowolne nurkowanie ręcznie (Options przy nurkowaniu → Download). Potem reszta pobierze się sama.'
+                : fileRun && fileRun.done < fileRun.total
+                  ? `Pobieram nurkowania ${fileRun.done}/${fileRun.total}…`
+                  : crawl && crawl.done < crawl.total
+                    ? `Przeglądam strony ${crawl.done}/${crawl.total}…`
+                    : found.size
+                      ? `Dopasowanie po czasie trwania i głębokości.${fileRun?.failed ? ` Nieudane: ${fileRun.failed}.` : ''}`
+                      : mine.length
+                        ? `Na liście ${mine.length} nurkowań z Twojego zegarka${otherSerials.length ? ` (pomijam inny komputer: ${otherSerials.join(', ')})` : ''}. Stuknij „Pobierz wszystkie”.`
+                        : 'Konto DiverLog+. Potem otwórz listę nurkowań i stuknij „Pobierz wszystkie”. Hasło wpisujesz tylko na stronie DiveCloud.'}
             </Text>
           </View>
           {loading || crawling ? <ActivityIndicator color={colors.accent} /> : null}

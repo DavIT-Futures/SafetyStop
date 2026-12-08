@@ -32,6 +32,68 @@ export const HOOK_JS = `(function(){
       });
     };
   }
+  // DiveCloud's file list: each dive is a DiverLog+ .zxu file. Downloads go
+  // through a hidden form; remember its fields when the user downloads one by hand.
+  function formFields(f){ var o = {}; for (var i = 0; i < f.elements.length; i++) { var e = f.elements[i]; if (e.name) o[e.name] = e.value; } return o; }
+  function captureForm(f){
+    try {
+      var action = f.action || '';
+      if (!/download/i.test(action)) return;
+      window.__ssForm = { action: action, fields: formFields(f) };
+      post({ type: 'form', action: action, fields: Object.keys(window.__ssForm.fields) });
+    } catch(e){}
+  }
+  var OSUB = HTMLFormElement.prototype.submit;
+  HTMLFormElement.prototype.submit = function(){ captureForm(this); return OSUB.apply(this, arguments); };
+  document.addEventListener('submit', function(e){ captureForm(e.target); }, true);
+  function unzip(buf){
+    var dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength), out = [], eocd = -1;
+    for (var i = buf.length - 22; i >= Math.max(0, buf.length - 70000); i--) if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+    if (eocd < 0) return Promise.reject(new Error('zip'));
+    var n = dv.getUint16(eocd + 10, true), p = dv.getUint32(eocd + 16, true), jobs = [];
+    for (var k = 0; k < n; k++) {
+      var method = dv.getUint16(p + 10, true), size = dv.getUint32(p + 20, true), nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), lo = dv.getUint32(p + 42, true);
+      var name = new TextDecoder().decode(buf.subarray(p + 46, p + 46 + nl));
+      p += 46 + nl + xl + cl;
+      var start = lo + 30 + dv.getUint16(lo + 26, true) + dv.getUint16(lo + 28, true), data = buf.subarray(start, start + size);
+      (function(name, method, data){
+        jobs.push(method === 0 ? Promise.resolve({ name: name, text: new TextDecoder().decode(data) })
+          : new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text().then(function(t){ return { name: name, text: t }; }));
+      })(name, method, data);
+    }
+    return Promise.all(jobs);
+  }
+  function asFiles(r){
+    return r.arrayBuffer().then(function(ab){
+      var b = new Uint8Array(ab);
+      if (b[0] === 0x50 && b[1] === 0x4b) return unzip(b);
+      return [{ name: '', text: new TextDecoder().decode(b) }];
+    });
+  }
+  function isZxu(files){ return files.some(function(f){ return /^\\s*FSH\\|/.test(f.text); }); }
+  window.__ssDownloadItem = function(name, fpath){
+    var base = location.origin, dir = (fpath || '').replace(/\\.\\.\\/images\\/?$/, '');
+    var urls = dir ? [base + dir + name, base + dir.replace(/ALL\\/?$/, '') + name] : [];
+    var i = 0;
+    function viaForm(){
+      var f = window.__ssForm;
+      if (!f) { post({ type: 'zxu', name: name, error: 'noform' }); return; }
+      var body = new URLSearchParams();
+      for (var k in f.fields) body.append(k, k === 'ITEMS' ? name : f.fields[k]);
+      fetch(f.action, { method: 'POST', credentials: 'include', body: body })
+        .then(asFiles)
+        .then(function(files){ post(isZxu(files) ? { type: 'zxu', name: name, via: 'form', files: files } : { type: 'zxu', name: name, error: 'form: ' + (files[0] ? files[0].text.slice(0, 80) : '') }); })
+        .catch(function(e){ post({ type: 'zxu', name: name, error: 'form: ' + e }); });
+    }
+    (function next(){
+      if (i >= urls.length) return viaForm();
+      var u = urls[i++];
+      fetch(u, { credentials: 'include' })
+        .then(function(r){ if (!r.ok) throw new Error(String(r.status)); return asFiles(r); })
+        .then(function(files){ if (isZxu(files)) post({ type: 'zxu', name: name, via: u, files: files }); else next(); })
+        .catch(function(){ next(); });
+    })();
+  };
   window.__ssFetch = function(url){
     fetch(url, { credentials: 'include' })
       .then(function(r){ return r.text().then(function(t){ post({ type: 'fetched', url: url, status: r.status, html: t }); }); })
@@ -42,6 +104,10 @@ export const HOOK_JS = `(function(){
 /** Runs after every page load: reports the page (if it shows a dive) and its links. */
 export const SCAN_JS = `(function(){
   try {
+    var items = Array.prototype.slice.call(document.querySelectorAll('li[id^="DL7_"][name$=".zxu"], li[name$=".zxu"]')).map(function(li){
+      return { name: li.getAttribute('name'), fpath: li.getAttribute('fpath'), manual: li.getAttribute('ismanualdive') === '1' };
+    });
+    if (items.length) window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'files', url: location.href, items: items }));
     var html = document.documentElement.outerHTML;
     var links = Array.prototype.slice.call(document.querySelectorAll('a[href]')).map(function(a){ return a.href; });
     window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'page', url: location.href, title: document.title, html: /Latitude|PDC Model|Dive Date/i.test(html) ? html : null, links: links }));
@@ -180,4 +246,14 @@ export function jsonShape(text: string): string {
   } catch {
     return text.slice(0, 120);
   }
+}
+
+export type CloudFile = { name: string; fpath: string | null; manual: boolean };
+
+/** "7168_209786_20261207094300_5.zxu" → serial, DiverLog+ time, dive number of the day. */
+export function fileInfo(name: string): { serial: string | null; at: string | null; no: number | null } {
+  const m = /^\d+_(\d+)_(\d{14})_(\d+)\.zxu$/i.exec(name);
+  if (!m) return { serial: null, at: null, no: null };
+  const t = m[2];
+  return { serial: m[1], at: `${t.slice(0, 4)}-${t.slice(4, 6)}-${t.slice(6, 8)}T${t.slice(8, 10)}:${t.slice(10, 12)}:${t.slice(12, 14)}`, no: Number(m[3]) };
 }

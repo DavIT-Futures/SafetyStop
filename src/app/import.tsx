@@ -14,6 +14,7 @@ import { formatDate, formatTime } from '@/dive/summary';
 import { applyDiveCloud, applyMatches, applyTripOffsets, saveBoatPosition, tripOffsets } from '@/import/apply';
 import { DiveCloudDive, formatOffset, htmlFromMht, isDiveCloudPage, matchDiveCloud, parseDiveCloud } from '@/import/divecloud';
 import { matchFixes, parseImport, ParsedImport } from '@/import/gpsImport';
+import { isZxu, parseZxu } from '@/import/zxu';
 import { colors, space } from '@/theme';
 
 type Loaded = ParsedImport & { fileName: string };
@@ -107,8 +108,12 @@ export default function ImportScreen() {
     const dc: DiveCloudDive[] = [];
     for (const a of res.assets.slice(1)) {
       try {
-        const html = htmlFromMht(await new File(a.uri).text());
-        if (isDiveCloudPage(html)) dc.push(parseDiveCloud(html, 'file'));
+        const text = await new File(a.uri).text();
+        if (isZxu(text)) dc.push(parseZxu(text, a.name));
+        else {
+          const html = htmlFromMht(text);
+          if (isDiveCloudPage(html)) dc.push(parseDiveCloud(html, 'file'));
+        }
       } catch (e) {
         diag('IMPORT', `${a.name}: ${(e as Error).message}`);
       }
@@ -117,6 +122,11 @@ export default function ImportScreen() {
     setLoaded(null);
     try {
       const raw = await new File(asset.uri).text();
+      if (isZxu(raw)) {
+        dc.unshift(parseZxu(raw, asset.name));
+        addDiveCloud(dc);
+        return;
+      }
       const page = htmlFromMht(raw);
       if (isDiveCloudPage(page)) {
         dc.unshift(parseDiveCloud(page, 'file'));
@@ -243,7 +253,7 @@ export default function ImportScreen() {
         </Text>
       </Card>
 
-      <Button title={busy ?? 'Wybierz plik (DiveCloud .mht, Timeline.json, .uddf)'} icon="document-outline" onPress={pickFile} loading={!!busy} />
+      <Button title={busy ?? 'Wybierz pliki (.zxu z DiveCloud, .mht, Timeline.json, .uddf)'} icon="document-outline" onPress={pickFile} loading={!!busy} />
 
       {loaded && preview ? (
         <Card style={{ gap: space.s }}>

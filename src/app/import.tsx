@@ -3,14 +3,15 @@ import * as DocumentPicker from 'expo-document-picker';
 import { File } from 'expo-file-system';
 import * as Haptics from 'expo-haptics';
 import { useMemo, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Badge, Button, Card, SectionTitle } from '@/components/ui';
-import { deletePosition, DiveTime, listDiveTimes, listPositions } from '@/db/database';
+import { applyClockOffset, deletePosition, DiveTime, listClockDives, listDiveTimes, listPositions } from '@/db/database';
 import { useQuery } from '@/db/store';
 import { diag } from '@/diagnostics';
 import { formatDate, formatTime } from '@/dive/summary';
-import { applyMatches, saveBoatPosition } from '@/import/apply';
+import { applyDiveCloud, applyMatches, saveBoatPosition, tripDiveIds } from '@/import/apply';
+import { DiveCloudDive, formatOffset, htmlFromMht, isDiveCloudPage, matchDiveCloud, parseDiveCloud } from '@/import/divecloud';
 import { matchFixes, parseImport, ParsedImport } from '@/import/gpsImport';
 import { colors, space } from '@/theme';
 
@@ -23,6 +24,9 @@ export default function ImportScreen() {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [overwrite, setOverwrite] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
+  const clock = useQuery(listClockDives);
+  const [dcDives, setDcDives] = useState<DiveCloudDive[]>([]);
+  const [link, setLink] = useState('');
 
   const all = useMemo(() => dives.data ?? [], [dives.data]);
   const noGps = all.filter((d) => d.lat === null).length;
@@ -38,14 +42,93 @@ export default function ImportScreen() {
     return { matches, gps, sites, first, last };
   }, [loaded, all, overwrite]);
 
+  const dcMatches = useMemo(() => {
+    const dives = clock.data ?? [];
+    return dcDives.map((d) => ({ d, m: matchDiveCloud(d, dives) }));
+  }, [dcDives, clock.data]);
+
+  const addDiveCloud = (found: DiveCloudDive[]) =>
+    setDcDives((prev) => {
+      const key = (d: DiveCloudDive) => `${d.at}|${d.durationSec}|${d.maxDepth}`;
+      const seen = new Set(prev.map(key));
+      return [...prev, ...found.filter((d) => !seen.has(key(d)))];
+    });
+
+  const fetchLinks = async () => {
+    const urls = link.match(/https?:\/\/\S+/g) ?? [];
+    if (!urls.length) return;
+    setBusy('Pobieram z DiveCloud…');
+    const found: DiveCloudDive[] = [];
+    const failed: string[] = [];
+    for (const url of urls) {
+      try {
+        const res = await fetch(url);
+        const html = await res.text();
+        if (!isDiveCloudPage(html)) throw new Error('to nie jest nurkowanie z DiveCloud');
+        found.push(parseDiveCloud(html, 'link'));
+      } catch (e) {
+        failed.push(`${url}: ${(e as Error).message}`);
+        diag('IMPORT', `DiveCloud ${url}: ${(e as Error).message}`);
+      }
+    }
+    addDiveCloud(found);
+    setLink('');
+    setBusy(null);
+    if (failed.length) Alert.alert('Nie wszystko się udało', failed.join('\n'));
+  };
+
+  const applyDc = async () => {
+    const matched = dcMatches.filter((x) => x.m).map((x) => x.m!);
+    if (!matched.length) return;
+    setBusy('Zapisuję…');
+    try {
+      const r = await applyDiveCloud(matched, overwrite);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      setDcDives([]);
+      // The most common clock difference: offer it for the rest of the trip.
+      const counts = new Map<number, number>();
+      for (const m of matched) counts.set(m.offsetMin, (counts.get(m.offsetMin) ?? 0) + 1);
+      const [offset] = [...counts.entries()].sort((a, b) => b[1] - a[1])[0];
+      const all = await listClockDives();
+      const trip = [...new Set(matched.flatMap((m) => tripDiveIds(all, m.diveId)))];
+      const rest = all.filter((d) => trip.includes(d.id) && !d.choice && !matched.some((m) => m.diveId === d.id));
+      const summary = `Godzina z telefonu: ${r.times} · GPS: ${r.gps} · miejsca: ${r.sites}`;
+      if (Math.abs(offset) > 2 && rest.length) {
+        Alert.alert('Zapisano', `${summary}\n\nZegarek różni się od telefonu o ${formatOffset(offset)}. Poprawić tak samo ${rest.length} pozostałych nurkowań z tego wyjazdu?`, [
+          { text: 'Nie', style: 'cancel' },
+          { text: 'Popraw', onPress: () => applyClockOffset(rest.map((d) => d.id), offset, 'offset') },
+        ]);
+      } else Alert.alert('Zapisano', summary);
+    } finally {
+      setBusy(null);
+    }
+  };
+
   const pickFile = async () => {
-    const res = await DocumentPicker.getDocumentAsync({ type: '*/*', copyToCacheDirectory: true });
-    if (res.canceled || !res.assets?.[0]) return;
-    const asset = res.assets[0];
+    const res = await DocumentPicker.getDocumentAsync({ type: '*/*', copyToCacheDirectory: true, multiple: true });
+    if (res.canceled || !res.assets?.length) return;
     setBusy('Czytam plik…');
+    const dc: DiveCloudDive[] = [];
+    for (const a of res.assets.slice(1)) {
+      try {
+        const html = htmlFromMht(await new File(a.uri).text());
+        if (isDiveCloudPage(html)) dc.push(parseDiveCloud(html, 'file'));
+      } catch (e) {
+        diag('IMPORT', `${a.name}: ${(e as Error).message}`);
+      }
+    }
+    const asset = res.assets[0];
     setLoaded(null);
     try {
-      const text = await new File(asset.uri).text();
+      const raw = await new File(asset.uri).text();
+      const page = htmlFromMht(raw);
+      if (isDiveCloudPage(page)) {
+        dc.unshift(parseDiveCloud(page, 'file'));
+        addDiveCloud(dc);
+        return;
+      }
+      addDiveCloud(dc);
+      const text = raw;
       // Parsing a large Timeline export takes a moment; let the spinner render first.
       await new Promise((r) => setTimeout(r, 50));
       const parsed = parseImport(text, asset.name);
@@ -100,6 +183,48 @@ export default function ImportScreen() {
         <Text style={styles.muted}>nurkowań bez GPS. Komputer nurkowy nie ma GPS: pozycję trzeba wziąć z telefonu.</Text>
       </Card>
 
+      <SectionTitle>DiverLog+ (DiveCloud)</SectionTitle>
+      <Card style={{ gap: space.s }}>
+        <Text style={styles.text}>
+          DiverLog+ zapisywał godzinę z telefonu, miejsce i GPS. W DiverLog+ udostępnij nurkowanie i wklej tu link (można kilka naraz) albo wybierz zapisaną stronę (.mht).
+        </Text>
+        <TextInput
+          value={link}
+          onChangeText={setLink}
+          placeholder="https://www.divecloud.net/index.php/shares/…"
+          placeholderTextColor={colors.muted}
+          style={styles.input}
+          autoCapitalize="none"
+          autoCorrect={false}
+          multiline
+        />
+        <Button title="Pobierz z linku" icon="cloud-download-outline" variant="secondary" onPress={fetchLinks} disabled={!link.trim() || !!busy} />
+        {dcMatches.length ? (
+          <View style={{ gap: 6 }}>
+            {dcMatches.map(({ d, m }) => (
+              <View key={`${d.at}${d.durationSec}`} style={styles.row}>
+                <Ionicons name={m ? 'checkmark-circle' : 'help-circle-outline'} size={18} color={m ? colors.accent : colors.warning} />
+                <Text style={[styles.match, { flex: 1 }]} numberOfLines={2}>
+                  {d.siteName ?? 'Bez nazwy'} · {formatDate(d.at)} {formatTime(d.at)}
+                  {m
+                    ? Math.abs(m.offsetMin) > 2
+                      ? ` · zegarek ${formatTime(m.watch)} (${formatOffset(m.offsetMin)})`
+                      : ' · ten sam czas'
+                    : ' · nie znaleziono w logbooku'}
+                  {d.lat !== null ? ' · GPS' : ''}
+                </Text>
+              </View>
+            ))}
+            <Button
+              title={`Zapisz z DiverLog+ (${dcMatches.filter((x) => x.m).length})`}
+              icon="checkmark"
+              onPress={applyDc}
+              disabled={!dcMatches.some((x) => x.m) || !!busy}
+            />
+          </View>
+        ) : null}
+      </Card>
+
       <SectionTitle>Oś czasu Google Maps</SectionTitle>
       <Card style={{ gap: space.s }}>
         <Text style={styles.text}>
@@ -115,11 +240,11 @@ export default function ImportScreen() {
       <Card style={{ gap: space.s }}>
         <Text style={styles.text}>UDDF (MacDive, Diving Log, Subsurface, konwertery) albo Subsurface XML: dopasowanie po godzinie startu, z nazwą miejsca.</Text>
         <Text style={styles.hint}>
-          DiverLog+ w telefonie nie eksportuje plików. DiverLog na komputerze (synchronizacja z DiveCloud) zapisuje ZXU bez współrzędnych miejsc.
+          DiverLog na komputerze zapisuje ZXU bez współrzędnych miejsc: dla DiverLog+ użyj linków DiveCloud powyżej.
         </Text>
       </Card>
 
-      <Button title={busy ?? 'Wybierz plik (Timeline.json, .uddf, .xml)'} icon="document-outline" onPress={pickFile} loading={!!busy} />
+      <Button title={busy ?? 'Wybierz plik (DiveCloud .mht, Timeline.json, .uddf)'} icon="document-outline" onPress={pickFile} loading={!!busy} />
 
       {loaded && preview ? (
         <Card style={{ gap: space.s }}>
@@ -194,6 +319,16 @@ const styles = StyleSheet.create({
   text: { color: colors.text, fontSize: 14, lineHeight: 20 },
   muted: { color: colors.muted, fontSize: 13 },
   hint: { color: colors.muted, fontSize: 12, lineHeight: 17 },
+  input: {
+    color: colors.text,
+    fontSize: 14,
+    backgroundColor: colors.background,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 10,
+    padding: space.m,
+    minHeight: 44,
+  },
   result: { color: colors.accent, fontSize: 16, fontWeight: '700' },
   match: { color: colors.text, fontSize: 13 },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.s },

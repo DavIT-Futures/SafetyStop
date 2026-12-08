@@ -48,6 +48,7 @@ function DiveRow({ dive, showDate }: { dive: DiveSummary; showDate: boolean }) {
             {dive.o2 && dive.o2 > 21.5 ? ` · EAN${Math.round(dive.o2)}` : ''}
           </Text>
         </View>
+        {dive.timeConflict ? <Ionicons name="time-outline" size={18} color={colors.warning} /> : null}
         {warnings > 0 ? <Badge text={`⚠ ${warnings}`} tone="warning" /> : null}
         <Ionicons name="chevron-forward" size={18} color={colors.muted} />
       </Pressable>

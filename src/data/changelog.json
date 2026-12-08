@@ -1,6 +1,22 @@
 {
-  "current": "1.1.7",
+  "current": "1.1.8",
   "releases": [
+    {
+      "version": "1.1.8",
+      "date": "2026-12-08",
+      "kind": "update",
+      "title": "DiverLog+, dwie godziny, kopie zapasowe",
+      "features": [
+        "Import z DiverLog+ przez DiveCloud: wklej link udostępnionego nurkowania (kilka naraz) albo wybierz zapisaną stronę .mht; przychodzi godzina z telefonu, miejsce, GPS i notatka",
+        "Dopasowanie po czasie trwania i głębokości, więc działa też przy złym zegarze w komputerze",
+        "Dwie godziny nurkowania: z zegarka i z telefonu. Godzina z telefonu ma pierwszeństwo, a przy różnicy pojawia się ostrzeżenie z wyborem właściwej",
+        "Poprawienie godziny o ±15 min / ±1 h dla jednego nurkowania albo całego wyjazdu; różnica z DiverLog+ może objąć cały wyjazd",
+        "Automatyczne kopie zapasowe logbooka: codziennie, przed aktualizacją bazy, importem, ponownym pobraniem i usunięciem nurkowania",
+        "Ekran „Kopie zapasowe”: udostępnianie (Dysk, e-mail) i przywracanie, także z pliku; przywrócenie zawsze da się cofnąć",
+        "Ręcznie wpisane dane (GPS, miejsca, notatki) nigdy nie są nadpisywane przez import bez Twojej zgody"
+      ],
+      "commits": []
+    },
     {
       "version": "1.1.7",
       "date": "2026-12-08",

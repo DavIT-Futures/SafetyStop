@@ -1,11 +1,25 @@
-import { addPosition, assignSiteByName, listDiveTimes, listPositions, localNow, setDiveGps } from '@/db/database';
+import {
+  addPosition,
+  assignSiteByName,
+  backupNow,
+  ClockDive,
+  fillNotesIfEmpty,
+  listClockDives,
+  listDiveTimes,
+  listPositions,
+  localNow,
+  setDiveGps,
+  setPhoneTime,
+} from '@/db/database';
 import { diag } from '@/diagnostics';
 import { getPosition } from '@/location';
 
+import type { DiveCloudMatch } from './divecloud';
 import { Fix, matchFixes, MatchResult } from './gpsImport';
 
 /** Writes matched positions (and site names) into the logbook. Returns how many dives changed. */
 export async function applyMatches(matches: MatchResult[], source: string, overwrite: boolean): Promise<{ gps: number; sites: number }> {
+  await backupNow(`before-import-${source}`);
   const dives = new Map((await listDiveTimes()).map((d) => [d.id, d]));
   let gps = 0;
   const bySite = new Map<string, { fix: Fix; ids: number[] }>();
@@ -51,4 +65,44 @@ export async function saveBoatPosition(): Promise<{ matched: number } | null> {
   await addPosition({ at: localNow(), lat: pos.lat, lon: pos.lon, accuracy: pos.accuracy });
   diag('GPS', `Boat position saved ${pos.lat.toFixed(5)},${pos.lon.toFixed(5)} ±${Math.round(pos.accuracy ?? 0)} m`);
   return { matched: await applySavedPositions() };
+}
+
+/** Dives on the same trip as the anchor dive (same computer, gaps of at most 3 days, by the computer's clock). */
+export function tripDiveIds(dives: ClockDive[], anchorId: number): number[] {
+  const anchor = dives.find((d) => d.id === anchorId);
+  if (!anchor) return [];
+  const same = dives.filter((d) => d.deviceId === anchor.deviceId).sort((a, b) => a.watch.localeCompare(b.watch));
+  const i = same.findIndex((d) => d.id === anchorId);
+  const day = (w: string) => Date.parse(w.slice(0, 10) + 'T00:00:00Z');
+  let lo = i;
+  let hi = i;
+  while (lo > 0 && day(same[lo].watch) - day(same[lo - 1].watch) <= 3 * 86400000) lo--;
+  while (hi < same.length - 1 && day(same[hi + 1].watch) - day(same[hi].watch) <= 3 * 86400000) hi++;
+  return same.slice(lo, hi + 1).map((d) => d.id);
+}
+
+/** Saves DiverLog+ dives: phone time, GPS, site, memo. Manual data is never overwritten unless asked. */
+export async function applyDiveCloud(matches: DiveCloudMatch[], overwriteGps: boolean): Promise<{ times: number; gps: number; sites: number }> {
+  await backupNow('before-import-diverlog');
+  const dives = new Map((await listClockDives()).map((d) => [d.id, d]));
+  let times = 0;
+  let gps = 0;
+  let sites = 0;
+  for (const m of matches) {
+    const d = dives.get(m.diveId);
+    if (!d) continue;
+    await setPhoneTime(d.id, m.dive.at, 'diverlog');
+    times++;
+    if (m.dive.lat !== null && m.dive.lon !== null && (overwriteGps || d.lat === null)) {
+      await setDiveGps([d.id], m.dive.lat, m.dive.lon, 'diverlog', overwriteGps);
+      gps++;
+    }
+    if (m.dive.siteName && d.siteId === null) {
+      await assignSiteByName([d.id], { name: m.dive.siteName, lat: m.dive.lat, lon: m.dive.lon, region: m.dive.region });
+      sites++;
+    }
+    if (m.dive.memo) await fillNotesIfEmpty(d.id, m.dive.memo);
+  }
+  diag('IMPORT', `DiverLog+: ${matches.length} dives, times ${times}, GPS ${gps}, sites ${sites}`);
+  return { times, gps, sites };
 }

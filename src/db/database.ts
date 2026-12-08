@@ -1,10 +1,13 @@
+import type { File as FsFile } from 'expo-file-system';
 import * as SQLite from 'expo-sqlite';
 
 import type { RawDive } from '@modules/dive-computer';
 
 import { analyzeDive } from '@/dive/analysis';
 import { minTemperature } from '@/dive/summary';
+import { diag } from '@/diagnostics';
 
+import { listBackups, restoreDatabase, snapshotDatabase } from './backup';
 import { notifyDataChanged } from './store';
 
 /* ------------------------------------------------------------------------ */
@@ -50,6 +53,8 @@ export type DiveSummary = {
   siteId: number | null;
   siteName: string | null;
   rating: number | null;
+  /** Phone time differs from the computer's and the user has not chosen which is right. */
+  timeConflict: boolean;
 };
 
 export type DiveDetail = DiveSummary & {
@@ -65,6 +70,13 @@ export type DiveDetail = DiveSummary & {
   buddy: string | null;
   notes: string | null;
   raw: RawDive;
+  /** Time from the dive computer's clock, as downloaded. */
+  watchDatetime: string | null;
+  /** Local time according to the phone (DiverLog+ import or an applied clock difference). */
+  phoneDatetime: string | null;
+  phoneTimeSource: string | null;
+  /** Which time the user confirmed: 'watch' | 'phone'; null = not decided. */
+  timeChoice: 'watch' | 'phone' | null;
 };
 
 export type LogbookStats = {
@@ -163,6 +175,14 @@ const MIGRATIONS: string[] = [
   );
   CREATE INDEX IF NOT EXISTS positions_at ON positions (at);
   `,
+  // 5: two times per dive: the computer's clock and the phone's (e.g. from DiverLog+)
+  `
+  ALTER TABLE dives ADD COLUMN watch_datetime TEXT;
+  ALTER TABLE dives ADD COLUMN phone_datetime TEXT;
+  ALTER TABLE dives ADD COLUMN phone_time_source TEXT;
+  ALTER TABLE dives ADD COLUMN time_choice TEXT;
+  UPDATE dives SET watch_datetime = datetime;
+  `,
 ];
 
 /** True if the computer reported a mandatory decompression stop during the dive. */
@@ -191,6 +211,10 @@ export function getDb(): Promise<SQLite.SQLiteDatabase> {
       await conn.execAsync('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
       const row = await conn.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
       let current = row?.user_version ?? 0;
+      if (current > 0 && current < MIGRATIONS.length) {
+        // Snapshot before changing the schema of an existing logbook.
+        await snapshotDatabase(conn, `before-v${current + 1}`).catch((e: Error) => diag('BACKUP', `Pre-migration backup failed: ${e.message}`));
+      }
       while (current < MIGRATIONS.length) {
         await conn.withTransactionAsync(async () => {
           await conn.execAsync(MIGRATIONS[current]);
@@ -287,11 +311,12 @@ export async function insertDive(deviceId: number, dive: RawDive): Promise<numbe
   const o2 = dive.gasmixes[0]?.o2 ?? null;
   const result = await conn.runAsync(
     `INSERT OR IGNORE INTO dives
-      (device_id, fingerprint, datetime, duration_sec, max_depth, avg_depth, temp_min, o2,
+      (device_id, fingerprint, datetime, watch_datetime, duration_sec, max_depth, avg_depth, temp_min, o2,
        ascent_warnings, fast_ascents, max_ascent_rate, had_deco, raw)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     deviceId,
     dive.fingerprint,
+    dive.datetime ?? null,
     dive.datetime ?? null,
     dive.durationSec ?? null,
     dive.maxDepth ?? null,
@@ -332,10 +357,14 @@ export async function listDivePoints(): Promise<{ id: number; lat: number; lon: 
   );
 }
 
+/** Phone and computer times differ by more than 2 minutes and the user has not chosen yet. */
+const TIME_CONFLICT_SQL = `(d.phone_datetime IS NOT NULL AND d.time_choice IS NULL
+  AND ABS(strftime('%s', d.phone_datetime) - strftime('%s', COALESCE(d.watch_datetime, d.datetime))) > 120)`;
+
 const SUMMARY_SELECT = `
   SELECT d.id, d.datetime, d.duration_sec, d.max_depth, d.avg_depth, d.temp_min, d.o2,
          d.ascent_warnings, d.fast_ascents, d.max_ascent_rate, d.site_id, d.rating,
-         s.name AS site_name,
+         s.name AS site_name, ${TIME_CONFLICT_SQL} AS time_conflict,
          (SELECT COUNT(*) FROM dives d2
            WHERE COALESCE(d2.datetime, '') < COALESCE(d.datetime, '')
               OR (COALESCE(d2.datetime, '') = COALESCE(d.datetime, '') AND d2.id <= d.id)) AS number
@@ -355,6 +384,7 @@ type SummaryRow = {
   max_ascent_rate: number | null;
   site_id: number | null;
   site_name: string | null;
+  time_conflict: number;
   rating: number | null;
 };
 
@@ -373,6 +403,7 @@ const toSummary = (r: SummaryRow): DiveSummary => ({
   siteId: r.site_id,
   siteName: r.site_name,
   rating: r.rating,
+  timeConflict: !!r.time_conflict,
 });
 
 export async function listDives(filter: { siteId?: number } = {}): Promise<DiveSummary[]> {
@@ -400,9 +431,14 @@ export async function getDive(id: number): Promise<DiveDetail | null> {
     buddy: string | null;
     notes: string | null;
     raw: string;
+    watch_datetime: string | null;
+    phone_datetime: string | null;
+    phone_time_source: string | null;
+    time_choice: 'watch' | 'phone' | null;
   }>(
     `SELECT d.lat, d.lon, d.gps_source, s.lat AS site_lat, s.lon AS site_lon,
-            d.device_id, dv.model AS device_model, d.fingerprint, d.buddy, d.notes, d.raw
+            d.device_id, dv.model AS device_model, d.fingerprint, d.buddy, d.notes, d.raw,
+            d.watch_datetime, d.phone_datetime, d.phone_time_source, d.time_choice
      FROM dives d LEFT JOIN devices dv ON dv.id = d.device_id LEFT JOIN sites s ON s.id = d.site_id WHERE d.id = ?`,
     id,
   );
@@ -420,6 +456,10 @@ export async function getDive(id: number): Promise<DiveDetail | null> {
     buddy: row.buddy,
     notes: row.notes,
     raw: JSON.parse(row.raw) as RawDive,
+    watchDatetime: row.watch_datetime ?? summary.datetime,
+    phoneDatetime: row.phone_datetime,
+    phoneTimeSource: row.phone_time_source,
+    timeChoice: row.time_choice,
   };
 }
 
@@ -475,6 +515,7 @@ export async function countUnassignedOnDay(datetime: string, exceptId: number): 
 }
 
 export async function deleteDive(id: number): Promise<void> {
+  await backupNow('before-delete');
   const conn = await getDb();
   await conn.runAsync('DELETE FROM dives WHERE id = ?', id);
   notifyDataChanged();
@@ -786,4 +827,155 @@ export async function assignSiteByName(
   const marks = diveIds.map(() => '?').join(',');
   await conn.runAsync(`UPDATE dives SET site_id = ? WHERE site_id IS NULL AND id IN (${marks})`, id, ...diveIds);
   notifyDataChanged();
+}
+
+/* ------------------------------------------------------------------------ */
+/* Two times: dive computer clock vs phone                                  */
+/* ------------------------------------------------------------------------ */
+
+const shiftWall = (wall: string, minutes: number) => new Date(Date.parse(wall.slice(0, 19) + 'Z') + minutes * 60000).toISOString().slice(0, 19);
+const wallDiffMin = (a: string, b: string) => Math.round((Date.parse(a.slice(0, 19) + 'Z') - Date.parse(b.slice(0, 19) + 'Z')) / 60000);
+
+/**
+ * Stores the phone's time for a dive. The phone's time is preferred: when it
+ * differs from the computer's, it becomes the displayed time until the user
+ * picks one (unless they already did).
+ */
+export async function setPhoneTime(id: number, phoneDatetime: string, source: string): Promise<void> {
+  const conn = await getDb();
+  await conn.runAsync(
+    `UPDATE dives SET phone_datetime = ?, phone_time_source = ?,
+       datetime = CASE WHEN time_choice IS NULL OR time_choice = 'phone' THEN ? ELSE datetime END
+     WHERE id = ?`,
+    phoneDatetime,
+    source,
+    phoneDatetime,
+    id,
+  );
+  notifyDataChanged();
+}
+
+/** The user's decision which time is right; clears the warning. */
+export async function chooseDiveTime(id: number, choice: 'watch' | 'phone'): Promise<void> {
+  const conn = await getDb();
+  await conn.runAsync(
+    `UPDATE dives SET time_choice = ?,
+       datetime = CASE WHEN ? = 'phone' THEN COALESCE(phone_datetime, datetime) ELSE COALESCE(watch_datetime, datetime) END
+     WHERE id = ?`,
+    choice,
+    choice,
+    id,
+  );
+  notifyDataChanged();
+}
+
+export type ClockDive = {
+  id: number;
+  deviceId: number | null;
+  watch: string;
+  phone: string | null;
+  choice: string | null;
+  durationSec: number | null;
+  maxDepth: number | null;
+  lat: number | null;
+  siteId: number | null;
+};
+
+export async function listClockDives(): Promise<ClockDive[]> {
+  const conn = await getDb();
+  const rows = await conn.getAllAsync<{
+    id: number;
+    device_id: number | null;
+    watch: string | null;
+    phone_datetime: string | null;
+    time_choice: string | null;
+    duration_sec: number | null;
+    max_depth: number | null;
+    lat: number | null;
+    site_id: number | null;
+  }>(
+    `SELECT id, device_id, COALESCE(watch_datetime, datetime) AS watch, phone_datetime, time_choice, duration_sec, max_depth, lat, site_id
+     FROM dives WHERE COALESCE(watch_datetime, datetime) IS NOT NULL ORDER BY watch`,
+  );
+  return rows.map((r) => ({
+    id: r.id,
+    deviceId: r.device_id,
+    watch: r.watch!,
+    phone: r.phone_datetime,
+    choice: r.time_choice,
+    durationSec: r.duration_sec,
+    maxDepth: r.max_depth,
+    lat: r.lat,
+    siteId: r.site_id,
+  }));
+}
+
+/**
+ * Applies a clock difference (phone − computer, minutes) to dives and confirms
+ * the phone time for them. Dives where the user already chose stay untouched.
+ */
+export async function applyClockOffset(ids: number[], offsetMin: number, source: string, force = false): Promise<number> {
+  const conn = await getDb();
+  let n = 0;
+  for (const d of (await listClockDives()).filter((x) => ids.includes(x.id) && (force || !x.choice))) {
+    const phone = shiftWall(d.watch, offsetMin);
+    await conn.runAsync(
+      `UPDATE dives SET phone_datetime = ?, phone_time_source = ?, time_choice = 'phone', datetime = ? WHERE id = ?`,
+      d.phone && Math.abs(wallDiffMin(d.phone, phone)) <= 2 ? d.phone : phone,
+      d.phone && Math.abs(wallDiffMin(d.phone, phone)) <= 2 ? 'diverlog' : source,
+      d.phone && Math.abs(wallDiffMin(d.phone, phone)) <= 2 ? d.phone : phone,
+      d.id,
+    );
+    n++;
+  }
+  notifyDataChanged();
+  return n;
+}
+
+export async function countTimeConflicts(): Promise<{ count: number; firstId: number | null }> {
+  const conn = await getDb();
+  const row = await conn.getFirstAsync<{ n: number; first: number | null }>(
+    `SELECT COUNT(*) AS n, MIN(d.id) AS first FROM dives d WHERE ${TIME_CONFLICT_SQL}`,
+  );
+  return { count: row?.n ?? 0, firstId: row?.first ?? null };
+}
+
+/** Notes: only fills them in when empty (never overwrites what the user wrote). */
+export async function fillNotesIfEmpty(id: number, notes: string): Promise<void> {
+  const conn = await getDb();
+  await conn.runAsync(`UPDATE dives SET notes = ? WHERE id = ? AND (notes IS NULL OR TRIM(notes) = '')`, notes, id);
+}
+
+/* ------------------------------------------------------------------------ */
+/* Backups                                                                  */
+/* ------------------------------------------------------------------------ */
+
+/** Snapshot of the whole logbook now (see backup.ts). Never throws. */
+export async function backupNow(reason: string): Promise<boolean> {
+  try {
+    await snapshotDatabase(await getDb(), reason);
+    return true;
+  } catch (e) {
+    diag('BACKUP', `Backup (${reason}) failed: ${(e as Error).message}`);
+    return false;
+  }
+}
+
+/** One automatic snapshot per day the app is opened. */
+export async function dailyBackup(): Promise<void> {
+  const today = localNow().slice(0, 10);
+  const last = listBackups()[0];
+  if (last?.date.startsWith(today)) return;
+  const conn = await getDb();
+  const n = await conn.getFirstAsync<{ n: number }>('SELECT COUNT(*) AS n FROM dives');
+  if (!n?.n) return;
+  await backupNow('daily');
+}
+
+/** Replaces the logbook with a snapshot; the caller reloads the app. */
+export async function restoreFromBackup(file: FsFile): Promise<void> {
+  const conn = await getDb();
+  await restoreDatabase(conn, file);
+  db = null;
+  ready = null;
 }

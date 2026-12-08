@@ -7,9 +7,33 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 let version = 0;
 const listeners = new Set<() => void>();
 
+let held = 0;
+let pending = false;
+
 export function notifyDataChanged(): void {
+  if (held > 0) {
+    pending = true;
+    return;
+  }
   version++;
   listeners.forEach((l) => l());
+}
+
+/**
+ * Runs many writes with one refresh at the end: every screen re-querying after
+ * each of hundreds of writes makes a bulk import crawl.
+ */
+export async function batchChanges<T>(fn: () => Promise<T>): Promise<T> {
+  held++;
+  try {
+    return await fn();
+  } finally {
+    held--;
+    if (held === 0 && pending) {
+      pending = false;
+      notifyDataChanged();
+    }
+  }
 }
 
 function subscribe(listener: () => void) {

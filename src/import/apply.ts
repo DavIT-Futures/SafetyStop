@@ -15,6 +15,7 @@ import {
   setPhoneTime,
   updateDevice,
 } from '@/db/database';
+import { batchChanges } from '@/db/store';
 import { diag } from '@/diagnostics';
 import { getPosition } from '@/location';
 
@@ -88,13 +89,26 @@ export function tripDiveIds(dives: ClockDive[], anchorId: number): number[] {
 }
 
 /** Saves DiverLog+ dives: phone time, GPS, site, memo. Manual data is never overwritten unless asked. */
-export async function applyDiveCloud(matches: DiveCloudMatch[], overwriteGps: boolean): Promise<{ times: number; gps: number; sites: number }> {
-  await backupNow('before-import-diverlog');
+export type ImportProgress = (done: number, total: number, phase: string) => void;
+
+export async function applyDiveCloud(
+  matches: DiveCloudMatch[],
+  overwriteGps: boolean,
+  onProgress?: ImportProgress,
+  total = matches.length,
+  skipBackup = false,
+): Promise<{ times: number; gps: number; sites: number }> {
+  if (!skipBackup) {
+    onProgress?.(0, total, 'Kopia zapasowa logbooka');
+    await backupNow('before-import-diverlog');
+  }
   const dives = new Map((await listClockDives()).map((d) => [d.id, d]));
   let times = 0;
   let gps = 0;
   let sites = 0;
+  let i = 0;
   for (const m of matches) {
+    onProgress?.(i++, total, 'Uzupełniam nurkowania: godzina, GPS, miejsce');
     const d = dives.get(m.diveId);
     if (!d) continue;
     await setPhoneTime(d.id, m.dive.at, 'diverlog');
@@ -149,8 +163,19 @@ export async function applyTripOffsets(groups: { offsetMin: number; ids: number[
 export async function applyDiveCloudPlan(
   plan: DiveCloudPlan,
   texts: Map<ZxuDive, string>,
+  onProgress?: ImportProgress,
 ): Promise<{ times: number; gps: number; sites: number; addedOwn: number; addedOther: number }> {
-  const r = await applyDiveCloud(plan.matches, false); // makes a backup first
+  return batchChanges(() => runPlan(plan, texts, onProgress));
+}
+
+async function runPlan(plan: DiveCloudPlan, texts: Map<ZxuDive, string>, onProgress?: ImportProgress) {
+  const otherCount = [...plan.other.values()].reduce((n, l) => n + l.length, 0);
+  const total = plan.matches.length + plan.addOwn.length + otherCount;
+  let done = 0;
+  onProgress?.(0, total, 'Kopia zapasowa logbooka');
+  await backupNow('before-import-diverlog');
+  const r = await applyDiveCloud(plan.matches, false, onProgress, total, true);
+  done = plan.matches.length;
   for (const l of plan.learnSerial) await updateDevice(l.deviceId, { serial: Number(l.serial) });
   const add = async (deviceId: number, z: ZxuDive) => {
     const text = texts.get(z);
@@ -166,12 +191,19 @@ export async function applyDiveCloudPlan(
     return id !== null;
   };
   let addedOwn = 0;
-  for (const { dive, deviceId } of plan.addOwn) if (await add(deviceId, dive)) addedOwn++;
+  for (const { dive, deviceId } of plan.addOwn) {
+    onProgress?.(done++, total, 'Dodaję brakujące nurkowania z Twojego zegarka');
+    if (await add(deviceId, dive)) addedOwn++;
+  }
   let addedOther = 0;
   for (const [serial, dives] of plan.other) {
     const deviceId = await importedDevice(serial, dives[0]?.model ?? null);
-    for (const z of dives) if (await add(deviceId, z)) addedOther++;
+    for (const z of dives) {
+      onProgress?.(done++, total, `Dodaję nurkowania z innego zegarka (${serial})`);
+      if (await add(deviceId, z)) addedOther++;
+    }
   }
+  onProgress?.(total, total, 'Gotowe');
   diag('IMPORT', `DiveCloud plan: matched ${plan.matches.length}, added own ${addedOwn}, other ${addedOther}`);
   return { ...r, addedOwn, addedOther };
 }

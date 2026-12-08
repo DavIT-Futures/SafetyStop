@@ -1,6 +1,16 @@
 {
-  "current": "1.2.0",
+  "current": "1.2.1",
   "releases": [
+    {
+      "version": "1.2.1",
+      "date": "2026-12-08",
+      "kind": "update",
+      "title": "Włączone logowanie Google",
+      "features": [
+        "Przycisk „Zaloguj przez Google” w Więcej → Konto i chmura (wymaga APK 1.2.0)"
+      ],
+      "commits": []
+    },
     {
       "version": "1.2.0",
       "date": "2026-12-08",

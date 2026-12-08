@@ -7,6 +7,12 @@ https://davit-futures.github.io/SafetyStop/#wersje
 
 Numeracja: `1.1.x` = build APK 1.1.0 + aktualizacje w tle (x). Pierwsze buildy miały domyślny numer 1.0.0 z szablonu, dlatego 0.2.0 jest późniejsza.
 
+## 1.2.1 — Włączone logowanie Google
+
+_2026-12-08 · aktualizacja w tle_
+
+- Przycisk „Zaloguj przez Google” w Więcej → Konto i chmura (wymaga APK 1.2.0)
+
 ## 1.2.0 — Logowanie Google i kopia na Dysku Google
 
 _2026-12-08 · nowy APK (build 4)_

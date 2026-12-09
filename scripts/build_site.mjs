@@ -84,6 +84,7 @@ const FEATURES = [
   ['import', T('Import z DiverLog+', 'Import from DiverLog+'), T('Logujesz się do DiveCloud w aplikacji i jednym stuknięciem pobierasz wszystkie nurkowania: godzinę z telefonu, GPS, miejsca i notatki.', 'Sign in to DiveCloud inside the app and get all your dives with one tap: phone time, GPS, sites and notes.')],
   ['drive', T('Kopia na Dysku Google', 'Google Drive backup'), T('Logowanie kontem Google i codzienna kopia logbooka w widocznym folderze „SafetyStop” na Twoim Dysku. Nowy telefon? Zaloguj się i przywróć.', 'Sign in with Google and get a daily logbook backup in a visible "SafetyStop" folder on your Drive. New phone? Sign in and restore.')],
   ['dup', T('Duplikaty i dwie godziny', 'Duplicates and two clocks'), T('Wykrywa to samo nurkowanie zapisane dwa razy po profilu, nie po dacie. Zegarek i telefon mają osobne godziny, a Ty wybierasz prawdziwą.', 'Finds the same dive saved twice by its profile, not by its date. The watch and phone times are stored separately and you pick the right one.')],
+  ['people', T('Grupy ze znajomymi', 'Groups with friends'), T('Wspólna baza miejsc z ekipą, z którą nurkujesz. Zapraszasz kodem albo linkiem, sam wybierasz, co udostępniasz, a miejsca bez GPS dostają pozycję od znajomych.', 'One site database with the people you dive with. Invite with a code or link, choose what you share, and your sites without GPS get positions from friends.')],
   ['map', T('Mapa i satelita', 'Map and satellite'), T('OpenStreetMap i zdjęcia satelitarne raf, klastry tysięcy miejsc, Twoje miejsca i wybór punktu jednym stuknięciem.', 'OpenStreetMap and satellite imagery of reefs, clusters of thousands of sites, your own sites and picking a point with one tap.')],
   ['plane', T('Nie leć przed…', 'Don\'t fly before…'), T('Odliczanie do bezpiecznego lotu po nurkowaniach według minimalnych przerw DAN.', 'Countdown to a safe flight after diving, based on the DAN minimum intervals.')],
   ['stats', T('Ekran Start i statystyki', 'Home screen and statistics'), T('Kraje z flagami, bieżący wyjazd, rekordy, ulubione miejsca i postępy w spokojnym wynurzaniu.', 'Countries with flags, the current trip, records, favourite sites and progress towards calmer ascents.')],
@@ -104,6 +105,7 @@ const ICONS = {
   drive: '<path d="M8 3h8l6 11-4 7H6l-4-7z"/><path d="M8 3l6 11H22M16 3L6 21M2 14h12"/>',
   dup: '<rect x="3" y="7" width="12" height="12" rx="2"/><path d="M9 7V5a2 2 0 012-2h8a2 2 0 012 2v8a2 2 0 01-2 2h-4"/>',
   lang: '<path d="M4 5h8M8 3v2M6 5c0 4 3 7 6 8M10 5c0 4-3 7-6 8"/><path d="M13 21l4-10 4 10M14.5 17.5h5"/>',
+  people: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0113 0"/><circle cx="17" cy="9" r="2.8"/><path d="M15.5 14.2A5.5 5.5 0 0121.5 20"/>',
   cloud: '<path d="M7 18a5 5 0 01-.5-10A6 6 0 0118 9a4.5 4.5 0 01-1 9H7z"/><path d="M12 11v6M9.5 14.5L12 17l2.5-2.5"/>',
 };
 const icon = (k) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[k]}</svg>`;
@@ -294,7 +296,7 @@ ${lang === 'pl' ? `<script>try{var l=localStorage.getItem('lang');if(l==='en'||(
   <p class="flow">${T('zegarek ⇄ Bluetooth ⇄ libdivecomputer ⇄ moduł natywny ⇄ logbook w telefonie ⇄ Twój Dysk Google', 'watch ⇄ Bluetooth ⇄ libdivecomputer ⇄ native module ⇄ logbook on the phone ⇄ your Google Drive')}</p>
   <div class="two" style="margin-top:28px">
     <div class="card"><h4 style="margin-top:0">${T('Dane miejsc nurkowych', 'Dive site data')}</h4><p class="note">${T(`Miejsca oznaczone jako nurkowe w OpenStreetMap, nazwane rafy i wraki z OpenStreetMap i GeoNames jako kandydaci, ręcznie sprawdzone miejsca z aliasami nazw. Kraje z Natural Earth. Baza budowana automatycznie przez GitHub Actions (stan: ${esc(sites.generated)}).`, `Sites tagged for diving in OpenStreetMap, named reefs and wrecks from OpenStreetMap and GeoNames as candidates, hand-checked sites with name aliases. Countries from Natural Earth. Built automatically by GitHub Actions (as of ${esc(sites.generated)}).`)}</p></div>
-    <div class="card"><h4 style="margin-top:0">${T('Twoje dane', 'Your data')}</h4><p class="note">${T('Logbook jest w telefonie. Kopia idzie na Twój własny Dysk Google (aplikacja widzi tylko swoje pliki). Wspólna baza miejsc ze znajomymi jest w przygotowaniu.', 'The logbook lives on your phone. Backups go to your own Google Drive (the app only sees its own files). A shared site database with friends is on the way.')}</p></div>
+    <div class="card"><h4 style="margin-top:0">${T('Twoje dane', 'Your data')}</h4><p class="note">${T('Logbook jest w telefonie. Kopia idzie na Twój własny Dysk Google (aplikacja widzi tylko swoje pliki). Do grupy trafiają tylko miejsca, które sam zaznaczysz; nurkowania zostają prywatne.', 'The logbook lives on your phone. Backups go to your own Google Drive (the app only sees its own files). A group only gets the sites you check yourself; your dives stay private.')}</p></div>
     <div class="card"><h4 style="margin-top:0">${T('Aktualizacje', 'Updates')}</h4><p class="note">${T(`Wersja <b>${esc(changelog.current)}</b> = APK ${esc(latestBuild?.version ?? '')} + aktualizacje w tle. Nowy APK jest potrzebny tylko przy zmianach w kodzie natywnym; wersja wykonawcza liczona z fingerprintu pilnuje zgodności.`, `Version <b>${esc(changelog.current)}</b> = APK ${esc(latestBuild?.version ?? '')} + background updates. A new APK is only needed for native code changes; a fingerprint-based runtime version keeps them compatible.`)}</p></div>
   </div>
 </div></section>
@@ -354,7 +356,65 @@ npx expo run:android    # development build</pre></div>
 return html;
 }
 
+/** Invite landing page: /join/?c=CODE opens the app (or offers the APK). */
+function joinPage() {
+  return `<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SafetyStop — zaproszenie do grupy</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="../icon.png">
+<style>
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: radial-gradient(900px 400px at 50% -10%, rgba(46,196,182,.2), transparent 60%), #06141F; color: #E8F4FA; font: 16px/1.5 system-ui, -apple-system, sans-serif; }
+  main { max-width: 420px; padding: 32px 24px; text-align: center; }
+  img { width: 72px; height: 72px; border-radius: 18px; }
+  h1 { font-size: 26px; margin: 16px 0 6px; }
+  p { color: #9FC0D2; margin: 8px 0; }
+  .code { font-size: 34px; font-weight: 800; letter-spacing: 6px; color: #2EC4B6; margin: 18px 0; font-variant-numeric: tabular-nums; }
+  a.btn { display: block; margin: 12px 0; padding: 14px 18px; border-radius: 14px; font-weight: 700; text-decoration: none; }
+  .primary { background: #2EC4B6; color: #04211E; } .secondary { border: 1px solid #1C3A4F; color: #E8F4FA; background: #0E2433; }
+  small { color: #7FA3B8; display: block; margin-top: 18px; }
+</style>
+</head>
+<body>
+<main>
+  <img src="../icon.png" alt="">
+  <h1 id="t">Zaproszenie do grupy</h1>
+  <p id="s">Wspólna baza miejsc nurkowych w SafetyStop.</p>
+  <div class="code" id="code">—</div>
+  <a class="btn primary" id="open" href="#">Otwórz w SafetyStop</a>
+  <a class="btn secondary" id="apk" href="${APK}">Nie masz aplikacji? Pobierz APK</a>
+  <small id="h">Albo w aplikacji: Więcej → Grupy znajomych → Dołącz kodem.</small>
+</main>
+<script>
+  var code = (new URLSearchParams(location.search).get('c') || '').replace(/[^0-9A-Za-z]/g, '').toUpperCase();
+  document.getElementById('code').textContent = code || '—';
+  var en = !/^pl/i.test(navigator.language || '');
+  if (en) {
+    document.documentElement.lang = 'en';
+    document.title = 'SafetyStop — group invite';
+    document.getElementById('t').textContent = 'Group invite';
+    document.getElementById('s').textContent = 'A shared dive site database in SafetyStop.';
+    document.getElementById('open').textContent = 'Open in SafetyStop';
+    document.getElementById('apk').textContent = "Don't have the app? Download the APK";
+    document.getElementById('h').textContent = 'Or in the app: More → Friends\u2019 groups → Join with a code.';
+  }
+  var fallback = encodeURIComponent(location.href.split('?')[0].replace(/join[/]?$/, '') + (en ? 'en/' : '') + '#pobierz');
+  var android = /android/i.test(navigator.userAgent);
+  document.getElementById('open').href = android
+    ? 'intent://join?code=' + code + '#Intent;scheme=safetystop;package=com.davitfutures.safetystop;S.browser_fallback_url=' + fallback + ';end'
+    : 'safetystop://join?code=' + code;
+</script>
+</body>
+</html>
+`;
+}
+
 mkdirSync(join(OUT, 'en'), { recursive: true });
+mkdirSync(join(OUT, 'join'), { recursive: true });
+writeFileSync(join(OUT, 'join', 'index.html'), joinPage());
 const pl = page('pl');
 const en = page('en');
 writeFileSync(join(OUT, 'index.html'), pl);

@@ -137,6 +137,7 @@ export default function MoreScreen() {
       <View style={styles.group}>
         <Row icon="stats-chart-outline" label={tr('Statystyki')} onPress={() => router.push('/stats')} />
         <Row icon="navigate-outline" label={tr('Import GPS i miejsc')} onPress={() => router.push('/import')} />
+        <Row icon="people-outline" label={tr('Grupy znajomych')} onPress={() => router.push('/groups')} />
         <Row icon="cloud-outline" label={tr('Konto i chmura')} onPress={() => router.push('/cloud')} />
         <Row icon="shield-checkmark-outline" label={tr('Kopie zapasowe')} onPress={() => router.push('/backups')} />
         <Row icon="share-outline" label={tr('Eksportuj logbook (JSON)')} onPress={exportLogbook} />

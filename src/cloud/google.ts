@@ -44,11 +44,22 @@ const emit = (u: User | null) => {
 };
 
 /** Also signs in to Supabase with the same Google account (for groups and sharing). */
-async function linkSupabase(u: User) {
+async function linkSupabase(u: User): Promise<string | null> {
   const c = cloud();
-  if (!c || !u.idToken) return;
+  if (!c || !u.idToken) return null;
   const { error } = await c.auth.signInWithIdToken({ provider: 'google', token: u.idToken });
   if (error) diag('CLOUD', `Supabase sign-in with Google failed: ${error.message}`);
+  return error?.message ?? null;
+}
+
+/** Signs in to Supabase again with a fresh Google token (it is valid for an hour). */
+export async function refreshSupabaseLink(): Promise<void> {
+  setup();
+  const res = await GoogleSignin.signInSilently();
+  if (res.type !== 'success') throw new Error(tr('Zaloguj się przez Google, żeby korzystać z grup.'));
+  emit(res.data);
+  const error = await linkSupabase(res.data);
+  if (error) throw new Error(tr('Logowanie do grup nie powiodło się: {error}', { error }));
 }
 
 export async function googleSignIn(): Promise<User | null> {

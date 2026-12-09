@@ -15,13 +15,17 @@ import { colors, space } from '@/theme';
 import { tr } from '@/i18n';
 
 const REASONS: Record<string, string> = {
-  daily: 'codzienna',
+  daily: tr('codzienna'),
   manual: tr('ręczna'),
+  'before-delete': tr('przed usunięciem'),
+  'before-merge': tr('przed połączeniem duplikatów'),
+  'before-site-gps': tr('przed zapisem GPS miejsc'),
+  'before-group': tr('przed miejscami od znajomych'),
   'before-resync': tr('przed ponownym pobraniem'),
   'before-restore': tr('przed przywróceniem'),
 };
 const reasonLabel = (r: string) =>
-  REASONS[r] ?? (r.startsWith('before-v') ? tr('przed aktualizacją bazy') : r.startsWith('before-import') ? tr('przed importem') : r || 'kopia');
+  REASONS[r] ?? (r.startsWith('before-v') ? tr('przed aktualizacją bazy') : r.startsWith('before-import') ? tr('przed importem') : r || tr('kopia'));
 
 /** Automatic logbook snapshots: list, share off the phone, restore. */
 export default function BackupsScreen() {

@@ -1,6 +1,26 @@
 {
-  "current": "1.6.1",
+  "current": "1.6.2",
   "releases": [
+    {
+      "version": "1.6.2",
+      "date": "2026-12-09",
+      "kind": "update",
+      "title": "Krótsze menu „Więcej”",
+      "features": [
+        "„Więcej” ma teraz trzy krótkie grupy: Nurkowania, Znajomi i kopie, Aplikacja",
+        "Język, wygląd i komputery nurkowe są w nowym ekranie Ustawienia",
+        "Aktualizacje, diagnostyka i szczegóły techniczne są w ekranie Pomoc i informacje",
+        "Eksport logbooka do JSON przeniesiony do Kopii zapasowych"
+      ],
+      "title_en": "Shorter \"More\" menu",
+      "features_en": [
+        "\"More\" now has three short groups: Dives, Friends and backups, App",
+        "Language, theme and dive computers are on a new Settings screen",
+        "Updates, diagnostics and technical details are on the Help and info screen",
+        "Logbook JSON export moved to Backups"
+      ],
+      "commits": []
+    },
     {
       "version": "1.6.1",
       "date": "2026-12-09",

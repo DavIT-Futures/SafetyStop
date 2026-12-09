@@ -63,6 +63,8 @@ export default function RootLayout() {
         <Stack.Screen name="groups" options={{ title: tr('Grupy znajomych') }} />
         <Stack.Screen name="group/[id]" options={{ title: tr('Grupa') }} />
         <Stack.Screen name="group-share" options={{ title: tr('Udostępnij miejsca'), presentation: 'modal' }} />
+        <Stack.Screen name="settings" options={{ title: tr('Ustawienia') }} />
+        <Stack.Screen name="about" options={{ title: tr('Pomoc i informacje') }} />
         <Stack.Screen name="join" options={{ title: tr('Dołącz do grupy') }} />
       </Stack>
       <LiveUpdateBanner />

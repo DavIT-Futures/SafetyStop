@@ -8,7 +8,7 @@ import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 
 import { Button, Card, SectionTitle } from '@/components/ui';
 import { Backup, listBackups } from '@/db/backup';
-import { backupNow, restoreFromBackup } from '@/db/database';
+import { backupNow, exportAll, restoreFromBackup } from '@/db/database';
 import { formatDate, formatTime } from '@/dive/summary';
 import { colors, space } from '@/theme';
 
@@ -32,6 +32,18 @@ export default function BackupsScreen() {
   const [list, setList] = useState<Backup[]>(() => listBackups());
   const [busy, setBusy] = useState(false);
   const refresh = () => setList(listBackups());
+
+  const exportLogbook = async () => {
+    try {
+      const data = await exportAll();
+      const file = new File(Paths.cache, `safetystop-logbook-${new Date().toISOString().slice(0, 10)}.json`);
+      file.create({ overwrite: true });
+      await file.write(JSON.stringify(data, null, 1));
+      await Sharing.shareAsync(file.uri, { mimeType: 'application/json', dialogTitle: tr('Eksport logbooka') });
+    } catch (e) {
+      Alert.alert(tr('Eksport'), tr('Nie udało się: {message}', { message: (e as Error).message }));
+    }
+  };
 
   const makeNow = async () => {
     setBusy(true);
@@ -107,6 +119,7 @@ export default function BackupsScreen() {
         </Card>
       ))}
       <Button title={tr('Przywróć z pliku…')} icon="folder-open-outline" variant="secondary" onPress={restoreFromFile} disabled={busy} />
+      <Button title={tr('Eksportuj logbook (JSON)')} icon="share-outline" variant="secondary" onPress={exportLogbook} disabled={busy} />
     </ScrollView>
   );
 }

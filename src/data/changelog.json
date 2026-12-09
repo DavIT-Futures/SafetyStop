@@ -1,6 +1,20 @@
 {
-  "current": "1.6.5",
+  "current": "1.6.6",
   "releases": [
+    {
+      "version": "1.6.6",
+      "date": "2026-12-09",
+      "kind": "update",
+      "title": "Przełącznik Lista/Mapa z podpisami",
+      "features": [
+        "W Miejscach przełącznik widoku ma teraz podpisy „Lista” i „Mapa”, więc mapę łatwo znaleźć"
+      ],
+      "title_en": "List/Map switch with labels",
+      "features_en": [
+        "In Sites the view switch now shows “List” and “Map” labels, so the map is easy to find"
+      ],
+      "commits": []
+    },
     {
       "version": "1.6.5",
       "date": "2026-12-09",

@@ -206,6 +206,7 @@
  "Limit komputerów Aqualung: 9 m/min do 18 m, 18 m/min głębiej. Prędkość liczona z ok. 10 s profilu, więc krótki ruch ręką jej nie zawyża.": "Aqualung computer limit: 9 m/min up to 18 m, 18 m/min deeper. Speed is computed over about 10 s of the profile, so a quick arm movement doesn't inflate it.",
  "Link logowania jest niepełny. Wyślij nowy.": "The sign-in link is incomplete. Send a new one.",
  "Link z maila działa raz i przez godzinę. Wyślij nowy w Więcej → Konto i chmura.": "The e-mail link works once and for one hour. Send a new one in More → Account and cloud.",
+ "Lista": "List",
  "Log": "Log",
  "Logbook": "Logbook",
  "Logbook jest pusty": "The logbook is empty",

@@ -112,16 +112,14 @@ export default function SitesScreen() {
   const scopeBar = (
     <View style={styles.bars}>
       <Segmented
-        style={styles.modeToggle}
         value={mode}
         onChange={setMode}
         options={[
-          { value: 'list', label: '', icon: 'list' },
-          { value: 'map', label: '', icon: 'map' },
+          { value: 'list', label: tr('Lista'), icon: 'list' },
+          { value: 'map', label: tr('Mapa'), icon: 'map' },
         ]}
       />
       <Segmented
-        style={styles.scope}
         value={scope}
         onChange={setScope}
         options={[
@@ -315,11 +313,9 @@ const styles = StyleSheet.create({
   flag: { fontSize: 22, width: 26, textAlign: 'center' },
   addBtn: { backgroundColor: colors.accent, borderRadius: 16, width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
   footer: { color: colors.muted, fontSize: 11, textAlign: 'center', marginTop: space.l, opacity: 0.7 },
-  modeToggle: { width: 96 },
-  bars: { flexDirection: 'row', gap: space.s, alignItems: 'center' },
+  bars: { gap: space.s },
   listScope: { paddingHorizontal: space.l, paddingTop: space.s },
   mapScope: { paddingHorizontal: space.l, paddingVertical: space.s, backgroundColor: colors.background },
-  scope: { flex: 1 },
   emptyButtons: { gap: space.s, alignSelf: 'stretch' },
   searchAll: {
     flexDirection: 'row',

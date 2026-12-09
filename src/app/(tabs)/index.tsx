@@ -16,7 +16,7 @@ import { worldStats } from '@/dive/world';
 import { saveBoatPosition } from '@/import/apply';
 import { formatDate, formatHours, formatMinutes } from '@/dive/summary';
 import { plural, tr } from '@/i18n';
-import { colors, space } from '@/theme';
+import { colors, radius, space } from '@/theme';
 
 
 /** Start screen: the logbook at a glance. */
@@ -60,17 +60,23 @@ function WorldSection({ s, world }: { s: Stats; world: ReturnType<typeof worldSt
       {world && world.points.length + world.visited.size > 0 ? (
         <>
           <SectionTitle>{tr('Mój świat')}</SectionTitle>
-          <Card onPress={() => router.push('/world')} style={styles.worldCard}>
-            <View pointerEvents="none">
-              <WorldMap visited={world.visited} points={world.points} />
-            </View>
-            <View style={styles.worldRow}>
+          <Card style={styles.worldCard}>
+            <Pressable onPress={() => router.push('/dive-map')} accessibilityLabel={tr('Mapa moich nurkowań')}>
+              <View pointerEvents="none">
+                <WorldMap visited={world.visited} points={world.points} />
+              </View>
+              <View style={styles.expand} pointerEvents="none">
+                <Ionicons name="expand" size={14} color={colors.text} />
+                <Text style={styles.expandText}>{tr('Powiększ')}</Text>
+              </View>
+            </Pressable>
+            <Pressable style={styles.worldRow} onPress={() => router.push('/world')} hitSlop={6}>
               <Text style={styles.worldText}>
                 {`${world.visited.size} ${plural(world.visited.size, 'kraj', 'kraje', 'krajów')} · ${tr('{n} z 6 kontynentów', { n: world.continents.size })}`}
               </Text>
               <Text style={styles.link}>{tr('Mapa i wykresy')}</Text>
               <Ionicons name="chevron-forward" size={16} color={colors.accent} />
-            </View>
+            </Pressable>
           </Card>
         </>
       ) : null}
@@ -331,6 +337,19 @@ const styles = StyleSheet.create({
   countryMeta: { color: colors.muted, fontSize: 12 },
   link: { color: colors.accent, fontSize: 14, fontWeight: '600' },
   worldCard: { padding: space.s },
+  expand: {
+    position: 'absolute',
+    right: space.xs,
+    bottom: space.xs,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: colors.overlay,
+    borderRadius: radius.s,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+  },
+  expandText: { color: colors.text, fontSize: 12, fontWeight: '600' },
   worldRow: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: space.xs, paddingTop: space.s },
   worldText: { flex: 1, color: colors.text, fontSize: 14, fontWeight: '600' },
   hint: { color: colors.muted, fontSize: 12 },

@@ -34,7 +34,11 @@ type Props = {
   /** Show the world catalog (clustered). */
   catalog?: boolean;
   mySites?: Site[];
-  divePoints?: { lat: number; lon: number; label: string }[];
+  divePoints?: { id?: number; lat: number; lon: number; label: string }[];
+  /** Dives per site, listed in the site's popup (newest first); each opens the dive. */
+  siteDives?: Map<number, { id: number; label: string }[]>;
+  /** Zoom to show all my sites and dives once they are loaded (when there is no initial view). */
+  fit?: boolean;
   initial?: { lat: number; lon: number; zoom: number } | null;
   /** My current position: drawn as a blue dot with an accuracy circle. */
   me?: { lat: number; lon: number; accuracy: number | null } | null;
@@ -44,6 +48,7 @@ type Props = {
   onPick?: (lat: number, lon: number) => void;
   onAdopt?: (catalogId: string) => void;
   onOpenSite?: (id: number) => void;
+  onOpenDive?: (id: number) => void;
 };
 
 const catalogRows = () =>
@@ -54,7 +59,8 @@ export const SiteMap = forwardRef<SiteMapHandle, Props>(function SiteMap(props, 
   const web = useRef<WebViewHandle>(null);
   const ready = useRef(false);
   const html = useMemo(() => buildMapHtml(), []);
-  const { catalog, mySites, divePoints, initial, me, pick, pickMode, onPick, onAdopt, onOpenSite } = props;
+  const { catalog, mySites, divePoints, siteDives, fit, initial, me, pick, pickMode, onPick, onAdopt, onOpenSite, onOpenDive } = props;
+  const fitted = useRef(false);
 
   const post = useCallback((msg: object) => {
     if (!ready.current) return;
@@ -70,11 +76,20 @@ export const SiteMap = forwardRef<SiteMapHandle, Props>(function SiteMap(props, 
       type: 'mine',
       sites: (mySites ?? [])
         .filter((s) => s.lat !== null && s.lon !== null)
-        .map((s) => ({ id: s.id, name: s.name, region: s.region, lat: s.lat, lon: s.lon, dives: s.diveCount })),
+        .map((s) => ({ id: s.id, name: s.name, region: s.region, lat: s.lat, lon: s.lon, dives: s.diveCount, list: siteDives ? (siteDives.get(s.id) ?? []) : undefined })),
     });
-  }, [mySites, post]);
+  }, [mySites, siteDives, post]);
 
-  const sendAll = useCallback(() => {
+  // Fit once, after the first data that has anything to show arrived on a ready map.
+  const maybeFit = useCallback(() => {
+    if (!fit || initial || fitted.current || !ready.current) return;
+    if (!mySites?.some((s) => s.lat !== null) && !divePoints?.length) return;
+    fitted.current = true;
+    post({ type: 'fit' });
+  }, [fit, initial, mySites, divePoints, post]);
+
+  // Runs when the page says 'ready', with the current props (onMessage is fresh on every render).
+  const sendAll = () => {
     getMeta('mapLayer')
       .then((name) => name && post({ type: 'layer', name }))
       .catch(() => {});
@@ -86,13 +101,13 @@ export const SiteMap = forwardRef<SiteMapHandle, Props>(function SiteMap(props, 
     if (divePoints?.length) post({ type: 'dives', points: divePoints });
     if (me) post({ type: 'me', lat: me.lat, lon: me.lon, accuracy: me.accuracy });
     if (initial) post({ type: 'view', lat: initial.lat, lon: initial.lon, zoom: initial.zoom });
-    // Initial values only; later changes go through the effects below.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [catalog, pickMode]);
+    maybeFit();
+  };
 
   useEffect(() => {
     sendMine();
-  }, [sendMine]);
+    maybeFit();
+  }, [sendMine, maybeFit]);
 
   // Moje / Wszystkie: show or hide the world catalog without reloading the page.
   const firstCatalog = useRef(true);
@@ -111,7 +126,8 @@ export const SiteMap = forwardRef<SiteMapHandle, Props>(function SiteMap(props, 
 
   useEffect(() => {
     if (divePoints) post({ type: 'dives', points: divePoints });
-  }, [divePoints, post]);
+    maybeFit();
+  }, [divePoints, post, maybeFit]);
 
   const onMessage = (e: MessageEvent) => {
     let msg: { type: string; [k: string]: unknown };
@@ -128,6 +144,7 @@ export const SiteMap = forwardRef<SiteMapHandle, Props>(function SiteMap(props, 
     else if (msg.type === 'layer') setMeta('mapLayer', msg.name as string).catch(() => {});
     else if (msg.type === 'tiles') diag('W', `Map tiles unavailable: ${msg.layer} (${msg.err} errors)`);
     else if (msg.type === 'open') onOpenSite?.(msg.id as number);
+    else if (msg.type === 'openDive') onOpenDive?.(msg.id as number);
   };
 
   return (
@@ -144,6 +161,7 @@ export const SiteMap = forwardRef<SiteMapHandle, Props>(function SiteMap(props, 
         onError={(e) => diag('W', `Map: ${e.nativeEvent.description}`)}
         onLoadStart={() => {
           ready.current = false;
+          fitted.current = false;
         }}
       />
     </View>

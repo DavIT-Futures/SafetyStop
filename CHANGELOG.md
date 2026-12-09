@@ -7,6 +7,12 @@ https://davit-futures.github.io/SafetyStop/#wersje
 
 Numeracja: `1.1.x` = build APK 1.1.0 + aktualizacje w tle (x). Pierwsze buildy miały domyślny numer 1.0.0 z szablonu, dlatego 0.2.0 jest późniejsza.
 
+## 1.6.5 — Mapa i kraje na początku Startu
+
+_2026-12-09 · aktualizacja w tle_
+
+- Mapa „Mój świat” i lista krajów są teraz na samej górze ekranu Start
+
 ## 1.6.4 — Analiza profilu na pełnym ekranie
 
 _2026-12-09 · aktualizacja w tle_

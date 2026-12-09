@@ -36,6 +36,7 @@ export default function DashboardScreen() {
           <Text style={styles.crashText}>{tr('Stuknij, żeby zobaczyć szczegóły i udostępnić log.')}</Text>
         </Card>
       ) : null}
+      {s && s.total > 0 ? <WorldSection s={s} world={world} /> : null}
       <NoFlyCard />
       <TodoCard conflicts={conflicts.data ?? null} duplicates={duplicates.data ?? 0} />
       {!s ? null : s.total === 0 ? (
@@ -43,16 +44,73 @@ export default function DashboardScreen() {
           <Button title={tr('Zgraj nurkowania')} icon="bluetooth" onPress={() => router.push('/sync')} />
         </Empty>
       ) : (
-        <Dashboard s={s} world={world} />
+        <Dashboard s={s} />
       )}
     </ScrollView>
   );
 }
 
-function Dashboard({ s, world }: { s: Stats; world: ReturnType<typeof worldStats> | null }) {
+/** Map of visited countries and the country list, shown first on Start. */
+function WorldSection({ s, world }: { s: Stats; world: ReturnType<typeof worldStats> | null }) {
   const [allCountries, setAllCountries] = useState(false);
-  const trip = s.trip;
   const countries = allCountries ? s.countries : s.countries.slice(0, 8);
+
+  return (
+    <>
+      {world && world.points.length + world.visited.size > 0 ? (
+        <>
+          <SectionTitle>{tr('Mój świat')}</SectionTitle>
+          <Card onPress={() => router.push('/world')} style={styles.worldCard}>
+            <View pointerEvents="none">
+              <WorldMap visited={world.visited} points={world.points} />
+            </View>
+            <View style={styles.worldRow}>
+              <Text style={styles.worldText}>
+                {`${world.visited.size} ${plural(world.visited.size, 'kraj', 'kraje', 'krajów')} · ${tr('{n} z 6 kontynentów', { n: world.continents.size })}`}
+              </Text>
+              <Text style={styles.link}>{tr('Mapa i wykresy')}</Text>
+              <Ionicons name="chevron-forward" size={16} color={colors.accent} />
+            </View>
+          </Card>
+        </>
+      ) : null}
+
+      {s.countries.length ? (
+        <>
+          <SectionTitle>{tr('Kraje')}</SectionTitle>
+          <View style={styles.countries}>
+            {countries.map((c) => (
+              <View key={c.cc ?? c.name} style={styles.country}>
+                <Text style={styles.flag}>{flag(c.cc)}</Text>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.countryName} numberOfLines={1}>
+                    {c.name}
+                  </Text>
+                  <Text style={styles.countryMeta}>
+                    {tr('{n} nurk.', { n: c.dives })}
+                    {c.sites ? ` · ${c.sites} ${plural(c.sites, 'miejsce', 'miejsca', 'miejsc')}` : ''}
+                  </Text>
+                </View>
+              </View>
+            ))}
+          </View>
+          {s.countries.length > 8 ? (
+            <Pressable onPress={() => setAllCountries(!allCountries)} hitSlop={8}>
+              <Text style={styles.link}>{allCountries ? tr('Mniej') : tr('Wszystkie ({length})', { length: s.countries.length })}</Text>
+            </Pressable>
+          ) : null}
+          {s.unassigned ? (
+            <Text style={styles.hint}>{tr('Kraj liczy się z miejsca albo z GPS nurkowania. {unassigned} nurk. bez miejsca: przypisz je w Logbooku.', { unassigned: s.unassigned })}</Text>
+          ) : null}
+        </>
+      ) : null}
+
+    </>
+  );
+}
+
+function Dashboard({ s }: { s: Stats }) {
+  const trip = s.trip;
 
   return (
     <>
@@ -107,54 +165,6 @@ function Dashboard({ s, world }: { s: Stats; world: ReturnType<typeof worldStats
               <Ionicons name="chevron-forward" size={18} color={colors.muted} />
             </View>
           </Card>
-        </>
-      ) : null}
-
-      {world && world.points.length + world.visited.size > 0 ? (
-        <>
-          <SectionTitle>{tr('Mój świat')}</SectionTitle>
-          <Card onPress={() => router.push('/world')} style={styles.worldCard}>
-            <View pointerEvents="none">
-              <WorldMap visited={world.visited} points={world.points} />
-            </View>
-            <View style={styles.worldRow}>
-              <Text style={styles.worldText}>
-                {`${world.visited.size} ${plural(world.visited.size, 'kraj', 'kraje', 'krajów')} · ${tr('{n} z 6 kontynentów', { n: world.continents.size })}`}
-              </Text>
-              <Text style={styles.link}>{tr('Mapa i wykresy')}</Text>
-              <Ionicons name="chevron-forward" size={16} color={colors.accent} />
-            </View>
-          </Card>
-        </>
-      ) : null}
-
-      {s.countries.length ? (
-        <>
-          <SectionTitle>{tr('Kraje')}</SectionTitle>
-          <View style={styles.countries}>
-            {countries.map((c) => (
-              <View key={c.cc ?? c.name} style={styles.country}>
-                <Text style={styles.flag}>{flag(c.cc)}</Text>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.countryName} numberOfLines={1}>
-                    {c.name}
-                  </Text>
-                  <Text style={styles.countryMeta}>
-                    {tr('{n} nurk.', { n: c.dives })}
-                    {c.sites ? ` · ${c.sites} ${plural(c.sites, 'miejsce', 'miejsca', 'miejsc')}` : ''}
-                  </Text>
-                </View>
-              </View>
-            ))}
-          </View>
-          {s.countries.length > 8 ? (
-            <Pressable onPress={() => setAllCountries(!allCountries)} hitSlop={8}>
-              <Text style={styles.link}>{allCountries ? tr('Mniej') : tr('Wszystkie ({length})', { length: s.countries.length })}</Text>
-            </Pressable>
-          ) : null}
-          {s.unassigned ? (
-            <Text style={styles.hint}>{tr('Kraj liczy się z miejsca albo z GPS nurkowania. {unassigned} nurk. bez miejsca: przypisz je w Logbooku.', { unassigned: s.unassigned })}</Text>
-          ) : null}
         </>
       ) : null}
 

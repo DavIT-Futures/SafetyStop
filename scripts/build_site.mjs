@@ -88,6 +88,7 @@ const FEATURES = [
   ['map', T('Mapa i satelita', 'Map and satellite'), T('OpenStreetMap i zdjęcia satelitarne raf, klastry tysięcy miejsc, Twoje miejsca i wybór punktu jednym stuknięciem.', 'OpenStreetMap and satellite imagery of reefs, clusters of thousands of sites, your own sites and picking a point with one tap.')],
   ['plane', T('Nie leć przed…', 'Don\'t fly before…'), T('Odliczanie do bezpiecznego lotu po nurkowaniach według minimalnych przerw DAN.', 'Countdown to a safe flight after diving, based on the DAN minimum intervals.')],
   ['stats', T('Mój świat i statystyki', 'My world and statistics'), T('Mapa świata z odwiedzonymi krajami i miejscami, wykresy nurkowań w czasie, głębokości, długości i temperatury wody, rekordy i bieżący wyjazd.', 'A world map of the countries and places you dived, charts of dives over time, depth, length and water temperature, records and the current trip.')],
+  ['share', T('Karta nurkowania i PDF', 'Dive card and PDF'), T('Obrazek nurkowania z profilem i przystankiem 5 m do wysłania znajomym oraz logbook w PDF z polem na podpis partnera albo pieczątkę centrum.', 'A dive picture with the profile and the 5 m stop to send to friends, and a logbook PDF with a box for your buddy\'s signature or the dive centre\'s stamp.')],
   ['lang', T('Polski i angielski, jasny i ciemny', 'Polish and English, light and dark'), T('Język i motyw zmieniasz w Więcej → Ustawienia. Domyślnie jasny motyw i język telefonu.', 'Change the language and theme in More → Settings. Light theme and the phone\'s language by default.')],
   ['cloud', T('Aktualizacje w tle', 'Background updates'), T('Nowe funkcje przychodzą bez reinstalacji, z banerem u góry aplikacji. Nowy APK tylko przy zmianach natywnych.', 'New features arrive without reinstalling, with a banner at the top of the app. A new APK only for native changes.')],
 ];
@@ -105,6 +106,7 @@ const ICONS = {
   drive: '<path d="M8 3h8l6 11-4 7H6l-4-7z"/><path d="M8 3l6 11H22M16 3L6 21M2 14h12"/>',
   dup: '<rect x="3" y="7" width="12" height="12" rx="2"/><path d="M9 7V5a2 2 0 012-2h8a2 2 0 012 2v8a2 2 0 01-2 2h-4"/>',
   lang: '<path d="M4 5h8M8 3v2M6 5c0 4 3 7 6 8M10 5c0 4-3 7-6 8"/><path d="M13 21l4-10 4 10M14.5 17.5h5"/>',
+  share: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',
   people: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0113 0"/><circle cx="17" cy="9" r="2.8"/><path d="M15.5 14.2A5.5 5.5 0 0121.5 20"/>',
   cloud: '<path d="M7 18a5 5 0 01-.5-10A6 6 0 0118 9a4.5 4.5 0 01-1 9H7z"/><path d="M12 11v6M9.5 14.5L12 17l2.5-2.5"/>',
 };
@@ -346,7 +348,7 @@ npx expo run:android    # development build</pre></div>
 </div></section>
 
 <footer><div class="wrap">
-  <p><b>SafetyStop</b> · ${T('logbook nurkowy', 'dive logbook')} · <a href="${REPO}">${REPO.replace('https://', '')}</a></p>
+  <p><b>SafetyStop</b> · ${T('logbook nurkowy', 'dive logbook')} · by <a href="https://davit.com.pl">DavIT Futures</a> · <a href="${REPO}">${REPO.replace('https://', '')}</a></p>
   <p>${T('Komunikacja z komputerami: libdivecomputer (LGPL-2.1). Miejsca: © OpenStreetMap contributors (ODbL), GeoNames (CC BY 4.0), Natural Earth. Mapa: Leaflet, kafelki © OpenStreetMap contributors, zdjęcia satelitarne © Esri.', 'Computer communication: libdivecomputer (LGPL-2.1). Sites: © OpenStreetMap contributors (ODbL), GeoNames (CC BY 4.0), Natural Earth. Map: Leaflet, tiles © OpenStreetMap contributors, satellite imagery © Esri.')}</p>
   <p>${T(`Czas „nie leć przed” to minimalne przerwy wg DAN; zawsze ważniejszy jest czas no-fly z komputera nurkowego. Strona wygenerowana ${new Date().toISOString().slice(0, 10)}.`, `"Don't fly before" uses the DAN minimum intervals; the no-fly time on your dive computer always comes first. Page generated ${new Date().toISOString().slice(0, 10)}.`)}</p>
 </div></footer>

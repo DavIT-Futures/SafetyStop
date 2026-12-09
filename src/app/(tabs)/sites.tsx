@@ -110,32 +110,31 @@ export default function SitesScreen() {
   }, [sites.data, position, deferredQuery, scope]);
 
   const scopeBar = (
-    <Segmented
-      style={styles.scope}
-      value={scope}
-      onChange={setScope}
-      options={[
-        { value: 'mine', label: tr('Moje ({n})', { n: sites.data?.length ?? 0 }), icon: 'bookmark' },
-        { value: 'all', label: tr('Wszystkie'), icon: 'globe-outline' },
-      ]}
-    />
+    <View style={styles.bars}>
+      <Segmented
+        style={styles.modeToggle}
+        value={mode}
+        onChange={setMode}
+        options={[
+          { value: 'list', label: '', icon: 'list' },
+          { value: 'map', label: '', icon: 'map' },
+        ]}
+      />
+      <Segmented
+        style={styles.scope}
+        value={scope}
+        onChange={setScope}
+        options={[
+          { value: 'mine', label: tr('Moje ({n})', { n: sites.data?.length ?? 0 }), icon: 'bookmark' },
+          { value: 'all', label: tr('Wszystkie'), icon: 'globe-outline' },
+        ]}
+      />
+    </View>
   );
 
   const header = (
     <Stack.Screen
       options={{
-        headerLeft: () => (
-          <Segmented
-            style={styles.modeToggle}
-            value={mode}
-            onChange={setMode}
-            options={[
-              { value: 'list', label: tr('Lista'), icon: 'list' },
-              { value: 'map', label: tr('Mapa'), icon: 'map' },
-            ]}
-          />
-        ),
-        headerTitle: '',
         headerRight: () => (
           <View style={styles.headerRight}>
             {mode === 'map' && position ? (
@@ -316,10 +315,11 @@ const styles = StyleSheet.create({
   flag: { fontSize: 22, width: 26, textAlign: 'center' },
   addBtn: { backgroundColor: colors.accent, borderRadius: 16, width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
   footer: { color: colors.muted, fontSize: 11, textAlign: 'center', marginTop: space.l, opacity: 0.7 },
-  modeToggle: { marginLeft: space.l, minWidth: 190 },
+  modeToggle: { width: 96 },
+  bars: { flexDirection: 'row', gap: space.s, alignItems: 'center' },
   listScope: { paddingHorizontal: space.l, paddingTop: space.s },
   mapScope: { paddingHorizontal: space.l, paddingVertical: space.s, backgroundColor: colors.background },
-  scope: {},
+  scope: { flex: 1 },
   emptyButtons: { gap: space.s, alignSelf: 'stretch' },
   searchAll: {
     flexDirection: 'row',

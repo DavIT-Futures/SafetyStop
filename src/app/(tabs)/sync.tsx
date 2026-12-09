@@ -10,11 +10,11 @@ import { DownloadHandle, downloadDives, SyncReport } from '@/ble/download';
 import { PinPrompt } from '@/components/PinPrompt';
 import { Badge, Button, Card, SectionTitle } from '@/components/ui';
 import { COMPUTER_COUNT, STATUS, supportStatus } from '@/data/computers';
-import { deviceLabel, getMeta, listDevices } from '@/db/database';
+import { deviceLabel, getMeta, listDevices, listDives } from '@/db/database';
 import { useQuery } from '@/db/store';
 import { diag } from '@/diagnostics';
 import { describe } from '@/diagnosticsMessages';
-import { formatTimestamp } from '@/dive/summary';
+import { formatDate, formatMinutes, formatTime, formatTimestamp } from '@/dive/summary';
 import { colors, space } from '@/theme';
 
 import { tr } from '@/i18n';
@@ -263,17 +263,51 @@ export default function SyncScreen() {
               {formatTimestamp(report.at)} · {report.model} · {report.durationSec} s
             </Text>
             <View style={styles.badges}>
-              <Badge text={`nowe ${report.added}`} tone="accent" />
+              <Badge text={tr('nowe: {n}', { n: report.added })} tone="accent" />
               {report.warnings ? <Badge text={tr('ostrzeżenia {warnings}', { warnings: report.warnings })} tone="warning" /> : null}
               {report.errors ? <Badge text={tr('błędy {errors}', { errors: report.errors })} tone="error" /> : null}
             </View>
             <Text style={styles.link}>{tr('Diagnostyka →')}</Text>
           </Card>
+          {report.newIds?.length ? <NewDives ids={report.newIds} /> : null}
         </>
       ) : null}
 
       <PinPrompt visible={pinVisible} onSubmit={onPin} />
     </ScrollView>
+  );
+}
+
+/** Dives from the last download: tap one to set its site and GPS first. */
+function NewDives({ ids }: { ids: number[] }) {
+  const key = ids.join(',');
+  const dives = useQuery(() => listDives({ ids }), [key]);
+  if (!dives.data?.length) return null;
+  const missing = dives.data.filter((d) => !d.hasGps).length;
+  return (
+    <>
+      <SectionTitle>{tr('Nowe nurkowania ({n})', { n: dives.data.length })}</SectionTitle>
+      {missing ? <Text style={styles.hint}>{tr('Stuknij nurkowanie, żeby wybrać miejsce i GPS: to najważniejsze, póki pamiętasz, gdzie było.')}</Text> : null}
+      {dives.data.map((d) => (
+        <Pressable
+          key={d.id}
+          onPress={() => router.push(`/dive/${d.id}`)}
+          style={({ pressed }) => [styles.newRow, !d.hasGps && styles.newRowTodo, pressed && { opacity: 0.7 }]}
+        >
+          <Ionicons name={d.hasGps ? 'location' : 'location-outline'} size={22} color={d.hasGps ? colors.accent : colors.warning} />
+          <View style={{ flex: 1 }}>
+            <Text style={styles.newSite} numberOfLines={1}>
+              {d.siteName ?? tr('Gdzie to było?')}
+            </Text>
+            <Text style={styles.meta}>
+              {formatDate(d.datetime)} {formatTime(d.datetime)} · {d.maxDepth?.toFixed(1) ?? '–'} m · {formatMinutes(d.durationSec)} min
+            </Text>
+          </View>
+          {!d.hasGps ? <Text style={styles.newAction}>{tr('Wybierz')}</Text> : null}
+          <Ionicons name="chevron-forward" size={18} color={colors.muted} />
+        </Pressable>
+      ))}
+    </>
   );
 }
 
@@ -297,4 +331,17 @@ const styles = StyleSheet.create({
   reportHead: { flexDirection: 'row', alignItems: 'center', gap: space.s },
   badges: { flexDirection: 'row', gap: space.s, marginTop: space.s, flexWrap: 'wrap' },
   link: { color: colors.accent, fontSize: 14, marginTop: space.s },
+  newRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.m,
+    backgroundColor: colors.surface,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: space.m,
+  },
+  newRowTodo: { borderColor: colors.warning },
+  newSite: { color: colors.text, fontSize: 16, fontWeight: '600' },
+  newAction: { color: colors.warning, fontSize: 13, fontWeight: '700' },
 });

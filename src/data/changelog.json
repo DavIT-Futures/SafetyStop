@@ -1,6 +1,33 @@
 {
-  "current": "1.5.0",
+  "current": "1.6.0",
   "releases": [
+    {
+      "version": "1.6.0",
+      "date": "2026-12-09",
+      "kind": "build",
+      "build": 5,
+      "title": "Karta nurkowania, logbook w PDF, nowy nagłówek",
+      "features": [
+        "Nowy APK (moduł do PDF)",
+        "Logo SafetyStop: nurek na przystanku 5 m; nagłówek na każdym ekranie z logo, wersją i „by DavIT Futures” (link do davit.com.pl)",
+        "Karta nurkowania jako obrazek 1080×1350: miejsce, data, liczby, profil z przystankiem 5 m; GPS na karcie tylko, jeśli chcesz; udostępnianie na WhatsApp, Instagram",
+        "Logbook w PDF (A4): okładka z podsumowaniem, każde nurkowanie z profilem, miejscem, GPS, notatkami i polem na podpis partnera albo pieczątkę centrum; wszystkie, ostatni wyjazd albo ten rok",
+        "Po zgraniu lista nowych nurkowań; stuknięcie otwiera nurkowanie, a na górze jest od razu wybór miejsca i GPS",
+        "W nurkowaniu położenie jest pierwsze, z informacją skąd jest GPS",
+        "„Bez GPS” to teraz mały przełącznik w Logbooku (filtruje listę), a nie duża karta na Starcie"
+      ],
+      "title_en": "Dive card, logbook PDF, new header",
+      "features_en": [
+        "New APK (PDF module)",
+        "SafetyStop logo: a diver at the 5 m stop; a header on every screen with the logo, version and \"by DavIT Futures\" (link to davit.com.pl)",
+        "Dive card as a 1080×1350 picture: site, date, numbers, profile with the 5 m stop; GPS on the card only if you want; share to WhatsApp or Instagram",
+        "Logbook as PDF (A4): a cover with totals, every dive with its profile, site, GPS, notes and a box for your buddy's signature or the dive centre's stamp; all dives, the last trip or this year",
+        "After a download, a list of the new dives; tapping one opens it with the site and GPS choice right at the top",
+        "On the dive screen the location comes first, with where the GPS came from",
+        "\"Without GPS\" is now a small switch in the Logbook (filters the list) instead of a big card on Home"
+      ],
+      "commits": []
+    },
     {
       "version": "1.5.0",
       "date": "2026-12-09",

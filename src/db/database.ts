@@ -65,6 +65,8 @@ export type DiveSummary = {
   rating: number | null;
   /** Phone time differs from the computer's and the user has not chosen which is right. */
   timeConflict: boolean;
+  /** The dive or its site has a position. */
+  hasGps: boolean;
   deviceId: number | null;
   /** Set when the dive comes from a computer other than the main one. */
   otherComputer: string | null;
@@ -443,6 +445,7 @@ const SUMMARY_SELECT = `
   SELECT d.id, d.datetime, d.duration_sec, d.max_depth, d.avg_depth, d.temp_min, d.o2,
          d.ascent_warnings, d.fast_ascents, d.max_ascent_rate, d.site_id, d.rating,
          s.name AS site_name, ${TIME_CONFLICT_SQL} AS time_conflict,
+         (d.lat IS NOT NULL OR s.lat IS NOT NULL) AS has_gps,
          (SELECT COUNT(*) FROM dives d2
            WHERE (COALESCE(d2.datetime, '') < COALESCE(d.datetime, '')
               OR (COALESCE(d2.datetime, '') = COALESCE(d.datetime, '') AND d2.id <= d.id)) AND {{VISIBLE_D2}}) AS number,
@@ -466,6 +469,7 @@ type SummaryRow = {
   site_id: number | null;
   site_name: string | null;
   time_conflict: number;
+  has_gps: number;
   device_id: number | null;
   device_model: string | null;
   device_serial: number | null;
@@ -489,6 +493,7 @@ const toSummary = (r: SummaryRow, v?: Visibility): DiveSummary => ({
   siteName: r.site_name,
   rating: r.rating,
   timeConflict: !!r.time_conflict,
+  hasGps: !!r.has_gps,
   deviceId: r.device_id,
   otherComputer:
     v && v.mainId !== null && r.device_id !== null && r.device_id !== v.mainId
@@ -496,10 +501,18 @@ const toSummary = (r: SummaryRow, v?: Visibility): DiveSummary => ({
       : null,
 });
 
-export async function listDives(filter: { siteId?: number } = {}): Promise<DiveSummary[]> {
+export async function listDives(filter: { siteId?: number; ids?: number[] } = {}): Promise<DiveSummary[]> {
   const conn = await getDb();
   const v = await getVisibility();
   const sel = summarySelect(v);
+  if (filter.ids) {
+    if (!filter.ids.length) return [];
+    const rows = await conn.getAllAsync<SummaryRow>(
+      `${sel} WHERE d.id IN (${filter.ids.map(() => '?').join(',')}) ORDER BY d.datetime DESC, d.id DESC`,
+      ...filter.ids,
+    );
+    return rows.map((r) => toSummary(r, v));
+  }
   const rows =
     filter.siteId !== undefined
       ? await conn.getAllAsync<SummaryRow>(`${sel} WHERE ${visibleSql(v)} AND d.site_id = ? ORDER BY d.datetime DESC, d.id DESC`, filter.siteId)

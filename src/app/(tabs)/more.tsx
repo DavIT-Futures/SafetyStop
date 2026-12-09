@@ -8,6 +8,7 @@ import { Alert, Linking, ScrollView, StyleSheet, Text, View } from 'react-native
 
 import { forgetPairing } from '@/ble/download';
 import { versionLabel } from '@/components/UpdateBanner';
+import { BrandBlock } from '@/components/brand/BrandTitle';
 import { Row, SectionTitle, Segmented } from '@/components/ui';
 import { COMPUTER_COUNT } from '@/data/computers';
 import { catalogInfo } from '@/data/catalog';
@@ -138,6 +139,7 @@ export default function MoreScreen() {
         <Row icon="stats-chart-outline" label={tr('Statystyki')} onPress={() => router.push('/stats')} />
         <Row icon="navigate-outline" label={tr('Import GPS i miejsc')} onPress={() => router.push('/import')} />
         <Row icon="earth-outline" label={tr('Mój świat')} onPress={() => router.push('/world')} />
+        <Row icon="document-text-outline" label={tr('Logbook w PDF')} onPress={() => router.push('/logbook-pdf')} />
         <Row icon="people-outline" label={tr('Grupy znajomych')} onPress={() => router.push('/groups')} />
         <Row icon="cloud-outline" label={tr('Konto i chmura')} onPress={() => router.push('/cloud')} />
         <Row icon="shield-checkmark-outline" label={tr('Kopie zapasowe')} onPress={() => router.push('/backups')} />
@@ -151,6 +153,9 @@ export default function MoreScreen() {
       </View>
 
       <SectionTitle>{tr('O aplikacji')}</SectionTitle>
+      <View style={styles.settings}>
+        <BrandBlock />
+      </View>
       <View style={styles.group}>
         <Row icon="information-circle-outline" label={tr('Wersja')} value={tr('{APP_VERSION} (APK {v}, build {v2})', { APP_VERSION, v: Application.nativeApplicationVersion ?? '?', v2: Application.nativeBuildVersion ?? '?' })} />
         <Row icon="sparkles-outline" label={tr('Co nowego')} onPress={() => router.push('/changelog')} />

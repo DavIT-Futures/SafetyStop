@@ -6,7 +6,7 @@ import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 
 import { DivePhotos } from '@/components/DivePhotos';
 import { DiveTimeCard } from '@/components/DiveTimeCard';
 import { ProfileChart, ProfileLegend } from '@/components/ProfileChart';
-import { Card, Row, SectionTitle, Stat } from '@/components/ui';
+import { Button, Card, Row, SectionTitle, Stat } from '@/components/ui';
 import { adoptCatalogSite, deleteDive, DiveDetail, getDive, getPreviousDive, listSites, updateDive } from '@/db/database';
 import { useQuery } from '@/db/store';
 import { nearestCatalog } from '@/data/catalog';
@@ -33,6 +33,13 @@ export default function DiveScreen() {
   const gas = raw.gasmixes[0];
   const tank = raw.tanks[0];
   const tooFast = analysis.fastAscents.length > 0;
+  const position =
+    dive.lat !== null && dive.lon !== null
+      ? { lat: dive.lat, lon: dive.lon, source: dive.gpsSource === 'phone' ? tr('z telefonu') : dive.gpsSource === 'manual' ? tr('ręcznie') : null }
+      : dive.siteLat !== null && dive.siteLon !== null
+        ? { lat: dive.siteLat, lon: dive.siteLon, source: tr('z miejsca') }
+        : null;
+  const hasPosition = position !== null;
 
   const confirmDelete = () =>
     Alert.alert(tr('Usunąć nurkowanie?'), tr('Zostanie usunięte z logbooka w telefonie. Przy pełnym ponownym zgraniu wróci z komputera.'), [
@@ -53,26 +60,41 @@ export default function DiveScreen() {
         options={{
           title: tr('Nurkowanie #{number}', { number: dive.number }),
           headerRight: () => (
-            <Pressable onPress={confirmDelete} hitSlop={12}>
-              <Ionicons name="trash-outline" size={22} color={colors.muted} />
-            </Pressable>
+            <View style={styles.headerIcons}>
+              <Pressable onPress={() => router.push({ pathname: '/dive-card', params: { id: String(dive.id) } })} hitSlop={12} accessibilityLabel={tr('Karta nurkowania')}>
+                <Ionicons name="share-social-outline" size={22} color={colors.accent} />
+              </Pressable>
+              <Pressable onPress={confirmDelete} hitSlop={12}>
+                <Ionicons name="trash-outline" size={22} color={colors.muted} />
+              </Pressable>
+            </View>
           ),
         }}
       />
 
-      <DiveTimeCard dive={dive} />
-
       <Pressable onPress={() => router.push({ pathname: '/site-picker', params: { diveId: String(dive.id) } })}>
-        <Card style={styles.siteCard}>
-          <Ionicons name="location" size={20} color={dive.siteName ? colors.accent : colors.muted} />
-          <Text style={[styles.siteName, !dive.siteName && styles.muted]} numberOfLines={1}>
-            {dive.siteName ?? tr('Dodaj miejsce nurkowe')}
-          </Text>
+        <Card style={hasPosition ? styles.siteCard : { ...styles.siteCard, ...styles.siteCardTodo }}>
+          <Ionicons name={hasPosition ? 'location' : 'location-outline'} size={24} color={hasPosition ? colors.accent : colors.warning} />
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.siteName, !dive.siteName && styles.muted]} numberOfLines={1}>
+              {dive.siteName ?? tr('Gdzie to było?')}
+            </Text>
+            <Text style={[styles.siteMeta, !hasPosition && { color: colors.warning }]} numberOfLines={1}>
+              {position
+                ? `${position.lat.toFixed(4)}, ${position.lon.toFixed(4)}${position.source ? ` · ${position.source}` : ''}`
+                : dive.siteName
+                  ? tr('Miejsce bez GPS: stuknij, żeby wybrać lub wskazać na mapie')
+                  : tr('Stuknij, żeby wybrać miejsce i GPS')}
+            </Text>
+          </View>
           <Ionicons name="chevron-forward" size={18} color={colors.muted} />
         </Card>
       </Pressable>
 
       <SiteSuggestions dive={dive} />
+
+      <DiveTimeCard dive={dive} />
+
 
       <Card>
         <View style={styles.stats}>
@@ -90,6 +112,7 @@ export default function DiveScreen() {
         <ProfileChart analysis={analysis} />
         <ProfileLegend hasFast={analysis.fastAscents.length > 0} hasAlarms={analysis.ascentEvents.length > 0} />
       </Card>
+      <Button title={tr('Udostępnij kartę nurkowania')} icon="image-outline" variant="secondary" onPress={() => router.push({ pathname: '/dive-card', params: { id: String(dive.id) } })} />
 
       <SectionTitle>{tr('Wynurzanie')}</SectionTitle>
       <Card>
@@ -127,7 +150,7 @@ export default function DiveScreen() {
           label={tr('Położenie')}
           value={
             dive.lat !== null && dive.lon !== null
-              ? `${dive.lat.toFixed(4)}, ${dive.lon.toFixed(4)}${dive.gpsSource === 'phone' ? ' (telefon)' : ''}`
+              ? `${dive.lat.toFixed(4)}, ${dive.lon.toFixed(4)}${dive.gpsSource === 'phone' ? tr(' (telefon)') : ''}`
               : dive.siteLat !== null && dive.siteLon !== null
                 ? tr('{fixed}, {fixed2} (miejsce)', { fixed: dive.siteLat.toFixed(4), fixed2: dive.siteLon.toFixed(4) })
                 : null
@@ -243,8 +266,11 @@ const styles = StyleSheet.create({
   content: { padding: space.l, gap: space.m, paddingBottom: 48 },
   muted: { color: colors.muted },
   date: { color: colors.muted, fontSize: 15 },
-  siteCard: { flexDirection: 'row', alignItems: 'center', gap: space.s, paddingVertical: space.m },
-  siteName: { color: colors.text, fontSize: 17, fontWeight: '600', flex: 1 },
+  siteCard: { flexDirection: 'row', alignItems: 'center', gap: space.m, paddingVertical: space.m },
+  headerIcons: { flexDirection: 'row', gap: 18, alignItems: 'center' },
+  siteCardTodo: { borderColor: colors.warning, borderWidth: 1.5 },
+  siteName: { color: colors.text, fontSize: 17, fontWeight: '700' },
+  siteMeta: { color: colors.muted, fontSize: 13, marginTop: 2 },
   stats: { flexDirection: 'row', flexWrap: 'wrap', gap: space.s },
   hint: { color: colors.muted, fontSize: 12, marginTop: space.s },
   suggestTitle: { color: colors.text, fontSize: 16, fontWeight: '700' },

@@ -7,6 +7,18 @@ https://davit-futures.github.io/SafetyStop/#wersje
 
 Numeracja: `1.1.x` = build APK 1.1.0 + aktualizacje w tle (x). Pierwsze buildy miały domyślny numer 1.0.0 z szablonu, dlatego 0.2.0 jest późniejsza.
 
+## 1.6.0 — Karta nurkowania, logbook w PDF, nowy nagłówek
+
+_2026-12-09 · nowy APK (build 5)_
+
+- Nowy APK (moduł do PDF)
+- Logo SafetyStop: nurek na przystanku 5 m; nagłówek na każdym ekranie z logo, wersją i „by DavIT Futures” (link do davit.com.pl)
+- Karta nurkowania jako obrazek 1080×1350: miejsce, data, liczby, profil z przystankiem 5 m; GPS na karcie tylko, jeśli chcesz; udostępnianie na WhatsApp, Instagram
+- Logbook w PDF (A4): okładka z podsumowaniem, każde nurkowanie z profilem, miejscem, GPS, notatkami i polem na podpis partnera albo pieczątkę centrum; wszystkie, ostatni wyjazd albo ten rok
+- Po zgraniu lista nowych nurkowań; stuknięcie otwiera nurkowanie, a na górze jest od razu wybór miejsca i GPS
+- W nurkowaniu położenie jest pierwsze, z informacją skąd jest GPS
+- „Bez GPS” to teraz mały przełącznik w Logbooku (filtruje listę), a nie duża karta na Starcie
+
 ## 1.5.0 — Mój świat: mapa i wykresy
 
 _2026-12-09 · aktualizacja w tle_

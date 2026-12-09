@@ -5,6 +5,7 @@ import { useEffect } from 'react';
 
 import { dailyCloudBackup } from '@/cloud/cloud';
 import { dailyDriveBackup, googleAvailable } from '@/cloud/google';
+import { BrandTitle } from '@/components/brand/BrandTitle';
 import { LiveUpdateBanner } from '@/components/LiveUpdateBanner';
 import { versionLabel } from '@/components/UpdateBanner';
 import { getDb, dailyBackup } from '@/db/database';
@@ -37,6 +38,7 @@ export default function RootLayout() {
           headerTintColor: colors.text,
           headerShadowVisible: false,
           contentStyle: { backgroundColor: colors.background },
+          headerTitle: (props) => <BrandTitle title={props.children} />,
         }}
       >
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
@@ -56,6 +58,8 @@ export default function RootLayout() {
         <Stack.Screen name="cloud" options={{ title: tr('Konto i chmura') }} />
         <Stack.Screen name="auth" options={{ title: tr('Logowanie'), headerShown: false }} />
         <Stack.Screen name="world" options={{ title: tr('Mój świat') }} />
+        <Stack.Screen name="dive-card" options={{ title: tr('Karta nurkowania') }} />
+        <Stack.Screen name="logbook-pdf" options={{ title: tr('Logbook w PDF') }} />
         <Stack.Screen name="groups" options={{ title: tr('Grupy znajomych') }} />
         <Stack.Screen name="group/[id]" options={{ title: tr('Grupa') }} />
         <Stack.Screen name="group-share" options={{ title: tr('Udostępnij miejsca'), presentation: 'modal' }} />

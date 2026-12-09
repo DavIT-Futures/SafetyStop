@@ -37,7 +37,7 @@ export default function DashboardScreen() {
         </Card>
       ) : null}
       <NoFlyCard />
-      <TodoCard conflicts={conflicts.data ?? null} duplicates={duplicates.data ?? 0} noGps={s?.noGps ?? 0} />
+      <TodoCard conflicts={conflicts.data ?? null} duplicates={duplicates.data ?? 0} />
       {!s ? null : s.total === 0 ? (
         <Empty icon="water-outline" title={tr('Witaj w SafetyStop')} text={tr('Zgraj nurkowania z komputera nurkowego, a tutaj pojawią się Twoje statystyki, kraje i wyjazdy.')}>
           <Button title={tr('Zgraj nurkowania')} icon="bluetooth" onPress={() => router.push('/sync')} />
@@ -200,7 +200,7 @@ function Dashboard({ s, world }: { s: Stats; world: ReturnType<typeof worldStats
 }
 
 /** Things that need the user's decision, kept apart from dive events (ascent alarms are just information). */
-function TodoCard({ conflicts, duplicates, noGps }: { conflicts: { count: number; firstId: number | null } | null; duplicates: number; noGps: number }) {
+function TodoCard({ conflicts, duplicates }: { conflicts: { count: number; firstId: number | null } | null; duplicates: number }) {
   const items: { icon: ComponentProps<typeof Ionicons>['name']; text: string; hint: string; go: () => void }[] = [];
   if (conflicts?.count)
     items.push({
@@ -215,13 +215,6 @@ function TodoCard({ conflicts, duplicates, noGps }: { conflicts: { count: number
       text: tr('Potencjalne duplikaty: {duplicates}', { duplicates }),
       hint: tr('To samo nurkowanie zapisane dwa razy?'),
       go: () => router.push('/duplicates'),
-    });
-  if (noGps)
-    items.push({
-      icon: 'navigate-outline',
-      text: tr('{noGps} {plural} bez GPS', { noGps, plural: plural(noGps, 'nurkowanie', 'nurkowania', 'nurkowań') }),
-      hint: tr('DiverLog+ (DiveCloud), oś czasu Google albo pozycja z łodzi'),
-      go: () => router.push('/import'),
     });
   if (!items.length) return null;
   return (

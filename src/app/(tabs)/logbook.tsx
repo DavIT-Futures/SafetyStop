@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
+import { useMemo, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { Badge, Button, Empty } from '@/components/ui';
@@ -20,10 +21,31 @@ export default function LogbookScreen() {
   const otherCount = others.reduce((n, d) => n + d.dives, 0);
   const visibility = useQuery(getVisibility);
   const showingOthers = !!visibility.data?.showOthers;
+  const [onlyNoGps, setOnlyNoGps] = useState(false);
+  const noGps = useMemo(() => (dives.data ?? []).filter((d) => !d.hasGps), [dives.data]);
+  const shown = onlyNoGps ? noGps : (dives.data ?? []);
+
+  const gpsChip = noGps.length ? (
+    <View style={styles.chips}>
+      <Pressable onPress={() => setOnlyNoGps(!onlyNoGps)} style={[styles.chip, onlyNoGps && styles.chipOn]} hitSlop={6}>
+        <Ionicons name={onlyNoGps ? 'close' : 'navigate-outline'} size={13} color={onlyNoGps ? colors.onAccent : colors.warning} />
+        <Text style={[styles.chipText, onlyNoGps && styles.chipTextOn]}>
+          {onlyNoGps ? tr('Pokaż wszystkie') : tr('{n} bez GPS', { n: noGps.length })}
+        </Text>
+      </Pressable>
+      {onlyNoGps ? (
+        <Pressable onPress={() => router.push('/import')} style={styles.chip} hitSlop={6}>
+          <Ionicons name="download-outline" size={13} color={colors.accent} />
+          <Text style={styles.chipText}>{tr('Import GPS')}</Text>
+        </Pressable>
+      ) : null}
+    </View>
+  ) : null;
 
   const header =
-    others.length || duplicates.data ? (
+    others.length || duplicates.data || gpsChip ? (
       <View style={styles.header}>
+        {gpsChip}
         {others.length ? (
           <View style={styles.toggle}>
             <View style={{ flex: 1 }}>
@@ -54,9 +76,9 @@ export default function LogbookScreen() {
       style={styles.screen}
       contentContainerStyle={styles.content}
       ListHeaderComponent={header}
-      data={dives.data ?? []}
+      data={shown}
       keyExtractor={(d) => String(d.id)}
-      renderItem={({ item, index }) => <DiveRow dive={item} showDate={index === 0 || dives.data?.[index - 1]?.datetime?.slice(0, 10) !== item.datetime?.slice(0, 10)} />}
+      renderItem={({ item, index }) => <DiveRow dive={item} showDate={index === 0 || shown[index - 1]?.datetime?.slice(0, 10) !== item.datetime?.slice(0, 10)} />}
       ListEmptyComponent={
         dives.loading ? undefined : (
           <Empty icon="water-outline" title={tr('Logbook jest pusty')} text={tr('Zgraj nurkowania z komputera nurkowego przez Bluetooth.')}>
@@ -88,6 +110,7 @@ function DiveRow({ dive, showDate }: { dive: DiveSummary; showDate: boolean }) {
           </Text>
         </View>
         {dive.otherComputer ? <Badge text={dive.otherComputer} tone="info" /> : null}
+        {!dive.hasGps ? <Ionicons name="navigate-outline" size={15} color={colors.muted} /> : null}
         {dive.timeConflict ? <Ionicons name="time-outline" size={18} color={colors.warning} /> : null}
         {warnings > 0 ? <Badge text={`↑ ${warnings}`} tone="dive" /> : null}
         <Ionicons name="chevron-forward" size={18} color={colors.muted} />
@@ -122,6 +145,22 @@ const styles = StyleSheet.create({
     padding: space.m,
   },
   dupText: { color: colors.text, fontSize: 15, fontWeight: '600', flex: 1 },
+  chips: { flexDirection: 'row', gap: space.s, flexWrap: 'wrap' },
+  chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    alignSelf: 'flex-start',
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  chipOn: { backgroundColor: colors.accent, borderColor: colors.accent },
+  chipText: { color: colors.text, fontSize: 12, fontWeight: '600' },
+  chipTextOn: { color: colors.onAccent },
   day: { color: colors.muted, fontSize: 13, fontWeight: '700', marginTop: space.l, marginBottom: space.s },
   row: {
     flexDirection: 'row',

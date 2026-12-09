@@ -70,6 +70,8 @@ export type SyncReport = {
   errors: number;
   durationSec: number;
   incremental: boolean;
+  /** Dives saved in this download (older reports don't have it). */
+  newIds?: number[];
 };
 
 export type DownloadHandle = {
@@ -166,6 +168,7 @@ export function downloadDives(
       errors,
       durationSec: Math.round((Date.now() - started) / 1000),
       incremental: !!fingerprint,
+      newIds: newDives.map((d) => d.id),
     });
 
     try {

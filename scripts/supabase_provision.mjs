@@ -109,9 +109,9 @@ async function setupAuth(ref) {
       external_google_secret: secret,
       external_google_skip_nonce_check: true,
     });
-    console.log('Logowanie Google: włączone.');
+    console.log('::notice::Logowanie Google: włączone.');
   } else {
-    console.log(`Logowanie Google: czeka (${app.googleWebClientId ? 'brak sekretu GOOGLE_WEB_CLIENT_SECRET' : 'brak googleWebClientId w src/cloud/config.json'}).`);
+    console.log(`::warning::Logowanie Google: czeka (${app.googleWebClientId ? 'brak sekretu GOOGLE_WEB_CLIENT_SECRET' : 'brak googleWebClientId w src/cloud/config.json'}).`);
   }
 }
 

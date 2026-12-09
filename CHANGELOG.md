@@ -7,6 +7,15 @@ https://davit-futures.github.io/SafetyStop/#wersje
 
 Numeracja: `1.1.x` = build APK 1.1.0 + aktualizacje w tle (x). Pierwsze buildy miały domyślny numer 1.0.0 z szablonu, dlatego 0.2.0 jest późniejsza.
 
+## 1.6.4 — Analiza profilu na pełnym ekranie
+
+_2026-12-09 · aktualizacja w tle_
+
+- Stuknięcie wykresu profilu otwiera pełnoekranową analizę
+- Przesuwanie palcem po wykresie pokazuje celownik i wszystkie dane z danej chwili: czas, głębokość, prędkość, temperaturę, ciśnienie w butli, NDL/deko, gaz i godzinę
+- Dwoma palcami przybliżasz i przesuwasz oś czasu, oś głębokości dopasowuje się do widoku
+- Nakładki temperatury, prędkości wynurzania i ciśnienia, zdarzenia komputera na wykresie
+
 ## 1.6.3 — Miniatura profilu i kraj na liście nurkowań
 
 _2026-12-09 · aktualizacja w tle_

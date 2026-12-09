@@ -41,6 +41,8 @@ export default function DiveScreen() {
         : null;
   const hasPosition = position !== null;
 
+  const openProfile = () => router.push({ pathname: '/profile', params: { id: String(dive.id) } });
+
   const confirmDelete = () =>
     Alert.alert(tr('Usunąć nurkowanie?'), tr('Zostanie usunięte z logbooka w telefonie. Przy pełnym ponownym zgraniu wróci z komputera.'), [
       { text: tr('Anuluj'), style: 'cancel' },
@@ -107,9 +109,20 @@ export default function DiveScreen() {
         </View>
       </Card>
 
-      <SectionTitle>{tr('Profil')}</SectionTitle>
-      <Card>
-        <ProfileChart analysis={analysis} />
+      <SectionTitle
+        right={
+          <Pressable onPress={openProfile} hitSlop={8} style={styles.expand}>
+            <Text style={styles.expandText}>{tr('Analizuj')}</Text>
+            <Ionicons name="expand-outline" size={16} color={colors.accent} />
+          </Pressable>
+        }
+      >
+        {tr('Profil')}
+      </SectionTitle>
+      <Card onPress={openProfile}>
+        <View pointerEvents="none">
+          <ProfileChart analysis={analysis} />
+        </View>
         <ProfileLegend hasFast={analysis.fastAscents.length > 0} hasAlarms={analysis.ascentEvents.length > 0} />
       </Card>
       <Button title={tr('Udostępnij kartę nurkowania')} icon="image-outline" variant="secondary" onPress={() => router.push({ pathname: '/dive-card', params: { id: String(dive.id) } })} />
@@ -262,6 +275,8 @@ function DiveNotes(props: { id: number; buddy: string | null; notes: string | nu
 }
 
 const styles = StyleSheet.create({
+  expand: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  expandText: { color: colors.accent, fontSize: 13, fontWeight: '600' },
   screen: { flex: 1, backgroundColor: colors.background },
   content: { padding: space.l, gap: space.m, paddingBottom: 48 },
   muted: { color: colors.muted },

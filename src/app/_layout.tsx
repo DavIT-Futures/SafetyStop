@@ -43,6 +43,7 @@ export default function RootLayout() {
       >
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="dive/[id]" options={{ title: tr('Nurkowanie') }} />
+        <Stack.Screen name="profile" options={{ title: tr('Analiza profilu') }} />
         <Stack.Screen name="site-picker" options={{ title: tr('Wybierz miejsce'), presentation: 'modal' }} />
         <Stack.Screen name="site-edit" options={{ title: tr('Miejsce nurkowe'), presentation: 'modal' }} />
         <Stack.Screen name="diagnostics" options={{ title: tr('Diagnostyka') }} />

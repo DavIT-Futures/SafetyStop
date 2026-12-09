@@ -1,6 +1,26 @@
 {
-  "current": "1.6.2",
+  "current": "1.6.3",
   "releases": [
+    {
+      "version": "1.6.3",
+      "date": "2026-12-09",
+      "kind": "update",
+      "title": "Miniatura profilu i kraj na liście nurkowań",
+      "features": [
+        "Każde nurkowanie w Logbooku ma małą miniaturę profilu",
+        "Pod nazwą miejsca widać flagę i kraj nurkowania",
+        "Numer nurkowania jest mniejszy, obok nazwy miejsca",
+        "Miniatury są liczone raz i zapisywane, więc długa lista działa płynnie"
+      ],
+      "title_en": "Profile thumbnail and country in the dive list",
+      "features_en": [
+        "Every dive in the Logbook has a small profile thumbnail",
+        "The country flag and name are shown under the site name",
+        "The dive number is smaller, next to the site name",
+        "Thumbnails are computed once and stored, so long lists stay smooth"
+      ],
+      "commits": []
+    },
     {
       "version": "1.6.2",
       "date": "2026-12-09",

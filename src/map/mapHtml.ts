@@ -30,6 +30,9 @@ export function buildMapHtml(): string {
     adopt: tr('Dodaj do moich miejsc'),
     dives: tr('{n} nurk.'),
     details: tr('Szczegóły'),
+    siteDetails: tr('Szczegóły miejsca'),
+    openDive: tr('Otwórz nurkowanie'),
+    more: tr('i {n} więcej'),
   };
   return `<!DOCTYPE html>
 <html><head>
@@ -44,6 +47,8 @@ export function buildMapHtml(): string {
   .meta { color: ${colors.muted}; font-size: 12px; margin-top: 2px; }
   .btn { display: block; width: 100%; margin-top: 10px; padding: 9px; border: 0; border-radius: 8px; font-weight: 700; font-size: 14px;
          background: ${colors.accent}; color: ${colors.onAccent}; }
+  .dl { display: block; width: 100%; text-align: left; margin-top: 6px; padding: 7px 8px; border: 1px solid ${colors.border}; border-radius: 8px;
+        background: ${colors.surfaceAlt}; color: ${colors.text}; font-size: 13px; }
   .btn.secondary { background: transparent; color: ${colors.accent}; border: 1px solid ${colors.border}; }
   .leaflet-control-attribution { background: ${colors.overlay} !important; color: ${colors.muted} !important; font-size: 10px; }
   .leaflet-control-attribution a { color: ${colors.muted} !important; }
@@ -176,16 +181,23 @@ export function buildMapHtml(): string {
       } else if (msg.type === 'mine') {
         mine.clearLayers();
         msg.sites.forEach(function (s) {
-          var m = L.circleMarker([s.lat, s.lon], { radius: 9, color: '${colors.background}', weight: 2, fillColor: '${colors.warning}', fillOpacity: 1 });
-          m.bindPopup('<b>' + esc(s.name) + '</b><div class="meta">' + esc([s.region, T.dives.replace('{n}', s.dives)].filter(Boolean).join(' · ')) + '</div>' +
-            (picking ? '' : '<button class="btn" onclick="window.__ssSend({type:\\'open\\',id:' + s.id + '})">' + esc(T.details) + '</button>'));
+          var m = L.circleMarker([s.lat, s.lon], s.dives || !s.list
+            ? { radius: 9, color: '${colors.background}', weight: 2, fillColor: '${colors.warning}', fillOpacity: 1 }
+            : { radius: 6, color: '${colors.warning}', weight: 2, fillColor: '${colors.surface}', fillOpacity: 1 });
+          // With a list of dives (full dive map) each one opens; otherwise only the site details.
+          var list = (s.list || []).slice(0, 5).map(function (d) {
+            return '<button class="dl" onclick="window.__ssSend({type:\\'openDive\\',id:' + Number(d.id) + '})">' + esc(d.label) + '</button>';
+          }).join('') + (s.list && s.list.length > 5 ? '<div class="meta">' + esc(T.more.replace('{n}', s.list.length - 5)) + '</div>' : '');
+          m.bindPopup('<b>' + esc(s.name) + '</b><div class="meta">' + esc([s.region, T.dives.replace('{n}', s.dives)].filter(Boolean).join(' · ')) + '</div>' + list +
+            (picking ? '' : '<button class="btn' + (s.list && s.list.length ? ' secondary' : '') + '" onclick="window.__ssSend({type:\\'open\\',id:' + s.id + '})">' + esc(s.list ? T.siteDetails : T.details) + '</button>'));
           mine.addLayer(m);
         });
       } else if (msg.type === 'dives') {
         dives.clearLayers();
         msg.points.forEach(function (p) {
           dives.addLayer(L.circleMarker([p.lat, p.lon], { radius: 4, color: '${colors.temp}', weight: 1, fillColor: '${colors.temp}', fillOpacity: 0.9 })
-            .bindPopup('<b>' + esc(p.label) + '</b>'));
+            .bindPopup('<b>' + esc(p.label) + '</b>' +
+              (p.id ? '<button class="btn" onclick="window.__ssSend({type:\\'openDive\\',id:' + Number(p.id) + '})">' + esc(T.openDive) + '</button>' : '')));
         });
       } else if (msg.type === 'me') {
         // Blue "you are here" dot with an accuracy circle; moved, not recreated, on later fixes.
@@ -197,6 +209,12 @@ export function buildMapHtml(): string {
         if (!me) me = L.marker(ll, { icon: L.divIcon({ html: '<div class="me"></div>', className: '', iconSize: [16, 16], iconAnchor: [8, 8] }),
                                      interactive: false, keyboard: false, zIndexOffset: 1000 }).addTo(map);
         else me.setLatLng(ll);
+      } else if (msg.type === 'fit') {
+        // Zoom out just enough to show all my sites and dives.
+        var b = L.latLngBounds([]);
+        mine.eachLayer(function (l) { b.extend(l.getLatLng()); });
+        dives.eachLayer(function (l) { b.extend(l.getLatLng()); });
+        if (b.isValid()) map.fitBounds(b, { padding: [40, 40], maxZoom: 11 });
       } else if (msg.type === 'view') {
         map.setView([msg.lat, msg.lon], msg.zoom || map.getZoom());
       } else if (msg.type === 'layer') {

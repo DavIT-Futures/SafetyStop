@@ -435,6 +435,16 @@ export async function listDivePoints(): Promise<{ id: number; lat: number; lon: 
   );
 }
 
+/** Visible dives for the full dive map: with their site or own GPS, newest first. */
+export async function listMapDives(): Promise<{ id: number; siteId: number | null; lat: number | null; lon: number | null; datetime: string | null; maxDepth: number | null }[]> {
+  const conn = await getDb();
+  return conn.getAllAsync(
+    `SELECT d.id, d.site_id AS siteId, d.lat, d.lon, d.datetime, d.max_depth AS maxDepth FROM dives d
+     WHERE (d.site_id IS NOT NULL OR d.lat IS NOT NULL) AND ${visibleSql(await getVisibility())}
+     ORDER BY d.datetime DESC`,
+  );
+}
+
 /* ------------------------------------------------------------------------ */
 /* Which dives count: the main computer, others behind a switch             */
 /* ------------------------------------------------------------------------ */

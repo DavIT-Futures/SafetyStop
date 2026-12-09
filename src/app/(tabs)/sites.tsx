@@ -61,7 +61,7 @@ export default function SitesScreen() {
   };
 
   const points = useMemo(
-    () => (divePoints.data ?? []).map((d) => ({ lat: d.lat, lon: d.lon, label: tr('Nurkowanie {date} (bez miejsca)', { date: formatDate(d.datetime) }) })),
+    () => (divePoints.data ?? []).map((d) => ({ id: d.id, lat: d.lat, lon: d.lon, label: tr('Nurkowanie {date} (bez miejsca)', { date: formatDate(d.datetime) }) })),
     [divePoints.data],
   );
 
@@ -87,7 +87,18 @@ export default function SitesScreen() {
     const mine = q ? all.filter((s) => normalizeName(`${s.name} ${s.region ?? ''}`).includes(q)) : all;
 
     if (scope === 'mine') {
-      if (!q) return mine.map(mineItem);
+      if (!q) {
+        // Explain what "Moje" counts: every site in my logbook, not only the ones I added by hand.
+        const withDives = all.filter((s) => s.diveCount > 0).length;
+        const loose = divePoints.data?.length ?? 0;
+        const text = [
+          tr('Wszystkie miejsca w Twoim logbooku: {withDives} z nurkowaniami, {without} bez nurkowań (dodane ręcznie, z bazy świata albo od znajomych).', { withDives, without: all.length - withDives }),
+          loose ? tr('{loose} nurk. z GPS nie ma przypisanego miejsca: są na mapie jako małe kropki.', { loose }) : null,
+        ]
+          .filter(Boolean)
+          .join(' ');
+        return all.length ? [{ kind: 'none', key: 'n-info', text }, ...mine.map(mineItem)] : [];
+      }
       const out = mine.map(mineItem);
       if (!mine.length) out.push({ kind: 'none', key: 'n-mine', text: tr('Nie masz jeszcze takiego miejsca.') });
       out.push({ kind: 'searchAll', key: 'search-all', query: deferredQuery.trim() });
@@ -117,7 +128,7 @@ export default function SitesScreen() {
       out.push({ kind: 'none', key: 'n-pos', text: tr('Wpisz nazwę, żeby przeszukać {count} miejsc na świecie.', { count: catalogInfo().count }) });
     }
     return out;
-  }, [sites.data, position, deferredQuery, scope]);
+  }, [sites.data, divePoints.data, position, deferredQuery, scope]);
 
   const scopeBar = (
     <View style={styles.bars}>
@@ -176,6 +187,7 @@ export default function SitesScreen() {
           initial={focus ?? (position ? { lat: position.lat, lon: position.lon, zoom: 9 } : null)}
           onAdopt={adopt}
           onOpenSite={(id) => router.push({ pathname: '/site-edit', params: { id: String(id) } })}
+          onOpenDive={(id) => router.push({ pathname: '/dive/[id]', params: { id: String(id) } })}
         />
       </>
     );
@@ -272,7 +284,7 @@ export default function SitesScreen() {
                       item.site.lat === null ? tr('brak GPS') : null,
                       item.site.region,
                       tr('{n} nurk.', { n: item.site.diveCount }),
-                      item.site.lastDive ? `ostatnio ${formatDate(item.site.lastDive)}` : null,
+                      item.site.lastDive ? tr('ostatnio {date}', { date: formatDate(item.site.lastDive) }) : null,
                       item.km !== null ? formatDistance(item.km) : null,
                     ]
                       .filter(Boolean)

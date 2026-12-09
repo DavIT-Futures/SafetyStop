@@ -7,6 +7,14 @@ https://davit-futures.github.io/SafetyStop/#wersje
 
 Numeracja: `1.1.x` = build APK 1.1.0 + aktualizacje w tle (x). Pierwsze buildy miały domyślny numer 1.0.0 z szablonu, dlatego 0.2.0 jest późniejsza.
 
+## 1.6.9 — Mapa moich nurkowań z zoomem
+
+_2026-12-09 · aktualizacja w tle_
+
+- Stuknięcie mapy „Mój świat” na Starcie otwiera pełnoekranową mapę (OSM albo satelita) z zoomem, Twoją pozycją, miejscami i nurkowaniami
+- Stuknięcie miejsca pokazuje liczbę nurkowań i listę dat: każda otwiera nurkowanie; nurkowania z GPS bez miejsca też się otwierają
+- Miejsca: „Moje” mają opis, co liczą (wszystkie miejsca w logbooku: z nurkowaniami i bez), a kropki nurkowań na mapie otwierają nurkowanie
+
 ## 1.6.8 — Testy i poprawki z nich
 
 _2026-12-09 · aktualizacja w tle_

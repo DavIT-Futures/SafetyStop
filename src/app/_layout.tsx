@@ -59,6 +59,7 @@ export default function RootLayout() {
         <Stack.Screen name="cloud" options={{ title: tr('Konto i chmura') }} />
         <Stack.Screen name="auth" options={{ title: tr('Logowanie'), headerShown: false }} />
         <Stack.Screen name="world" options={{ title: tr('Mój świat') }} />
+        <Stack.Screen name="dive-map" options={{ title: tr('Mapa nurkowań') }} />
         <Stack.Screen name="dive-card" options={{ title: tr('Karta nurkowania') }} />
         <Stack.Screen name="logbook-pdf" options={{ title: tr('Logbook w PDF') }} />
         <Stack.Screen name="groups" options={{ title: tr('Grupy znajomych') }} />

@@ -1,0 +1,60 @@
+# Unit tests (Jest) and host tests of the native dive computer core:
+#  - test_core: the Aqualung i330R emulator (pairing with PIN and access code)
+#  - test_computers: every Bluetooth model libdivecomputer knows (identification,
+#    protocol start against fake computers, parsers with malformed records),
+#    built with AddressSanitizer and UBSan
+#  - Jest: dive logic, imports, SQLite migrations and data-safety rules, and the
+#    dives produced by test_computers going through the app's code
+# Locally:
+#   cmake -S test/native -B build/computers && cmake --build build/computers -j && SS_JSON_OUT=build/native-json ./build/computers/test_computers
+#   npx jest
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Native core (i330R emulator)
+        run: |
+          cmake -S modules/dive-computer/native/core -B build/native -DSAFETYSTOP_BUILD_TESTS=ON
+          cmake --build build/native -j
+          ./build/native/test_core > build/test_core.log 2>&1 || { cat build/test_core.log; exit 1; }
+          tail -1 build/test_core.log
+
+      - name: Other dive computers (116 Bluetooth models, ASan + UBSan)
+        run: |
+          set -o pipefail
+          cmake -S test/native -B build/computers
+          cmake --build build/computers -j
+          SS_JSON_OUT=build/native-json ./build/computers/test_computers | tee build/test_computers.log | grep -v '^  note:'
+          grep -c '^  note:' build/test_computers.log | xargs -I{} echo "{} models are shown under the name of another model of the same family"
+
+      - name: Unit tests
+        run: npx jest --ci
+
+      - name: Typecheck
+        run: npx tsc --noEmit
+
+      - name: Lint
+        run: npx expo lint
+
+      - name: Translations
+        run: node scripts/i18n_check.mjs

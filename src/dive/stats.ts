@@ -22,7 +22,8 @@ const gpsCountry = new Map<string, string | null>();
  */
 export function diveCountry(d: StatsDive): { cc: string | null; name: string } | null {
   if (d.siteCountry && /^[A-Z]{2}$/i.test(d.siteCountry)) {
-    return { cc: d.siteCountry.toUpperCase(), name: countryName(d.siteCountry) ?? d.siteCountry };
+    const cc = d.siteCountry.toUpperCase();
+    return { cc, name: countryName(cc) ?? cc };
   }
   const lat = d.lat ?? d.siteLat;
   const lon = d.lon ?? d.siteLon;

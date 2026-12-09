@@ -40,6 +40,9 @@ jobs:
       - name: Typecheck
         run: npx tsc --noEmit
 
+      - name: Unit tests
+        run: npx jest --ci
+
       - name: Publish update
         env:
           MESSAGE: ${{ inputs.message || github.event.head_commit.message }}

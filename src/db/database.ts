@@ -4,6 +4,7 @@ import * as SQLite from 'expo-sqlite';
 import type { RawDive } from '@modules/dive-computer';
 
 import { analyzeDive } from '@/dive/analysis';
+import { parseRawDive } from '@/dive/raw';
 import { minTemperature } from '@/dive/summary';
 import { profileThumb } from '@/dive/thumb';
 import { diag } from '@/diagnostics';
@@ -234,7 +235,7 @@ async function backfillDeco(conn: SQLite.SQLiteDatabase) {
   const rows = await conn.getAllAsync<{ id: number; raw: string }>('SELECT id, raw FROM dives WHERE had_deco IS NULL');
   for (const r of rows) {
     try {
-      await conn.runAsync('UPDATE dives SET had_deco = ? WHERE id = ?', hadDeco(JSON.parse(r.raw) as RawDive) ? 1 : 0, r.id);
+      await conn.runAsync('UPDATE dives SET had_deco = ? WHERE id = ?', hadDeco(parseRawDive(r.raw)) ? 1 : 0, r.id);
     } catch {
       // Unreadable raw data: leave it unknown.
     }
@@ -256,7 +257,7 @@ async function backfillThumbs(): Promise<void> {
       for (const r of rows) {
         let thumb = '';
         try {
-          thumb = profileThumb(JSON.parse(r.raw) as RawDive);
+          thumb = profileThumb(parseRawDive(r.raw));
         } catch {
           // Unreadable raw data: no thumbnail.
         }
@@ -621,7 +622,7 @@ export async function getDive(id: number): Promise<DiveDetail | null> {
     fingerprint: row.fingerprint,
     buddy: row.buddy,
     notes: row.notes,
-    raw: JSON.parse(row.raw) as RawDive,
+    raw: parseRawDive(row.raw),
     watchDatetime: row.watch_datetime ?? summary.datetime,
     phoneDatetime: row.phone_datetime,
     phoneTimeSource: row.phone_time_source,
@@ -1172,7 +1173,7 @@ const profileCache = new Map<number, [number, number][]>();
 
 function lightProfile(raw: string): [number, number][] {
   try {
-    const samples = (JSON.parse(raw) as RawDive).samples.filter((x) => x.depth !== undefined);
+    const samples = parseRawDive(raw).samples.filter((x) => x.depth !== undefined);
     const step = Math.max(1, Math.ceil(samples.length / 120));
     return samples.filter((_, i) => i % step === 0).map((x) => [x.t, x.depth!]);
   } catch {

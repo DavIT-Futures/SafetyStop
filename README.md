@@ -4,7 +4,7 @@
 
 Cross-platform (Android + iOS) logbook nurkowy dla komputerów Aqualung, alternatywa dla DiverLog+.
 
-## Stan (wersja 1.6.7)
+## Stan (wersja 1.6.8)
 
 - ✅ Zgrywanie nurkowań z Aqualung i330R przez Bluetooth (przetestowane: 53 nurkowania), parowanie PIN-em
 - ✅ Przyrostowe zgrywanie: tylko nowe nurkowania (fingerprint najnowszego nurkowania per komputer)
@@ -19,6 +19,7 @@ Cross-platform (Android + iOS) logbook nurkowy dla komputerów Aqualung, alterna
 - ✅ GPS nurkowań z telefonu przy zgrywaniu, podpowiedzi miejsc po GPS i po nazwie (baza + geokodowanie)
 - ✅ Mapa (Leaflet w WebView, OpenStreetMap + satelita Esri, bez klucza API): baza świata, moje miejsca, wybór punktu, niebieska kropka mojej pozycji z kołem dokładności
 - ✅ 115 komputerów z Bluetooth (libdivecomputer), sprawdzony Aqualung i330R; lista w aplikacji i na stronie
+- ✅ Testy automatyczne (1.6.8): ponad 370 testów jednostkowych (Jest) i test wszystkich 116 modeli Bluetooth z libdivecomputer na sztucznych komputerach (ASan/UBSan), workflow „Tests” i przed każdym `[update]`
 - ✅ Pobieranie APK: https://github.com/DavIT-Futures/SafetyStop/releases/latest/download/SafetyStop.apk
 - ✅ Logowanie Google i kopia na Dysku Google (1.2.0, nowy APK)
 - ✅ Polski i angielski w aplikacji i na stronie, Miejsca: Moje / Wszystkie (1.3.0)
@@ -105,11 +106,16 @@ Aplikacja przy każdym starcie sprawdza, czy jest nowa wersja kodu JS, pobiera j
 - Wersjonowanie: `1.x` = build natywny (podbijany tylko przy nowym APK), aktualizacje JS rozpoznawane po identyfikatorze aktualizacji (Więcej → O aplikacji). `runtimeVersion` liczony z fingerprintu pilnuje, żeby aktualizacja nie trafiła do niezgodnego buildu.
 - APK zawiera tylko arm64-v8a (wszystkie współczesne telefony), więc jest kilka razy mniejszy.
 
-Testy rdzenia natywnego (Linux/macOS, cmake):
+Testy (Linux/macOS; workflow „Tests” robi to samo przy każdym pushu):
 
 ```bash
-npm run test:native
+npm run test:native                      # rdzeń natywny: emulator i330R (PIN, kod dostępu)
+cmake -S test/native -B build/computers && cmake --build build/computers -j \
+  && SS_JSON_OUT=build/native-json ./build/computers/test_computers   # wszystkie 116 modeli BLE
+npx jest                                 # testy jednostkowe (__tests__/), też nurkowania z test_computers
 ```
+
+`test_computers` sprawdza dla każdego modelu: rozpoznanie po nazwie Bluetooth, start protokołu na sztucznym komputerze (milczącym i odpowiadającym śmieciami) oraz parser z losowymi i uszkodzonymi rekordami, z AddressSanitizer i UBSan. Znane błędy libdivecomputer na uszkodzonych danych są wypisane w teście (`KNOWN_PARSER_CRASHES`). Testy Jest używają SQLite z Node (`node:sqlite`) z prawdziwymi migracjami i zapytaniami aplikacji.
 
 ## Licencje
 

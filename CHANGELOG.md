@@ -7,6 +7,14 @@ https://davit-futures.github.io/SafetyStop/#wersje
 
 Numeracja: `1.1.x` = build APK 1.1.0 + aktualizacje w tle (x). Pierwsze buildy miały domyślny numer 1.0.0 z szablonu, dlatego 0.2.0 jest późniejsza.
 
+## 1.6.1 — Mniejsze „Nie leć przed”, raport zgrywania otwiera nurkowanie
+
+_2026-12-09 · aktualizacja w tle_
+
+- „Nie leć przed” to teraz mały pasek na Starcie; stuknięcie pokazuje szczegóły
+- Stuknięcie raportu ostatniego zgrywania otwiera nowe nurkowanie (przy kilku nowych: Logbook); Diagnostyka ma osobny link
+- Lista nowych nurkowań działa też dla zgrywań sprzed wersji 1.6.0
+
 ## 1.6.0 — Karta nurkowania, logbook w PDF, nowy nagłówek
 
 _2026-12-09 · nowy APK (build 5)_

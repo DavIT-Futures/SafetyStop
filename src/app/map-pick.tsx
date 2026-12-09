@@ -6,7 +6,7 @@ import { SiteMap, SiteMapHandle } from '@/components/SiteMap';
 import { Button } from '@/components/ui';
 import { listSites } from '@/db/database';
 import { useQuery } from '@/db/store';
-import { getPosition } from '@/location';
+import { getPosition, Position } from '@/location';
 import { deliverPick } from '@/map/pickStore';
 import { colors, space } from '@/theme';
 
@@ -19,11 +19,12 @@ export default function MapPick() {
   const [picked, setPicked] = useState(start);
   const sites = useQuery(listSites);
   const map = useRef<SiteMapHandle>(null);
+  const [me, setMe] = useState<Position | null>(null);
 
   useEffect(() => {
     getPosition().then((p) => {
       if (!p) return;
-      map.current?.showMe(p.lat, p.lon);
+      setMe(p);
       if (!start) map.current?.centerOn(p.lat, p.lon, 11);
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -37,6 +38,7 @@ export default function MapPick() {
         pickMode
         pick={start}
         mySites={sites.data}
+        me={me}
         initial={start ? { ...start, zoom: 13 } : null}
         onPick={(lat, lon) => setPicked({ lat, lon })}
       />

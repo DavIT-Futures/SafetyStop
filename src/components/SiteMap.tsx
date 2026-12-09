@@ -28,7 +28,6 @@ const WebView = RNWebView as unknown as ComponentType<WebViewProps>;
 
 export type SiteMapHandle = {
   centerOn: (lat: number, lon: number, zoom?: number) => void;
-  showMe: (lat: number, lon: number) => void;
 };
 
 type Props = {
@@ -37,6 +36,8 @@ type Props = {
   mySites?: Site[];
   divePoints?: { lat: number; lon: number; label: string }[];
   initial?: { lat: number; lon: number; zoom: number } | null;
+  /** My current position: drawn as a blue dot with an accuracy circle. */
+  me?: { lat: number; lon: number; accuracy: number | null } | null;
   /** Pick mode: tap to place a marker; current value. */
   pick?: { lat: number; lon: number } | null;
   pickMode?: boolean;
@@ -53,7 +54,7 @@ export const SiteMap = forwardRef<SiteMapHandle, Props>(function SiteMap(props, 
   const web = useRef<WebViewHandle>(null);
   const ready = useRef(false);
   const html = useMemo(() => buildMapHtml(), []);
-  const { catalog, mySites, divePoints, initial, pick, pickMode, onPick, onAdopt, onOpenSite } = props;
+  const { catalog, mySites, divePoints, initial, me, pick, pickMode, onPick, onAdopt, onOpenSite } = props;
 
   const post = useCallback((msg: object) => {
     if (!ready.current) return;
@@ -62,7 +63,6 @@ export const SiteMap = forwardRef<SiteMapHandle, Props>(function SiteMap(props, 
 
   useImperativeHandle(ref, () => ({
     centerOn: (lat, lon, zoom) => post({ type: 'view', lat, lon, zoom }),
-    showMe: (lat, lon) => post({ type: 'me', lat, lon }),
   }));
 
   const sendMine = useCallback(() => {
@@ -84,6 +84,7 @@ export const SiteMap = forwardRef<SiteMapHandle, Props>(function SiteMap(props, 
     }
     sendMine();
     if (divePoints?.length) post({ type: 'dives', points: divePoints });
+    if (me) post({ type: 'me', lat: me.lat, lon: me.lon, accuracy: me.accuracy });
     if (initial) post({ type: 'view', lat: initial.lat, lon: initial.lon, zoom: initial.zoom });
     // Initial values only; later changes go through the effects below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -103,6 +104,10 @@ export const SiteMap = forwardRef<SiteMapHandle, Props>(function SiteMap(props, 
     if (!ready.current) return;
     post({ type: 'catalog', sites: catalog ? catalogRows() : [] });
   }, [catalog, post]);
+
+  useEffect(() => {
+    if (me) post({ type: 'me', lat: me.lat, lon: me.lon, accuracy: me.accuracy });
+  }, [me, post]);
 
   useEffect(() => {
     if (divePoints) post({ type: 'dives', points: divePoints });

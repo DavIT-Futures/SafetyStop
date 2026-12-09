@@ -1,6 +1,20 @@
 {
-  "current": "1.6.4",
+  "current": "1.6.5",
   "releases": [
+    {
+      "version": "1.6.5",
+      "date": "2026-12-09",
+      "kind": "update",
+      "title": "Mapa i kraje na początku Startu",
+      "features": [
+        "Mapa „Mój świat” i lista krajów są teraz na samej górze ekranu Start"
+      ],
+      "title_en": "Map and countries at the top of Start",
+      "features_en": [
+        "The “My world” map and the country list are now at the very top of the Start screen"
+      ],
+      "commits": []
+    },
     {
       "version": "1.6.4",
       "date": "2026-12-09",

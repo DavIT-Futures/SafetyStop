@@ -1,6 +1,26 @@
 {
-  "current": "1.6.3",
+  "current": "1.6.4",
   "releases": [
+    {
+      "version": "1.6.4",
+      "date": "2026-12-09",
+      "kind": "update",
+      "title": "Analiza profilu na pełnym ekranie",
+      "features": [
+        "Stuknięcie wykresu profilu otwiera pełnoekranową analizę",
+        "Przesuwanie palcem po wykresie pokazuje celownik i wszystkie dane z danej chwili: czas, głębokość, prędkość, temperaturę, ciśnienie w butli, NDL/deko, gaz i godzinę",
+        "Dwoma palcami przybliżasz i przesuwasz oś czasu, oś głębokości dopasowuje się do widoku",
+        "Nakładki temperatury, prędkości wynurzania i ciśnienia, zdarzenia komputera na wykresie"
+      ],
+      "title_en": "Full-screen profile analysis",
+      "features_en": [
+        "Tapping the profile chart opens a full-screen analysis",
+        "Dragging across the chart shows a crosshair and all data at that moment: time, depth, rate, temperature, tank pressure, NDL/deco, gas and clock time",
+        "Pinch to zoom and pan the timeline, the depth axis fits the view",
+        "Temperature, ascent rate and pressure overlays, computer events on the chart"
+      ],
+      "commits": []
+    },
     {
       "version": "1.6.3",
       "date": "2026-12-09",

@@ -7,6 +7,9 @@ export type Release = {
   build?: number;
   title: string;
   features: string[];
+  /** English text; older releases only have Polish. */
+  title_en?: string;
+  features_en?: string[];
   commits: string[];
 };
 

@@ -12,14 +12,16 @@ import { backupNow, restoreFromBackup } from '@/db/database';
 import { formatDate, formatTime } from '@/dive/summary';
 import { colors, space } from '@/theme';
 
+import { tr } from '@/i18n';
+
 const REASONS: Record<string, string> = {
   daily: 'codzienna',
-  manual: 'ręczna',
-  'before-resync': 'przed ponownym pobraniem',
-  'before-restore': 'przed przywróceniem',
+  manual: tr('ręczna'),
+  'before-resync': tr('przed ponownym pobraniem'),
+  'before-restore': tr('przed przywróceniem'),
 };
 const reasonLabel = (r: string) =>
-  REASONS[r] ?? (r.startsWith('before-v') ? 'przed aktualizacją bazy' : r.startsWith('before-import') ? 'przed importem' : r || 'kopia');
+  REASONS[r] ?? (r.startsWith('before-v') ? tr('przed aktualizacją bazy') : r.startsWith('before-import') ? tr('przed importem') : r || 'kopia');
 
 /** Automatic logbook snapshots: list, share off the phone, restore. */
 export default function BackupsScreen() {
@@ -41,20 +43,20 @@ export default function BackupsScreen() {
 
   const restore = (file: File, label: string) =>
     Alert.alert(
-      'Przywrócić kopię?',
-      `Logbook wróci do stanu z ${label}. Obecny stan zostanie najpierw zapisany jako kopia, więc da się to cofnąć.`,
+      tr('Przywrócić kopię?'),
+      tr('Logbook wróci do stanu z {label}. Obecny stan zostanie najpierw zapisany jako kopia, więc da się to cofnąć.', { label }),
       [
-        { text: 'Anuluj', style: 'cancel' },
+        { text: tr('Anuluj'), style: 'cancel' },
         {
-          text: 'Przywróć',
+          text: tr('Przywróć'),
           style: 'destructive',
           onPress: async () => {
             setBusy(true);
             try {
               await restoreFromBackup(file);
-              Alert.alert('Przywrócono', 'Aplikacja uruchomi się ponownie.', [{ text: 'OK', onPress: () => Updates.reloadAsync().catch(() => {}) }]);
+              Alert.alert(tr('Przywrócono'), tr('Aplikacja uruchomi się ponownie.'), [{ text: 'OK', onPress: () => Updates.reloadAsync().catch(() => {}) }]);
             } catch (e) {
-              Alert.alert('Nie udało się', (e as Error).message);
+              Alert.alert(tr('Nie udało się'), (e as Error).message);
               setBusy(false);
             }
           },
@@ -75,18 +77,12 @@ export default function BackupsScreen() {
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <Card style={{ gap: space.s }}>
-        <Text style={styles.text}>
-          Aplikacja sama robi kopię całego logbooka: codziennie, przed każdą aktualizacją bazy, przed importem i przed ponownym pobraniem
-          nurkowań. Kopia obejmuje wszystko, co wpisałeś ręcznie: miejsca, GPS, notatki, wybrane godziny.
-        </Text>
-        <Text style={styles.hint}>
-          Kopie są w pamięci aplikacji. Żeby przetrwały utratę lub zmianę telefonu, udostępnij co jakiś czas najnowszą na Dysk Google albo
-          e-mailem.
-        </Text>
-        <Button title="Zrób kopię teraz" icon="save-outline" onPress={makeNow} loading={busy} />
+        <Text style={styles.text}>{tr('Aplikacja sama robi kopię całego logbooka: codziennie, przed każdą aktualizacją bazy, przed importem i przed ponownym pobraniem nurkowań. Kopia obejmuje wszystko, co wpisałeś ręcznie: miejsca, GPS, notatki, wybrane godziny.')}</Text>
+        <Text style={styles.hint}>{tr('Kopie są w pamięci aplikacji. Żeby przetrwały utratę lub zmianę telefonu, udostępnij co jakiś czas najnowszą na Dysk Google albo e-mailem.')}</Text>
+        <Button title={tr('Zrób kopię teraz')} icon="save-outline" onPress={makeNow} loading={busy} />
       </Card>
 
-      <SectionTitle>Kopie ({list.length})</SectionTitle>
+      <SectionTitle>{tr('Kopie ({length})', { length: list.length })}</SectionTitle>
       {list.map((b, i) => (
         <Card key={b.name} style={styles.row}>
           <Ionicons name={i === 0 ? 'shield-checkmark' : 'archive-outline'} size={20} color={i === 0 ? colors.accent : colors.muted} />
@@ -106,7 +102,7 @@ export default function BackupsScreen() {
           </Pressable>
         </Card>
       ))}
-      <Button title="Przywróć z pliku…" icon="folder-open-outline" variant="secondary" onPress={restoreFromFile} disabled={busy} />
+      <Button title={tr('Przywróć z pliku…')} icon="folder-open-outline" variant="secondary" onPress={restoreFromFile} disabled={busy} />
     </ScrollView>
   );
 }

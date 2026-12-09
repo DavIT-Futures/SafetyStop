@@ -3,6 +3,8 @@ import { BleManager, Device, State } from 'react-native-ble-plx';
 
 import DiveComputer from '@modules/dive-computer';
 
+import { tr } from '@/i18n';
+
 let manager: BleManager | null = null;
 
 /** One shared BleManager for the whole app (ble-plx allows only one). */
@@ -35,7 +37,7 @@ export async function waitForBluetooth(timeoutMs = 5000): Promise<void> {
   await new Promise<void>((resolve, reject) => {
     const timer = setTimeout(() => {
       sub.remove();
-      reject(new Error('Bluetooth jest wyłączony'));
+      reject(new Error(tr('Bluetooth jest wyłączony')));
     }, timeoutMs);
     const sub = ble.onStateChange((state) => {
       if (state === State.PoweredOn) {

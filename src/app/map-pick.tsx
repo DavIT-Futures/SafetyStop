@@ -10,6 +10,8 @@ import { getPosition } from '@/location';
 import { deliverPick } from '@/map/pickStore';
 import { colors, space } from '@/theme';
 
+import { tr } from '@/i18n';
+
 /** Full-screen map: tap (or drag the pin) to choose a position. */
 export default function MapPick() {
   const params = useLocalSearchParams<{ lat?: string; lon?: string }>();
@@ -39,9 +41,9 @@ export default function MapPick() {
         onPick={(lat, lon) => setPicked({ lat, lon })}
       />
       <View style={styles.bar}>
-        <Text style={styles.coords}>{picked ? `${picked.lat.toFixed(5)}, ${picked.lon.toFixed(5)}` : 'Stuknij mapę albo punkt z bazy'}</Text>
+        <Text style={styles.coords}>{picked ? `${picked.lat.toFixed(5)}, ${picked.lon.toFixed(5)}` : tr('Stuknij mapę albo punkt z bazy')}</Text>
         <Button
-          title="Użyj tego położenia"
+          title={tr('Użyj tego położenia')}
           icon="checkmark"
           disabled={!picked}
           onPress={() => {

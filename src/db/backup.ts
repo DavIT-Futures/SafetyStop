@@ -3,6 +3,8 @@ import type * as SQLite from 'expo-sqlite';
 
 import { diag } from '@/diagnostics';
 
+import { tr } from '@/i18n';
+
 /**
  * Snapshots of the logbook database (dives, sites, GPS, notes, everything
  * typed by hand). Taken every day the app is used, before every schema
@@ -79,7 +81,7 @@ export async function isSqliteFile(file: File): Promise<boolean> {
  * so a restore can always be undone. The app must reload afterwards.
  */
 export async function restoreDatabase(conn: SQLite.SQLiteDatabase, source: File): Promise<void> {
-  if (!(await isSqliteFile(source))) throw new Error('To nie jest kopia logbooka SafetyStop.');
+  if (!(await isSqliteFile(source))) throw new Error(tr('To nie jest kopia logbooka SafetyStop.'));
   await snapshotDatabase(conn, 'before-restore');
   const target = new File(`file://${conn.databasePath}`);
   // Keep the snapshot outside the database's own files while swapping.

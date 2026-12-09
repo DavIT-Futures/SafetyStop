@@ -11,6 +11,8 @@ import { getPosition } from '@/location';
 
 import { getBleManager } from './bleManager';
 
+import { tr } from '@/i18n';
+
 /**
  * Known data services of BLE dive computers (lowercase). Others are found by
  * looking for a vendor service with a writable and a notifying characteristic.
@@ -96,7 +98,7 @@ async function findPipes(device: BleDevice): Promise<{ write: Characteristic; no
       return { write, notify };
     }
   }
-  throw new Error('Nie znaleziono usługi Bluetooth komputera nurkowego');
+  throw new Error(tr('Nie znaleziono usługi Bluetooth komputera nurkowego'));
 }
 
 /**
@@ -168,13 +170,13 @@ export function downloadDives(
 
     try {
       step(`Start: ${model} ${bleName} (${bleDeviceId}), ${fingerprint ? 'only new dives' : 'all dives'}`);
-      cb.onStatus?.('Łączenie…');
+      cb.onStatus?.(tr('Łączenie…'));
       // Larger MTU: the i330R sends packets of up to 260 bytes. iOS negotiates it itself.
       device = await ble.connectToDevice(bleDeviceId, Platform.OS === 'android' ? { requestMTU: 517 } : undefined);
       step(`Connected, MTU ${device.mtu}`);
       await device.discoverAllServicesAndCharacteristics();
       const { write, notify } = await findPipes(device);
-      if (cancelled) throw new Error('Anulowano');
+      if (cancelled) throw new Error(tr('Anulowano'));
 
       const accessCode = await SecureStore.getItemAsync(accessCodeKey(bleName));
       step(`Stored access code: ${accessCode ? 'yes' : 'no'}`);
@@ -200,10 +202,10 @@ export function downloadDives(
         }))),
         DiveComputer.addListener('onPincodeRequest', mine(guard('onPincodeRequest', () => {
           step('PIN requested');
-          cb.onStatus?.('Wpisz PIN z ekranu komputera');
+          cb.onStatus?.(tr('Wpisz PIN z ekranu komputera'));
           cb.requestPin().then((pin) => {
             step(pin ? 'PIN entered' : 'PIN cancelled');
-            if (pin) cb.onStatus?.('Zgrywanie…');
+            if (pin) cb.onStatus?.(tr('Zgrywanie…'));
             DiveComputer.setPincode(id, pin);
           });
         }))),
@@ -263,12 +265,12 @@ export function downloadDives(
           if (finished) return;
           step(`Disconnected${error ? `: ${error.message}` : ''}`);
           warnings++;
-          cb.onWarning?.('warning', 'Komputer się rozłączył');
+          cb.onWarning?.('warning', tr('Komputer się rozłączył'));
           DiveComputer.cancel(id);
         }),
       );
 
-      cb.onStatus?.(fingerprint ? 'Szukam nowych nurkowań…' : 'Zgrywanie wszystkich nurkowań…');
+      cb.onStatus?.(fingerprint ? tr('Szukam nowych nurkowań…') : tr('Zgrywanie wszystkich nurkowań…'));
       const result = await DiveComputer.runSession(id);
       finished = true;
       await saveChain;
@@ -286,11 +288,11 @@ export function downloadDives(
       }
       const message = ok
         ? added === 0
-          ? 'Brak nowych nurkowań'
-          : `Nowe nurkowania: ${added}`
+          ? tr('Brak nowych nurkowań')
+          : tr('Nowe nurkowania: {added}', { added })
         : cancelled
-          ? `Przerwano. Zapisane nurkowania: ${added}`
-          : `Błąd: ${result.message}. Zapisane nurkowania: ${added}`;
+          ? tr('Przerwano. Zapisane nurkowania: {added}', { added })
+          : tr('Błąd: {message}. Zapisane nurkowania: {added}', { message: result.message, added });
       return report(ok, message);
     } catch (err) {
       finished = true;

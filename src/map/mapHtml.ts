@@ -1,3 +1,4 @@
+import { tr } from '@/i18n';
 import { colors, scheme } from '@/theme';
 
 import { LEAFLET_CSS, LEAFLET_JS } from './vendor/leaflet';
@@ -10,6 +11,26 @@ import { LEAFLET_CSS, LEAFLET_JS } from './vendor/leaflet';
  * without a CDN. Talks to React Native with postMessage in both directions.
  */
 export function buildMapHtml(): string {
+  const T = {
+    hint: tr('Stuknij mapę, żeby wskazać miejsce'),
+    photos: tr('Zdjęcia'),
+    map: tr('Mapa'),
+    sat: tr('Satelita'),
+    unavailable: tr('{layer} niedostępna, pokazuję {other}'),
+    mapAcc: tr('mapę'),
+    satAcc: tr('satelitę'),
+    noTiles: tr('Brak podkładu mapy: sprawdź internet. Miejsca działają offline.'),
+    wreck: tr('wrak'),
+    reef: tr('rafa'),
+    cave: tr('jaskinia'),
+    shore: tr('z brzegu'),
+    upTo: tr('do {depth} m'),
+    notDiveSite: tr('nieoznaczone jako miejsce nurkowe'),
+    setHere: tr('Ustaw tutaj'),
+    adopt: tr('Dodaj do moich miejsc'),
+    dives: tr('{n} nurk.'),
+    details: tr('Szczegóły'),
+  };
   return `<!DOCTYPE html>
 <html><head>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
@@ -42,15 +63,16 @@ export function buildMapHtml(): string {
 </style>
 </head><body>
 <div id="map"></div>
-<div id="hint" class="hint">Stuknij mapę, żeby wskazać miejsce</div>
+<div id="hint" class="hint">${T.hint}</div>
 <button id="layerBtn" class="layer-btn" type="button"></button>
 <div id="toast" class="toast"></div>
 <script>${LEAFLET_JS}</script>
 <script>
 (function () {
   var send = function (m) { if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(JSON.stringify(m)); };
+  var T = ${JSON.stringify(T)};
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); };
-  var TYPES = { w: 'wrak', r: 'rafa', c: 'jaskinia', s: 'z brzegu' };
+  var TYPES = { w: T.wreck, r: T.reef, c: T.cave, s: T.shore };
 
   var map = L.map('map', { zoomControl: false, worldCopyJump: true, attributionControl: true }).setView([15, 30], 2);
   var OSM_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
@@ -59,10 +81,10 @@ export function buildMapHtml(): string {
       maxZoom: 19, className: '${scheme === 'dark' ? 'dark-tiles' : ''}', attribution: OSM_ATTR
     }),
     sat: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-      maxZoom: 19, maxNativeZoom: 18, attribution: 'Zdjęcia &copy; Esri, Maxar, Earthstar Geographics'
+      maxZoom: 19, maxNativeZoom: 18, attribution: T.photos + ' &copy; Esri, Maxar, Earthstar Geographics'
     })
   };
-  var LABEL = { map: 'Satelita', sat: 'Mapa' };
+  var LABEL = { map: T.sat, sat: T.map };
   var active = null;
   var stats = { map: { ok: 0, err: 0 }, sat: { ok: 0, err: 0 } };
   var btn = document.getElementById('layerBtn');
@@ -85,8 +107,8 @@ export function buildMapHtml(): string {
       // A layer that never loaded a tile is unreachable (offline, blocked, or the provider changed its terms).
       if (st.ok === 0 && st.err === 6 && name === active) {
         var other = name === 'map' ? 'sat' : 'map';
-        if (stats[other].err < 6) { setLayer(other, true); toast((name === 'map' ? 'Mapa' : 'Satelita') + ' niedostępna, pokazuję ' + (other === 'map' ? 'mapę' : 'satelitę')); }
-        else toast('Brak podkładu mapy: sprawdź internet. Miejsca działają offline.');
+        if (stats[other].err < 6) { setLayer(other, true); toast(T.unavailable.replace('{layer}', name === 'map' ? T.map : T.sat).replace('{other}', other === 'map' ? T.mapAcc : T.satAcc)); }
+        else toast(T.noTiles);
         send({ type: 'tiles', layer: name, ok: st.ok, err: st.err });
       }
     });
@@ -111,10 +133,10 @@ export function buildMapHtml(): string {
   window.__ssSend = send;
 
   function catalogPopup(s) {
-    var meta = [s[3], TYPES[s[4]], s[5] ? ('do ' + s[5] + ' m') : null, s[7] ? null : 'nieoznaczone jako miejsce nurkowe'].filter(Boolean).join(' · ');
+    var meta = [s[3], TYPES[s[4]], s[5] ? T.upTo.replace('{depth}', s[5]) : null, s[7] ? null : T.notDiveSite].filter(Boolean).join(' · ');
     return '<b>' + esc(s[2]) + '</b><div class="meta">' + esc(meta) + '</div>' +
-      (picking ? '<button class="btn" onclick="window.__ssPickAt(' + s[0] + ',' + s[1] + ')">Ustaw tutaj</button>'
-               : '<button class="btn" onclick="window.__ssSend({type:\\'adopt\\',id:\\'' + esc(s[6]) + '\\'})">Dodaj do moich miejsc</button>');
+      (picking ? '<button class="btn" onclick="window.__ssPickAt(' + s[0] + ',' + s[1] + ')">' + esc(T.setHere) + '</button>'
+               : '<button class="btn" onclick="window.__ssSend({type:\\'adopt\\',id:\\'' + esc(s[6]) + '\\'})">' + esc(T.adopt) + '</button>');
   }
 
   function setPick(lat, lon, silent) {
@@ -150,8 +172,8 @@ export function buildMapHtml(): string {
         mine.clearLayers();
         msg.sites.forEach(function (s) {
           var m = L.circleMarker([s.lat, s.lon], { radius: 9, color: '${colors.background}', weight: 2, fillColor: '${colors.warning}', fillOpacity: 1 });
-          m.bindPopup('<b>' + esc(s.name) + '</b><div class="meta">' + esc([s.region, s.dives + ' nurk.'].filter(Boolean).join(' · ')) + '</div>' +
-            (picking ? '' : '<button class="btn" onclick="window.__ssSend({type:\\'open\\',id:' + s.id + '})">Szczegóły</button>'));
+          m.bindPopup('<b>' + esc(s.name) + '</b><div class="meta">' + esc([s.region, T.dives.replace('{n}', s.dives)].filter(Boolean).join(' · ')) + '</div>' +
+            (picking ? '' : '<button class="btn" onclick="window.__ssSend({type:\\'open\\',id:' + s.id + '})">' + esc(T.details) + '</button>'));
           mine.addLayer(m);
         });
       } else if (msg.type === 'dives') {

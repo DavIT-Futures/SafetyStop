@@ -9,6 +9,8 @@ import { countDuplicates } from '@/dive/duplicates';
 import { formatDate, formatMinutes, formatTime } from '@/dive/summary';
 import { colors, space } from '@/theme';
 
+import { tr } from '@/i18n';
+
 export default function LogbookScreen() {
   const dives = useQuery(listDives);
   const devices = useQuery(listDeviceCounts);
@@ -25,9 +27,8 @@ export default function LogbookScreen() {
         {others.length ? (
           <View style={styles.toggle}>
             <View style={{ flex: 1 }}>
-              <Text style={styles.toggleTitle}>Inne zegarki ({otherCount} nurk.)</Text>
-              <Text style={styles.toggleHint} numberOfLines={2}>
-                Główny: {main?.label ?? '–'}. Inne: {others.map((d) => d.label).join(', ')}
+              <Text style={styles.toggleTitle}>{tr('Inne zegarki ({otherCount} nurk.)', { otherCount })}</Text>
+              <Text style={styles.toggleHint} numberOfLines={2}>{tr('Główny:')}{' '}{main?.label ?? '–'}. Inne: {others.map((d) => d.label).join(', ')}
               </Text>
             </View>
             <Switch
@@ -41,7 +42,7 @@ export default function LogbookScreen() {
         {duplicates.data ? (
           <Pressable onPress={() => router.push('/duplicates')} style={styles.dupBanner}>
             <Ionicons name="copy-outline" size={18} color={colors.warning} />
-            <Text style={styles.dupText}>Potencjalne duplikaty: {duplicates.data}</Text>
+            <Text style={styles.dupText}>{tr('Potencjalne duplikaty: {data}', { data: duplicates.data })}</Text>
             <Ionicons name="chevron-forward" size={16} color={colors.muted} />
           </Pressable>
         ) : null}
@@ -58,8 +59,8 @@ export default function LogbookScreen() {
       renderItem={({ item, index }) => <DiveRow dive={item} showDate={index === 0 || dives.data?.[index - 1]?.datetime?.slice(0, 10) !== item.datetime?.slice(0, 10)} />}
       ListEmptyComponent={
         dives.loading ? undefined : (
-          <Empty icon="water-outline" title="Logbook jest pusty" text="Zgraj nurkowania z komputera nurkowego przez Bluetooth.">
-            <Button title="Zgraj nurkowania" icon="bluetooth" onPress={() => router.push('/sync')} />
+          <Empty icon="water-outline" title={tr('Logbook jest pusty')} text={tr('Zgraj nurkowania z komputera nurkowego przez Bluetooth.')}>
+            <Button title={tr('Zgraj nurkowania')} icon="bluetooth" onPress={() => router.push('/sync')} />
           </Empty>
         )
       }
@@ -78,12 +79,12 @@ function DiveRow({ dive, showDate }: { dive: DiveSummary; showDate: boolean }) {
         </View>
         <View style={styles.main}>
           <Text style={styles.site} numberOfLines={1}>
-            {dive.siteName ?? 'Bez miejsca'}
+            {dive.siteName ?? tr('Bez miejsca')}
           </Text>
           <Text style={styles.meta}>
             {formatTime(dive.datetime)} · {dive.maxDepth?.toFixed(1) ?? '–'} m · {formatMinutes(dive.durationSec)} min
             {dive.tempMin !== null ? ` · ${Math.round(dive.tempMin)}°C` : ''}
-            {dive.o2 && dive.o2 > 21.5 ? ` · EAN${Math.round(dive.o2)}` : ''}
+            {dive.o2 && dive.o2 > 21.5 ? tr(' · EAN{round}', { round: Math.round(dive.o2) }) : ''}
           </Text>
         </View>
         {dive.otherComputer ? <Badge text={dive.otherComputer} tone="info" /> : null}

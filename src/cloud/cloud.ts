@@ -18,6 +18,8 @@ import { APP_VERSION } from '@/version';
 
 import config from './config.json';
 
+import { tr } from '@/i18n';
+
 export const REDIRECT = 'safetystop://auth';
 const KEEP = 20;
 
@@ -57,7 +59,7 @@ export function useSession(): { session: Session | null; ready: boolean } {
 
 export async function sendLoginLink(email: string): Promise<void> {
   const c = cloud();
-  if (!c) throw new Error('Chmura nie jest skonfigurowana.');
+  if (!c) throw new Error(tr('Chmura nie jest skonfigurowana.'));
   const { error } = await c.auth.signInWithOtp({ email: email.trim(), options: { emailRedirectTo: REDIRECT, shouldCreateUser: true } });
   if (error) throw error;
   diag('CLOUD', 'Login link sent');
@@ -66,7 +68,7 @@ export async function sendLoginLink(email: string): Promise<void> {
 /** Finishes sign-in from the link in the e-mail (code, or tokens in the fragment). */
 export async function completeLogin(url: string): Promise<void> {
   const c = cloud();
-  if (!c) throw new Error('Chmura nie jest skonfigurowana.');
+  if (!c) throw new Error(tr('Chmura nie jest skonfigurowana.'));
   const params = new Map<string, string>();
   for (const part of url.split(/[?#&]/).slice(1)) {
     const [k, v = ''] = part.split('=');
@@ -81,7 +83,7 @@ export async function completeLogin(url: string): Promise<void> {
   } else {
     const access_token = params.get('access_token');
     const refresh_token = params.get('refresh_token');
-    if (!access_token || !refresh_token) throw new Error('Link logowania jest niepełny. Wyślij nowy.');
+    if (!access_token || !refresh_token) throw new Error(tr('Link logowania jest niepełny. Wyślij nowy.'));
     const { error } = await c.auth.setSession({ access_token, refresh_token });
     if (error) throw error;
   }
@@ -106,7 +108,7 @@ export async function listCloudBackups(): Promise<CloudBackup[]> {
 export async function uploadBackup(): Promise<CloudBackup> {
   const c = cloud();
   const user = (await c?.auth.getUser())?.data.user;
-  if (!c || !user) throw new Error('Zaloguj się, żeby wysłać kopię.');
+  if (!c || !user) throw new Error(tr('Zaloguj się, żeby wysłać kopię.'));
   const { file, dives } = await snapshotForUpload();
   const bytes = await file.bytes();
   const path = `${user.id}/${file.name}`;
@@ -141,7 +143,7 @@ export async function uploadBackup(): Promise<CloudBackup> {
 /** Downloads a cloud backup to a local file (then restored like a local one). */
 export async function downloadBackup(b: CloudBackup): Promise<File> {
   const c = cloud();
-  if (!c) throw new Error('Chmura nie jest skonfigurowana.');
+  if (!c) throw new Error(tr('Chmura nie jest skonfigurowana.'));
   const { data, error } = await c.storage.from('backups').download(b.path);
   if (error) throw error;
   const bytes = new Uint8Array(await data.arrayBuffer());

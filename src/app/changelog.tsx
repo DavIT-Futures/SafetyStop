@@ -5,6 +5,8 @@ import { formatDate } from '@/dive/summary';
 import { colors, space } from '@/theme';
 import { APP_VERSION, RELEASES } from '@/version';
 
+import { lang, tr } from '@/i18n';
+
 export default function ChangelogScreen() {
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
@@ -12,12 +14,12 @@ export default function ChangelogScreen() {
         <Card key={r.version} style={r.version === APP_VERSION ? styles.current : undefined}>
           <View style={styles.head}>
             <Text style={styles.version}>{r.version}</Text>
-            <Badge text={r.kind === 'build' ? `nowy APK${r.build ? ` · build ${r.build}` : ''}` : 'aktualizacja w tle'} tone={r.kind === 'build' ? 'info' : 'accent'} />
-            {r.version === APP_VERSION ? <Badge text="masz tę wersję" tone="warning" /> : null}
+            <Badge text={r.kind === 'build' ? tr('nowy APK{v}', { v: r.build ? ` · build ${r.build}` : '' }) : tr('aktualizacja w tle')} tone={r.kind === 'build' ? 'info' : 'accent'} />
+            {r.version === APP_VERSION ? <Badge text={tr('masz tę wersję')} tone="warning" /> : null}
           </View>
-          <Text style={styles.title}>{r.title}</Text>
+          <Text style={styles.title}>{lang === 'en' && r.title_en ? r.title_en : r.title}</Text>
           <Text style={styles.date}>{formatDate(r.date)}</Text>
-          {r.features.map((f) => (
+          {(lang === 'en' && r.features_en ? r.features_en : r.features).map((f) => (
             <Text key={f} style={styles.feature}>
               • {f}
             </Text>

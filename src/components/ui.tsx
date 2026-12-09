@@ -107,6 +107,41 @@ export function Row({
   );
 }
 
+/** Pill-shaped switch between a few options ("Moje | Wszystkie"). */
+export function Segmented<T extends string>({
+  value,
+  options,
+  onChange,
+  style,
+}: {
+  value: T;
+  options: { value: T; label: string; icon?: IconName }[];
+  onChange: (value: T) => void;
+  style?: ViewStyle;
+}) {
+  return (
+    <View style={[styles.segTrack, style]} accessibilityRole="tablist">
+      {options.map((o) => {
+        const active = o.value === value;
+        return (
+          <Pressable
+            key={o.value}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: active }}
+            onPress={() => !active && onChange(o.value)}
+            style={({ pressed }) => [styles.segItem, active && styles.segActive, pressed && !active && styles.pressed]}
+          >
+            {o.icon ? <Ionicons name={o.icon} size={15} color={active ? colors.onAccent : colors.muted} /> : null}
+            <Text style={[styles.segText, active && styles.segTextActive]} numberOfLines={1}>
+              {o.label}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
 export function Empty({ icon, title, text, children }: { icon: IconName; title: string; text?: string; children?: ReactNode }) {
   return (
     <View style={styles.empty}>
@@ -171,6 +206,20 @@ export const styles = StyleSheet.create({
   empty: { alignItems: 'center', padding: space.xl, gap: space.s, marginTop: 48 },
   emptyTitle: { color: colors.text, fontSize: 18, fontWeight: '700', textAlign: 'center' },
   emptyText: { color: colors.muted, fontSize: 15, textAlign: 'center', marginBottom: space.m },
+  segTrack: { flexDirection: 'row', backgroundColor: colors.surfaceAlt, borderRadius: 999, padding: 3, gap: 3 },
+  segItem: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+    paddingVertical: 7,
+    paddingHorizontal: 12,
+    borderRadius: 999,
+  },
+  segActive: { backgroundColor: colors.accent },
+  segText: { color: colors.muted, fontSize: 14, fontWeight: '700' },
+  segTextActive: { color: colors.onAccent },
   badge: { borderWidth: 1, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2, alignSelf: 'flex-start' },
   badgeText: { fontSize: 12, fontWeight: '700' },
 });

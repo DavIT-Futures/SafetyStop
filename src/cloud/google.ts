@@ -16,6 +16,8 @@ import { APP_VERSION } from '@/version';
 import { cloud } from './cloud';
 import config from './config.json';
 
+import { tr } from '@/i18n';
+
 const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
 const FOLDER = 'SafetyStop';
 const KEEP = 30;
@@ -56,7 +58,7 @@ export async function googleSignIn(): Promise<User | null> {
   if (res.type !== 'success') return null;
   if (!res.data.scopes.includes(DRIVE_SCOPE)) {
     const more = await GoogleSignin.addScopes({ scopes: [DRIVE_SCOPE] });
-    if (!more || more.type !== 'success') throw new Error('Bez dostępu do Dysku Google kopia nie może się zapisać.');
+    if (!more || more.type !== 'success') throw new Error(tr('Bez dostępu do Dysku Google kopia nie może się zapisać.'));
   }
   emit(res.data);
   diag('GOOGLE', 'Signed in');
@@ -102,11 +104,11 @@ export function useGoogleUser(): User | null {
 
 export function googleErrorMessage(e: unknown): string {
   if (isErrorWithCode(e)) {
-    if (e.code === statusCodes.SIGN_IN_CANCELLED) return 'Logowanie anulowane.';
-    if (e.code === statusCodes.PLAY_SERVICES_NOT_AVAILABLE) return 'Brak usług Google Play w telefonie.';
-    if (e.code === statusCodes.IN_PROGRESS) return 'Logowanie już trwa.';
+    if (e.code === statusCodes.SIGN_IN_CANCELLED) return tr('Logowanie anulowane.');
+    if (e.code === statusCodes.PLAY_SERVICES_NOT_AVAILABLE) return tr('Brak usług Google Play w telefonie.');
+    if (e.code === statusCodes.IN_PROGRESS) return tr('Logowanie już trwa.');
     if (String(e.code) === '10' || /DEVELOPER_ERROR/.test(String(e.message)))
-      return 'Konfiguracja Google nie pasuje do aplikacji (SHA-1 albo identyfikator klienta).';
+      return tr('Konfiguracja Google nie pasuje do aplikacji (SHA-1 albo identyfikator klienta).');
   }
   return (e as Error)?.message ?? String(e);
 }
@@ -131,7 +133,7 @@ async function drive(path: string, init: RequestInit = {}, retry = true): Promis
     await GoogleSignin.clearCachedAccessToken(t);
     return drive(path, init, false);
   }
-  if (!res.ok) throw new Error(`Dysk Google: HTTP ${res.status} ${(await res.text()).slice(0, 160)}`);
+  if (!res.ok) throw new Error(tr('Dysk Google: HTTP {status} {slice}', { status: res.status, slice: (await res.text()).slice(0, 160) }));
   return res;
 }
 
@@ -192,13 +194,13 @@ export async function uploadToDrive(): Promise<void> {
     body: JSON.stringify(meta),
   });
   const session = start.headers.get('location');
-  if (!session) throw new Error('Dysk Google nie przyjął pliku.');
+  if (!session) throw new Error(tr('Dysk Google nie przyjął pliku.'));
   const put = await fetch(session, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/x-sqlite3' },
     body: bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer,
   });
-  if (!put.ok) throw new Error(`Dysk Google: wysyłanie HTTP ${put.status}`);
+  if (!put.ok) throw new Error(tr('Dysk Google: wysyłanie HTTP {status}', { status: put.status }));
   await setMeta('lastDriveBackup', new Date().toISOString());
   diag('GOOGLE', `Backup on Drive: ${dives} dives, ${Math.round(bytes.byteLength / 1024)} KB`);
   const all = await listDriveBackups();

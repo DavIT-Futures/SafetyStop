@@ -1,3 +1,4 @@
+import { tr } from '@/i18n';
 /**
  * DiverLog+ dives shared through DiveCloud (divecloud.net/…/shares/…):
  * a saved page (.mht / .html) or the share link itself. Each holds one dive
@@ -85,7 +86,7 @@ export function parseDiveCloud(html: string, source: string): DiveCloudDive {
 
   const rawDate = get('Dive Date,Time', 'Dive Date, Time', 'Date');
   const dm = rawDate ? /(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})\s+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)?/i.exec(rawDate) : null;
-  if (!dm) throw new Error('Na stronie DiveCloud nie ma daty nurkowania.');
+  if (!dm) throw new Error(tr('Na stronie DiveCloud nie ma daty nurkowania.'));
   // DiveCloud writes US dates (MM/DD/YYYY); a first number over 12 can only be a day.
   let [month, day] = [Number(dm[1]), Number(dm[2])];
   if (month > 12) [month, day] = [day, month];

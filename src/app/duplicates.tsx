@@ -18,6 +18,8 @@ import { DuplicatePair, findDuplicates } from '@/dive/duplicates';
 import { formatDate, formatMinutes, formatTime } from '@/dive/summary';
 import { colors, space } from '@/theme';
 
+import { tr } from '@/i18n';
+
 const A_COLOR = colors.accent;
 const B_COLOR = colors.warning;
 
@@ -33,29 +35,26 @@ export default function DuplicatesScreen() {
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
-      <Text style={styles.lead}>
-        Para jest podejrzana, gdy profil nurkowania, czas trwania, głębokość i temperatura wody są prawie takie same. Data tylko pomaga, bo zegar
-        komputera mógł być źle ustawiony.
-      </Text>
+      <Text style={styles.lead}>{tr('Para jest podejrzana, gdy profil nurkowania, czas trwania, głębokość i temperatura wody są prawie takie same. Data tylko pomaga, bo zegar komputera mógł być źle ustawiony.')}</Text>
       {pairs === null ? null : pairs.length === 0 ? (
-        <Empty icon="checkmark-circle-outline" title="Brak podejrzanych par" text="Nie widzę nurkowań zapisanych dwa razy." />
+        <Empty icon="checkmark-circle-outline" title={tr('Brak podejrzanych par')} text={tr('Nie widzę nurkowań zapisanych dwa razy.')} />
       ) : (
         pairs.map((p) => <PairCard key={`${p.a.id}-${p.b.id}`} pair={p} />)
       )}
 
       {hidden.data?.length ? (
         <>
-          <SectionTitle>Ukryte duplikaty ({hidden.data.length})</SectionTitle>
+          <SectionTitle>{tr('Ukryte duplikaty ({length})', { length: hidden.data.length })}</SectionTitle>
           {hidden.data.map((h) => (
             <Card key={h.id} style={styles.hiddenRow}>
               <View style={{ flex: 1 }}>
                 <Text style={styles.small}>
                   {formatDate(h.datetime)} {formatTime(h.datetime)} · {h.maxDepth?.toFixed(1) ?? '–'} m · {formatMinutes(h.durationSec)} min
                 </Text>
-                <Text style={styles.muted}>{h.device ?? 'komputer'} · kopia nurkowania #{h.keepId}</Text>
+                <Text style={styles.muted}>{h.device ?? 'komputer'}{' '}{tr('· kopia nurkowania #')}{h.keepId}</Text>
               </View>
               <Pressable onPress={() => restoreDuplicate(h.id)} hitSlop={8}>
-                <Text style={styles.link}>Przywróć</Text>
+                <Text style={styles.link}>{tr('Przywróć')}</Text>
               </Pressable>
             </Card>
           ))}
@@ -73,25 +72,24 @@ function PairCard({ pair }: { pair: DuplicatePair }) {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
   };
   const rows: [string, string, string][] = [
-    ['Data', `${formatDate(a.datetime)} ${formatTime(a.datetime)}`, `${formatDate(b.datetime)} ${formatTime(b.datetime)}`],
-    ['Komputer', a.device ?? '–', b.device ?? '–'],
-    ['Czas', `${formatMinutes(a.durationSec)} min`, `${formatMinutes(b.durationSec)} min`],
-    ['Maks. głęb.', `${a.maxDepth?.toFixed(1) ?? '–'} m`, `${b.maxDepth?.toFixed(1) ?? '–'} m`],
-    ['Śr. głęb.', a.avgDepth ? `${a.avgDepth.toFixed(1)} m` : '–', b.avgDepth ? `${b.avgDepth.toFixed(1)} m` : '–'],
-    ['Woda', a.tempMin !== null ? `${a.tempMin.toFixed(1)}°C` : '–', b.tempMin !== null ? `${b.tempMin.toFixed(1)}°C` : '–'],
-    ['Miejsce', a.siteName ?? (a.lat !== null ? 'GPS' : '–'), b.siteName ?? (b.lat !== null ? 'GPS' : '–')],
+    [tr('Data'), `${formatDate(a.datetime)} ${formatTime(a.datetime)}`, `${formatDate(b.datetime)} ${formatTime(b.datetime)}`],
+    [tr('Komputer'), a.device ?? '–', b.device ?? '–'],
+    [tr('Czas'), `${formatMinutes(a.durationSec)} min`, `${formatMinutes(b.durationSec)} min`],
+    [tr('Maks. głęb.'), `${a.maxDepth?.toFixed(1) ?? '–'} m`, `${b.maxDepth?.toFixed(1) ?? '–'} m`],
+    [tr('Śr. głęb.'), a.avgDepth ? `${a.avgDepth.toFixed(1)} m` : '–', b.avgDepth ? `${b.avgDepth.toFixed(1)} m` : '–'],
+    [tr('Woda'), a.tempMin !== null ? `${a.tempMin.toFixed(1)}°C` : '–', b.tempMin !== null ? `${b.tempMin.toFixed(1)}°C` : '–'],
+    [tr('Miejsce'), a.siteName ?? (a.lat !== null ? 'GPS' : '–'), b.siteName ?? (b.lat !== null ? 'GPS' : '–')],
   ];
 
   return (
     <Card style={{ gap: space.s }}>
       <View style={styles.head}>
-        <Text style={styles.title}>{sure ? 'Prawie na pewno to samo nurkowanie' : 'Możliwy duplikat'}</Text>
+        <Text style={styles.title}>{sure ? tr('Prawie na pewno to samo nurkowanie') : tr('Możliwy duplikat')}</Text>
         <Badge text={`${pair.score}%`} tone={sure ? 'warning' : 'info'} />
       </View>
       <Overlay a={a.profile} b={b.profile} />
-      <Text style={styles.muted}>
-        Różnica profilu {pair.rmse.toFixed(1)} m
-        {pair.minutesApart !== null ? ` · godziny różnią się o ${pair.minutesApart >= 120 ? `${Math.round(pair.minutesApart / 60)} h` : `${pair.minutesApart} min`}` : ''}
+      <Text style={styles.muted}>{tr('Różnica profilu')}{' '}{pair.rmse.toFixed(1)} m
+        {pair.minutesApart !== null ? tr(' · godziny różnią się o {v}', { v: pair.minutesApart >= 120 ? `${Math.round(pair.minutesApart / 60)} h` : `${pair.minutesApart} min` }) : ''}
       </Text>
       <View style={styles.table}>
         <View style={styles.tr}>
@@ -117,16 +115,16 @@ function PairCard({ pair }: { pair: DuplicatePair }) {
       </View>
       <View style={styles.buttons}>
         <View style={{ flex: 1 }}>
-          <Button title="Zostaw A" variant="secondary" onPress={() => keep(a.id, b.id)} />
+          <Button title={tr('Zostaw A')} variant="secondary" onPress={() => keep(a.id, b.id)} />
         </View>
         <View style={{ flex: 1 }}>
-          <Button title="Zostaw B" variant="secondary" onPress={() => keep(b.id, a.id)} />
+          <Button title={tr('Zostaw B')} variant="secondary" onPress={() => keep(b.id, a.id)} />
         </View>
       </View>
       <Pressable onPress={() => dismissDuplicate(a.id, b.id)} hitSlop={6}>
-        <Text style={[styles.link, { textAlign: 'center' }]}>To dwa różne nurkowania</Text>
+        <Text style={[styles.link, { textAlign: 'center' }]}>{tr('To dwa różne nurkowania')}</Text>
       </Pressable>
-      <Text style={styles.hint}>Ukryte nurkowanie zostaje w kopii i na liście poniżej. GPS, miejsce, notatki i zdjęcia przechodzą na to, które zostaje.</Text>
+      <Text style={styles.hint}>{tr('Ukryte nurkowanie zostaje w kopii i na liście poniżej. GPS, miejsce, notatki i zdjęcia przechodzą na to, które zostaje.')}</Text>
     </Card>
   );
 }

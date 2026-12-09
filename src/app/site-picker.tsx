@@ -11,6 +11,8 @@ import { distanceKm } from '@/dive/analysis';
 import { formatDistance, getPosition, Position } from '@/location';
 import { colors, space } from '@/theme';
 
+import { plural, tr } from '@/i18n';
+
 type PickerItem =
   | { kind: 'mine'; site: Site; km: number | null }
   | { kind: 'catalog'; entry: CatalogSite; km: number | null };
@@ -65,12 +67,12 @@ export default function SitePicker() {
       const others = await countUnassignedOnDay(datetime, id);
       if (others > 0) {
         Alert.alert(
-          'Inne nurkowania z tego dnia',
-          `${others} ${others === 1 ? 'nurkowanie' : 'nurkowania'} z tego dnia nie ma miejsca. Ustawić „${site.name}” także dla nich?`,
+          tr('Inne nurkowania z tego dnia'),
+          tr('{others} {v} z tego dnia nie ma miejsca. Ustawić „{name}” także dla nich?', { others, v: plural(others, 'nurkowanie', 'nurkowania', 'nurkowań'), name: site.name }),
           [
-            { text: 'Tylko to', style: 'cancel', onPress: () => router.back() },
+            { text: tr('Tylko to'), style: 'cancel', onPress: () => router.back() },
             {
-              text: 'Wszystkie',
+              text: tr('Wszystkie'),
               onPress: async () => {
                 await setSiteForDay(datetime, site.id);
                 router.back();
@@ -90,7 +92,7 @@ export default function SitePicker() {
         <Ionicons name="search" size={18} color={colors.muted} />
         <TextInput
           style={styles.searchInput}
-          placeholder="Szukaj miejsca"
+          placeholder={tr('Szukaj miejsca')}
           placeholderTextColor={colors.muted}
           value={query}
           onChangeText={setQuery}
@@ -99,7 +101,7 @@ export default function SitePicker() {
       </View>
 
       <Button
-        title={query.trim() ? `Dodaj „${query.trim()}”` : 'Nowe miejsce'}
+        title={query.trim() ? tr('Dodaj „{trim}”', { trim: query.trim() }) : tr('Nowe miejsce')}
         icon="add"
         onPress={() => router.push({ pathname: '/site-edit', params: { diveId: String(id), name: query.trim() } })}
       />
@@ -107,10 +109,10 @@ export default function SitePicker() {
       <SectionList<PickerItem, PickerSection>
         sections={(
           [
-          { key: 'mine', title: 'Moje miejsca', data: items.map((i) => ({ kind: 'mine' as const, ...i })) },
+          { key: 'mine', title: tr('Moje miejsca'), data: items.map((i) => ({ kind: 'mine' as const, ...i })) },
           {
             key: 'catalog',
-            title: query.trim() ? 'Baza miejsc świata' : ref ? 'W pobliżu (baza miejsc świata)' : 'Baza miejsc świata',
+            title: query.trim() ? tr('Baza miejsc świata') : ref ? tr('W pobliżu (baza miejsc świata)') : tr('Baza miejsc świata'),
             data: catalogItems.map((c) => ({ kind: 'catalog' as const, entry: c.item, km: Number.isFinite(c.km) ? c.km : null })),
           },
           ] as PickerSection[]
@@ -124,13 +126,13 @@ export default function SitePicker() {
           dive.data?.siteId ? (
             <Pressable style={styles.row} onPress={() => choose(null)}>
               <Ionicons name="close-circle-outline" size={22} color={colors.muted} />
-              <Text style={[styles.name, { color: colors.muted }]}>Usuń miejsce z nurkowania</Text>
+              <Text style={[styles.name, { color: colors.muted }]}>{tr('Usuń miejsce z nurkowania')}</Text>
             </Pressable>
           ) : undefined
         }
         ListEmptyComponent={
           sites.loading ? undefined : (
-            <Text style={styles.empty}>{query ? 'Brak pasujących miejsc. Dodaj je jako nowe.' : 'Brak miejsc w pobliżu.'}</Text>
+            <Text style={styles.empty}>{query ? tr('Brak pasujących miejsc. Dodaj je jako nowe.') : tr('Brak miejsc w pobliżu.')}</Text>
           )
         }
         renderItem={({ item }) => {
@@ -142,7 +144,7 @@ export default function SitePicker() {
                 <View style={{ flex: 1 }}>
                   <Text style={styles.name}>{e.name}</Text>
                   <Text style={styles.meta}>
-                    {[e.country, typeLabel(e.type), e.maxDepth ? `do ${e.maxDepth} m` : null, item.km !== null ? formatDistance(item.km) : null]
+                    {[e.country, typeLabel(e.type), e.maxDepth ? tr('do {maxDepth} m', { maxDepth: e.maxDepth }) : null, item.km !== null ? formatDistance(item.km) : null]
                       .filter(Boolean)
                       .join(' · ')}
                   </Text>
@@ -158,14 +160,14 @@ export default function SitePicker() {
               <View style={{ flex: 1 }}>
                 <Text style={styles.name}>{item.site.name}</Text>
                 <Text style={styles.meta}>
-                  {[item.site.region, item.km !== null ? formatDistance(item.km) : null, `${item.site.diveCount} nurk.`].filter(Boolean).join(' · ')}
+                  {[item.site.region, item.km !== null ? formatDistance(item.km) : null, tr('{n} nurk.', { n: item.site.diveCount })].filter(Boolean).join(' · ')}
                 </Text>
               </View>
             </Pressable>
           );
         }}
       />
-      <Text style={styles.attribution}>Baza miejsc: © OpenStreetMap contributors (ODbL)</Text>
+      <Text style={styles.attribution}>{tr('Baza miejsc: © OpenStreetMap contributors (ODbL)')}</Text>
     </View>
   );
 }

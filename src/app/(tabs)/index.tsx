@@ -13,14 +13,9 @@ import { countDuplicates } from '@/dive/duplicates';
 import { computeStats, flag, Stats } from '@/dive/stats';
 import { saveBoatPosition } from '@/import/apply';
 import { formatDate, formatHours, formatMinutes } from '@/dive/summary';
+import { plural, tr } from '@/i18n';
 import { colors, space } from '@/theme';
 
-const plural = (n: number, one: string, few: string, many: string) => {
-  if (n === 1) return one;
-  const t = n % 10;
-  const h = n % 100;
-  return t >= 2 && t <= 4 && (h < 12 || h > 14) ? few : many;
-};
 
 /** Start screen: the logbook at a glance. */
 export default function DashboardScreen() {
@@ -34,15 +29,15 @@ export default function DashboardScreen() {
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       {crashed ? (
         <Card onPress={() => router.push('/diagnostics')} style={styles.crash}>
-          <Text style={styles.crashTitle}>Poprzednie uruchomienie zakończyło się błędem</Text>
-          <Text style={styles.crashText}>Stuknij, żeby zobaczyć szczegóły i udostępnić log.</Text>
+          <Text style={styles.crashTitle}>{tr('Poprzednie uruchomienie zakończyło się błędem')}</Text>
+          <Text style={styles.crashText}>{tr('Stuknij, żeby zobaczyć szczegóły i udostępnić log.')}</Text>
         </Card>
       ) : null}
       <NoFlyCard />
       <TodoCard conflicts={conflicts.data ?? null} duplicates={duplicates.data ?? 0} noGps={s?.noGps ?? 0} />
       {!s ? null : s.total === 0 ? (
-        <Empty icon="water-outline" title="Witaj w SafetyStop" text="Zgraj nurkowania z komputera nurkowego, a tutaj pojawią się Twoje statystyki, kraje i wyjazdy.">
-          <Button title="Zgraj nurkowania" icon="bluetooth" onPress={() => router.push('/sync')} />
+        <Empty icon="water-outline" title={tr('Witaj w SafetyStop')} text={tr('Zgraj nurkowania z komputera nurkowego, a tutaj pojawią się Twoje statystyki, kraje i wyjazdy.')}>
+          <Button title={tr('Zgraj nurkowania')} icon="bluetooth" onPress={() => router.push('/sync')} />
         </Empty>
       ) : (
         <Dashboard s={s} />
@@ -60,31 +55,29 @@ function Dashboard({ s }: { s: Stats }) {
     <>
       <Card onPress={() => router.push('/stats')} style={styles.hero}>
         <Text style={styles.heroNumber}>{s.total}</Text>
-        <Text style={styles.heroLabel}>
-          {plural(s.total, 'nurkowanie', 'nurkowania', 'nurkowań')} · {formatHours(s.totalSec)} pod wodą
-        </Text>
+        <Text style={styles.heroLabel}>{tr('{plural} · {hours} pod wodą', { plural: plural(s.total, 'nurkowanie', 'nurkowania', 'nurkowań'), hours: formatHours(s.totalSec) })}</Text>
         <View style={styles.tiles}>
-          <Tile icon="arrow-down" value={s.maxDepth?.toFixed(1) ?? '–'} unit="m" label="maks." />
+          <Tile icon="arrow-down" value={s.maxDepth?.toFixed(1) ?? '–'} unit="m" label={tr('maks.')} />
           <Tile icon="flag-outline" value={String(s.countries.filter((c) => c.cc).length || s.countries.length)} label={plural(s.countries.length, 'kraj', 'kraje', 'krajów')} />
-          <Tile icon="location-outline" value={String(s.siteCount)} label="miejsc" />
-          <Tile icon="calendar-outline" value={String(s.days)} label="dni" />
+          <Tile icon="location-outline" value={String(s.siteCount)} label={plural(s.siteCount, 'miejsce', 'miejsca', 'miejsc')} />
+          <Tile icon="calendar-outline" value={String(s.days)} label={plural(s.days, 'dzień', 'dni', 'dni')} />
         </View>
       </Card>
 
       {trip && trip.dives > 1 ? (
         <>
-          <SectionTitle>{trip.recent ? 'Ten wyjazd' : 'Ostatni wyjazd'}</SectionTitle>
+          <SectionTitle>{trip.recent ? tr('Ten wyjazd') : tr('Ostatni wyjazd')}</SectionTitle>
           <Card onPress={() => router.push('/logbook')}>
             <Text style={styles.tripTitle}>
-              {trip.countries.length ? trip.countries.join(', ') : 'Nurkowania'}
+              {trip.countries.length ? trip.countries.join(', ') : tr('Nurkowania')}
             </Text>
             <Text style={styles.muted}>
               {formatDate(trip.from) === formatDate(trip.to) ? formatDate(trip.from) : `${formatDate(trip.from)} – ${formatDate(trip.to)}`}
             </Text>
             <View style={styles.tiles}>
               <Tile value={String(trip.dives)} label={plural(trip.dives, 'nurkowanie', 'nurkowania', 'nurkowań')} />
-              <Tile value={formatHours(trip.totalSec)} label="pod wodą" />
-              <Tile value={trip.maxDepth?.toFixed(1) ?? '–'} unit="m" label="maks." />
+              <Tile value={formatHours(trip.totalSec)} label={tr('pod wodą')} />
+              <Tile value={trip.maxDepth?.toFixed(1) ?? '–'} unit="m" label={tr('maks.')} />
             </View>
           </Card>
           {trip.recent ? <SavePositionButton /> : null}
@@ -93,12 +86,12 @@ function Dashboard({ s }: { s: Stats }) {
 
       {s.last ? (
         <>
-          <SectionTitle>Ostatnie nurkowanie</SectionTitle>
+          <SectionTitle>{tr('Ostatnie nurkowanie')}</SectionTitle>
           <Card onPress={() => router.push(`/dive/${s.last!.id}`)}>
             <View style={styles.lastRow}>
               <View style={{ flex: 1 }}>
                 <Text style={styles.tripTitle} numberOfLines={1}>
-                  {s.last.siteName ?? 'Bez miejsca'}
+                  {s.last.siteName ?? tr('Bez miejsca')}
                 </Text>
                 <Text style={styles.muted}>
                   {[formatDate(s.last.datetime), s.last.datetime?.slice(11, 16)].filter(Boolean).join(', ')}
@@ -116,7 +109,7 @@ function Dashboard({ s }: { s: Stats }) {
 
       {s.countries.length ? (
         <>
-          <SectionTitle>Kraje</SectionTitle>
+          <SectionTitle>{tr('Kraje')}</SectionTitle>
           <View style={styles.countries}>
             {countries.map((c) => (
               <View key={c.cc ?? c.name} style={styles.country}>
@@ -126,7 +119,8 @@ function Dashboard({ s }: { s: Stats }) {
                     {c.name}
                   </Text>
                   <Text style={styles.countryMeta}>
-                    {c.dives} nurk.{c.sites ? ` · ${c.sites} ${plural(c.sites, 'miejsce', 'miejsca', 'miejsc')}` : ''}
+                    {tr('{n} nurk.', { n: c.dives })}
+                    {c.sites ? ` · ${c.sites} ${plural(c.sites, 'miejsce', 'miejsca', 'miejsc')}` : ''}
                   </Text>
                 </View>
               </View>
@@ -134,20 +128,18 @@ function Dashboard({ s }: { s: Stats }) {
           </View>
           {s.countries.length > 8 ? (
             <Pressable onPress={() => setAllCountries(!allCountries)} hitSlop={8}>
-              <Text style={styles.link}>{allCountries ? 'Mniej' : `Wszystkie (${s.countries.length})`}</Text>
+              <Text style={styles.link}>{allCountries ? tr('Mniej') : tr('Wszystkie ({length})', { length: s.countries.length })}</Text>
             </Pressable>
           ) : null}
           {s.unassigned ? (
-            <Text style={styles.hint}>
-              Kraj liczy się z miejsca albo z GPS nurkowania. {s.unassigned} nurk. bez miejsca: przypisz je w Logbooku.
-            </Text>
+            <Text style={styles.hint}>{tr('Kraj liczy się z miejsca albo z GPS nurkowania. {unassigned} nurk. bez miejsca: przypisz je w Logbooku.', { unassigned: s.unassigned })}</Text>
           ) : null}
         </>
       ) : null}
 
       {s.sites.length ? (
         <>
-          <SectionTitle>Ulubione miejsca</SectionTitle>
+          <SectionTitle>{tr('Ulubione miejsca')}</SectionTitle>
           <Card style={{ gap: space.s }}>
             {s.sites.slice(0, 5).map((site, i) => (
               <View key={site.label} style={styles.siteRow}>
@@ -162,26 +154,26 @@ function Dashboard({ s }: { s: Stats }) {
         </>
       ) : null}
 
-      <SectionTitle>Wynurzanie</SectionTitle>
+      <SectionTitle>{tr('Wynurzanie')}</SectionTitle>
       <Card onPress={() => router.push('/stats')}>
         <View style={styles.tiles}>
           <Tile
             value={`${Math.round((s.withAlarm / s.total) * 100)}%`}
-            label="z alarmem"
+            label={tr('z alarmem')}
             tone={s.withAlarm ? colors.dive : colors.accent}
           />
           <Tile
             value={`${s.last10Fast}/${s.last10Count}`}
-            label="ostatnie z problemem"
+            label={tr('ostatnie z problemem')}
             tone={s.last10Fast ? colors.dive : colors.accent}
           />
-          {s.deepest ? <Tile value={s.deepest.maxDepth?.toFixed(1) ?? '–'} unit="m" label="rekord głęb." /> : null}
-          {s.longest ? <Tile value={formatMinutes(s.longest.durationSec)} unit="min" label="najdłuższe" /> : null}
+          {s.deepest ? <Tile value={s.deepest.maxDepth?.toFixed(1) ?? '–'} unit="m" label={tr('rekord głęb.')} /> : null}
+          {s.longest ? <Tile value={formatMinutes(s.longest.durationSec)} unit="min" label={tr('najdłuższe')} /> : null}
         </View>
-        <Text style={[styles.muted, { marginTop: space.s }]}>Fioletowe to zdarzenia z nurkowania (alarmy, za szybkie wynurzanie): informacja, nie coś do naprawy.</Text>
+        <Text style={[styles.muted, { marginTop: space.s }]}>{tr('Fioletowe to zdarzenia z nurkowania (alarmy, za szybkie wynurzanie): informacja, nie coś do naprawy.')}</Text>
       </Card>
 
-      <Button title="Wszystkie statystyki" icon="stats-chart-outline" variant="secondary" onPress={() => router.push('/stats')} />
+      <Button title={tr('Wszystkie statystyki')} icon="stats-chart-outline" variant="secondary" onPress={() => router.push('/stats')} />
     </>
   );
 }
@@ -192,22 +184,22 @@ function TodoCard({ conflicts, duplicates, noGps }: { conflicts: { count: number
   if (conflicts?.count)
     items.push({
       icon: 'time-outline',
-      text: `${conflicts.count} ${plural(conflicts.count, 'nurkowanie ma', 'nurkowania mają', 'nurkowań ma')} dwie różne godziny`,
-      hint: 'Zegarek i telefon się różnią: wybierz prawdziwą',
+      text: tr('{count} {plural} dwie różne godziny', { count: conflicts.count, plural: plural(conflicts.count, 'nurkowanie ma', 'nurkowania mają', 'nurkowań ma') }),
+      hint: tr('Zegarek i telefon się różnią: wybierz prawdziwą'),
       go: () => router.push(`/dive/${conflicts.firstId}`),
     });
   if (duplicates)
     items.push({
       icon: 'copy-outline',
-      text: `Potencjalne duplikaty: ${duplicates}`,
-      hint: 'To samo nurkowanie zapisane dwa razy?',
+      text: tr('Potencjalne duplikaty: {duplicates}', { duplicates }),
+      hint: tr('To samo nurkowanie zapisane dwa razy?'),
       go: () => router.push('/duplicates'),
     });
   if (noGps)
     items.push({
       icon: 'navigate-outline',
-      text: `${noGps} ${plural(noGps, 'nurkowanie', 'nurkowania', 'nurkowań')} bez GPS`,
-      hint: 'DiverLog+ (DiveCloud), oś czasu Google albo pozycja z łodzi',
+      text: tr('{noGps} {plural} bez GPS', { noGps, plural: plural(noGps, 'nurkowanie', 'nurkowania', 'nurkowań') }),
+      hint: tr('DiverLog+ (DiveCloud), oś czasu Google albo pozycja z łodzi'),
       go: () => router.push('/import'),
     });
   if (!items.length) return null;
@@ -215,7 +207,7 @@ function TodoCard({ conflicts, duplicates, noGps }: { conflicts: { count: number
     <Card style={styles.todo}>
       <View style={styles.todoHead}>
         <Ionicons name="construct-outline" size={16} color={colors.warning} />
-        <Text style={styles.todoTitle}>Do zrobienia</Text>
+        <Text style={styles.todoTitle}>{tr('Do zrobienia')}</Text>
       </View>
       {items.map((it) => (
         <Pressable key={it.icon} onPress={it.go} style={styles.todoRow}>
@@ -237,16 +229,16 @@ function SavePositionButton() {
     setBusy(true);
     try {
       const r = await saveBoatPosition();
-      if (!r) Alert.alert('Brak GPS', 'Włącz lokalizację i zezwól aplikacji na dostęp do niej.');
+      if (!r) Alert.alert(tr('Brak GPS'), tr('Włącz lokalizację i zezwól aplikacji na dostęp do niej.'));
       else {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-        Alert.alert('Pozycja zapisana', r.matched ? `Przypisana do ${r.matched} nurk.` : 'Nurkowania z ±3 godzin dostaną ją przy zgrywaniu.');
+        Alert.alert(tr('Pozycja zapisana'), r.matched ? tr('Przypisana do {matched} nurk.', { matched: r.matched }) : tr('Nurkowania z ±3 godzin dostaną ją przy zgrywaniu.'));
       }
     } finally {
       setBusy(false);
     }
   };
-  return <Button title="Zapisz pozycję nurkowania (na łodzi)" icon="navigate" variant="secondary" onPress={save} loading={busy} />;
+  return <Button title={tr('Zapisz pozycję nurkowania (na łodzi)')} icon="navigate" variant="secondary" onPress={save} loading={busy} />;
 }
 
 function Tile({

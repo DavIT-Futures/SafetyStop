@@ -3,6 +3,8 @@ import { Tabs } from 'expo-router';
 
 import { colors } from '@/theme';
 
+import { tr } from '@/i18n';
+
 export default function TabsLayout() {
   return (
     <Tabs
@@ -19,26 +21,26 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: 'Start',
+          title: tr('Start'),
           headerTitle: 'SafetyStop',
           tabBarIcon: ({ color, size }) => <Ionicons name="speedometer-outline" color={color as string} size={size} />,
         }}
       />
       <Tabs.Screen
         name="logbook"
-        options={{ title: 'Logbook', tabBarIcon: ({ color, size }) => <Ionicons name="book-outline" color={color as string} size={size} /> }}
+        options={{ title: tr('Logbook'), tabBarIcon: ({ color, size }) => <Ionicons name="book-outline" color={color as string} size={size} /> }}
       />
       <Tabs.Screen
         name="sync"
-        options={{ title: 'Zgraj', tabBarIcon: ({ color, size }) => <Ionicons name="bluetooth" color={color as string} size={size} /> }}
+        options={{ title: tr('Zgraj'), tabBarIcon: ({ color, size }) => <Ionicons name="bluetooth" color={color as string} size={size} /> }}
       />
       <Tabs.Screen
         name="sites"
-        options={{ title: 'Miejsca', tabBarIcon: ({ color, size }) => <Ionicons name="location-outline" color={color as string} size={size} /> }}
+        options={{ title: tr('Miejsca'), tabBarIcon: ({ color, size }) => <Ionicons name="location-outline" color={color as string} size={size} /> }}
       />
       <Tabs.Screen
         name="more"
-        options={{ title: 'Więcej', tabBarIcon: ({ color, size }) => <Ionicons name="ellipsis-horizontal" color={color as string} size={size} /> }}
+        options={{ title: tr('Więcej'), tabBarIcon: ({ color, size }) => <Ionicons name="ellipsis-horizontal" color={color as string} size={size} /> }}
       />
     </Tabs>
   );

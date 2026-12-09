@@ -1,6 +1,34 @@
 {
-  "current": "1.2.1",
+  "current": "1.3.0",
   "releases": [
+    {
+      "version": "1.3.0",
+      "date": "2026-12-09",
+      "kind": "update",
+      "title": "Polski i angielski, Moje / Wszystkie miejsca",
+      "features": [
+        "Język aplikacji: polski albo angielski (Więcej → Ustawienia), domyślnie język telefonu",
+        "Strona projektu po polsku i po angielsku, z przełącznikiem PL / EN",
+        "Miejsca: przełącznik Moje / Wszystkie. Domyślnie widać tylko Twoje miejsca, baza świata po przełączeniu albo z wyszukiwania",
+        "W trybie Wszystkie bez wpisywania nazwy: miejsca w pobliżu",
+        "Mapa pokazuje bazę świata tylko w trybie Wszystkie",
+        "Nowe przełączniki w stylu pigułek (Lista / Mapa, Moje / Wszystkie, wygląd, język)",
+        "Ustawienia na górze ekranu Więcej: język i wygląd bez okienek",
+        "Nazwy krajów, miesięcy i dni tygodnia po angielsku w wersji angielskiej"
+      ],
+      "title_en": "Polish and English, Mine / All sites",
+      "features_en": [
+        "App language: Polish or English (More → Settings), the phone's language by default",
+        "Project website in Polish and English, with a PL / EN switch",
+        "Sites: Mine / All switch. Only your sites by default; the world database after switching or from search",
+        "In All mode without typing a name: sites nearby",
+        "The map shows the world database only in All mode",
+        "New pill-style switches (List / Map, Mine / All, appearance, language)",
+        "Settings at the top of the More screen: language and appearance without pop-ups",
+        "Country, month and weekday names in English in the English version"
+      ],
+      "commits": []
+    },
     {
       "version": "1.2.1",
       "date": "2026-12-08",
@@ -9,7 +37,11 @@
       "features": [
         "Przycisk „Zaloguj przez Google” w Więcej → Konto i chmura (wymaga APK 1.2.0)"
       ],
-      "commits": []
+      "commits": [],
+      "title_en": "Google sign-in enabled",
+      "features_en": [
+        "\"Sign in with Google\" button in More → Account and cloud (needs APK 1.2.0)"
+      ]
     },
     {
       "version": "1.2.0",
@@ -24,7 +56,15 @@
         "To samo konto Google loguje do wspólnej części w Supabase (grupy i udostępnianie, w przygotowaniu)",
         "Logowanie Google włączy się, gdy projekt w Google Cloud będzie gotowy (bez kolejnego APK)"
       ],
-      "commits": []
+      "commits": [],
+      "title_en": "Google sign-in and Google Drive backup",
+      "features_en": [
+        "New APK: sign in with your Google account (Google Sign-In)",
+        "Backup of the whole logbook to your Google Drive in a visible \"SafetyStop\" folder, daily and on demand; the last 30 backups, restore on a new phone too",
+        "Access only to files the app created (drive.file scope); tokens stay on the phone",
+        "The same Google account signs in to the shared part in Supabase (groups and sharing, in progress)",
+        "Google sign-in switches on once the Google Cloud project is ready (no new APK needed)"
+      ]
     },
     {
       "version": "1.1.19",

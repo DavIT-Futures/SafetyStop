@@ -3,6 +3,8 @@ import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-nativ
 
 import { colors } from '@/theme';
 
+import { tr } from '@/i18n';
+
 type Props = {
   visible: boolean;
   onSubmit: (pin: string | null) => void;
@@ -21,8 +23,8 @@ export function PinPrompt({ visible, onSubmit }: Props) {
     <Modal visible={visible} transparent animationType="fade" onRequestClose={() => finish(null)}>
       <View style={styles.backdrop}>
         <View style={styles.card}>
-          <Text style={styles.title}>PIN z komputera</Text>
-          <Text style={styles.hint}>Komputer nurkowy wyświetla 6 cyfr. Wpisz je tutaj.</Text>
+          <Text style={styles.title}>{tr('PIN z komputera')}</Text>
+          <Text style={styles.hint}>{tr('Komputer nurkowy wyświetla 6 cyfr. Wpisz je tutaj.')}</Text>
           <TextInput
             style={styles.input}
             value={pin}
@@ -35,7 +37,7 @@ export function PinPrompt({ visible, onSubmit }: Props) {
           />
           <View style={styles.row}>
             <Pressable style={[styles.button, styles.secondary]} onPress={() => finish(null)}>
-              <Text style={styles.secondaryText}>Anuluj</Text>
+              <Text style={styles.secondaryText}>{tr('Anuluj')}</Text>
             </Pressable>
             <Pressable
               style={[styles.button, pin.length === 0 && styles.disabled]}

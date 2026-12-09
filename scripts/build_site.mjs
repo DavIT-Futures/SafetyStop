@@ -112,9 +112,9 @@ const ICONS = {
 };
 const icon = (k) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[k]}</svg>`;
 
-const featureCards = FEATURES.map(([k, t, d]) => `<div class="card feature"><div class="ficon">${icon(k)}</div><h3>${esc(t)}</h3><p>${esc(d)}</p></div>`).join('\n');
+const featureCards = FEATURES.map(([k, t, d], i) => `<div class="entry${i < 2 ? ' big' : ''}"><div class="no">#${String(i + 1).padStart(2, '0')}${icon(k)}</div><h3>${esc(t)}</h3><p>${esc(d)}</p></div>`).join('\n');
 
-const releaseHtml = releases
+const releaseItems = releases
   .map((r) => {
     const kind = r.kind === 'build' ? `<span class="tag build">${T('nowy APK', 'new APK')}${r.build ? ` · build ${r.build}` : ''}</span>` : `<span class="tag update">${T('aktualizacja w tle', 'background update')}</span>`;
     const current = r.version === changelog.current ? `<span class="tag current">${T('aktualna', 'current')}</span>` : '';
@@ -141,7 +141,9 @@ const releaseHtml = releases
   </div>
 </article>`;
   })
-  .join('\n');
+;
+const SHOWN = 6;
+const releaseHtml = releaseItems.slice(0, SHOWN).join('\n') + (releaseItems.length > SHOWN ? `<details class="older"><summary>${T(`Starsze wersje (${releaseItems.length - SHOWN})`, `Older versions (${releaseItems.length - SHOWN})`)}</summary>${releaseItems.slice(SHOWN).join('\n')}</details>` : '');
 
 const ST = {
   tested: [T('działa', 'works'), 'ok'],
@@ -156,16 +158,93 @@ const computersHtml = computers.vendors
     .join('')}</div></div>`)
   .join('\n');
 
-// Decorative dive profile for the hero.
-const heroProfile = `<svg class="profile" viewBox="0 0 600 240" preserveAspectRatio="none" aria-hidden="true">
-  <defs><linearGradient id="fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2EC4B6" stop-opacity=".35"/><stop offset="1" stop-color="#2EC4B6" stop-opacity="0"/></linearGradient></defs>
-  <rect x="0" y="52" width="600" height="34" fill="#FFB020" opacity=".08"/>
-  <path d="M0 20 L60 20 L120 190 L250 205 L330 180 L400 120 L430 112" fill="none" stroke="#2EC4B6" stroke-width="3" stroke-linejoin="round"/>
-  <path d="M430 112 L455 70" fill="none" stroke="#FF5A5F" stroke-width="5" stroke-linecap="round"/>
-  <path d="M455 70 L520 70" fill="none" stroke="#FFB020" stroke-width="4" stroke-linecap="round"/>
-  <path d="M520 70 L560 20 L600 20" fill="none" stroke="#2EC4B6" stroke-width="3" stroke-linejoin="round"/>
-  <circle cx="442" cy="92" r="6" fill="#FF5A5F" stroke="#06141F" stroke-width="2"/>
+// ---- Dive visuals (built at generation time, no libraries) -------------------
+// Section depths: the page is one dive. Descend through the features, reach the
+// bottom at the computers, then ascend through the versions to the 5 m safety stop
+// (download) and surface in the footer.
+const DEPTH = { top: 0, funkcje: 6, jak: 12, komputery: 18, wersje: 15, dev: 9, pobierz: 5, foot: 0 };
+const WATER = [
+  [0, [31, 132, 160]],
+  [5, [21, 104, 134]],
+  [10, [12, 72, 100]],
+  [15, [7, 46, 70]],
+  [18, [4, 30, 48]],
+];
+const water = (d) => {
+  for (let i = 1; i < WATER.length; i++) {
+    const [d0, c0] = WATER[i - 1];
+    const [d1, c1] = WATER[i];
+    if (d <= d1) {
+      const t = Math.max(0, (d - d0) / (d1 - d0));
+      return `rgb(${c0.map((v, k) => Math.round(v + (c1[k] - v) * t)).join(',')})`;
+    }
+  }
+  return `rgb(${WATER[WATER.length - 1][1].join(',')})`;
+};
+const sectionBg = (from, to) => `background:linear-gradient(180deg,${water(from)},${water(to)})`;
+
+// Nautical-chart contour rings around a "reef" (deterministic, so builds are stable).
+const contours = (() => {
+  const rings = [];
+  const labels = [];
+  for (let i = 0; i < 9; i++) {
+    const R = 46 + i * 34;
+    const pts = [];
+    for (let k = 0; k <= 96; k++) {
+      const a = (k / 96) * Math.PI * 2;
+      const r = R * (1 + 0.13 * Math.sin(3 * a + i * 0.7) + 0.07 * Math.sin(5 * a + 1.3 + i * 0.4) + 0.04 * Math.sin(9 * a + i));
+      pts.push(`${(300 + r * Math.cos(a) * 1.25).toFixed(1)},${(300 + r * Math.sin(a)).toFixed(1)}`);
+    }
+    rings.push(`<path d="M${pts.join('L')}Z"/>`);
+    if (i % 2 === 1) {
+      const a = -0.6;
+      const r = R * (1 + 0.13 * Math.sin(3 * a + i * 0.7) + 0.07 * Math.sin(5 * a + 1.3 + i * 0.4) + 0.04 * Math.sin(9 * a + i));
+      labels.push(`<text x="${(300 + r * Math.cos(a) * 1.25).toFixed(0)}" y="${(300 + r * Math.sin(a)).toFixed(0)}">${(i + 1) * 5}</text>`);
+    }
+  }
+  return `<svg class="chart" viewBox="0 0 600 600" aria-hidden="true"><g fill="none">${rings.join('')}</g><g class="soundings">${labels.join('')}<text x="120" y="80">32</text><text x="510" y="140">27</text><text x="80" y="470">41</text><text x="470" y="540">38</text><text x="300" y="306">3</text></g></svg>`;
+})();
+
+// A realistic-looking dive profile: minutes → depth, with a too-fast ascent and the stop.
+const PROFILE = [
+  [0, 0], [1.5, 0.4], [3, 7], [4.5, 14.2], [6, 17.6], [8, 18.4], [10, 17.1], [12, 17.9], [14, 16.2], [17, 16.8], [20, 15.1],
+  [23, 15.9], [26, 13.4], [29, 12.8], [32, 11.2], [35, 10.6], [37, 10.1], [38, 9.8], [39.2, 6.4], [40, 5.4], [40.5, 5.1],
+  [43.5, 5], [44, 4.4], [46, 1.4], [47, 0],
+];
+const profileSvg = (() => {
+  const W = 1200;
+  const H = 260;
+  const X = (m) => 70 + (m / 50) * (W - 110);
+  const Y = (d) => 30 + (d / 20) * (H - 60);
+  const seg = (a, b) => PROFILE.filter(([m]) => m >= a && m <= b).map(([m, d]) => `${X(m).toFixed(1)},${Y(d).toFixed(1)}`).join(' ');
+  const all = PROFILE.map(([m, d]) => `${X(m).toFixed(1)},${Y(d).toFixed(1)}`).join(' ');
+  const grid = [0, 5, 10, 15, 20].map((d) => `<line x1="70" x2="${W - 40}" y1="${Y(d)}" y2="${Y(d)}"/><text x="58" y="${Y(d) + 4}" text-anchor="end">${d} m</text>`).join('');
+  return `<svg class="dive" viewBox="0 0 ${W} ${H}" role="img" aria-label="${T('Przykładowy profil nurkowania: 18,4 m, 47 minut, przystanek bezpieczeństwa na 5 m', 'Sample dive profile: 18.4 m, 47 minutes, safety stop at 5 m')}">
+  <defs><linearGradient id="pf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9FF3E8" stop-opacity=".28"/><stop offset="1" stop-color="#9FF3E8" stop-opacity="0"/></linearGradient></defs>
+  <g class="grid">${grid}</g>
+  <rect class="zone" x="70" y="${Y(3)}" width="${W - 110}" height="${Y(6) - Y(3)}"/>
+  <text class="zlabel" x="76" y="${Y(6) + 14}">${T('strefa przystanku 3–6 m', 'safety stop zone 3–6 m')}</text>
+  <polygon class="area" points="${X(0)},${Y(0)} ${all} ${X(47)},${Y(0)}"/>
+  <polyline class="line" pathLength="1" points="${all} ${X(50)},${Y(0)}"/>
+  <polyline class="fast" points="${seg(38, 39.2)}"/>
+  <polyline class="stop" points="${seg(40.5, 43.5)}"/>
+  <g class="marks">
+    <circle cx="${X(8)}" cy="${Y(18.4)}" r="5"/><text x="${X(8)}" y="${Y(18.4) + 22}" text-anchor="middle">max 18,4 m</text>
+    <circle class="m-fast" cx="${X(38.6)}" cy="${Y(8.1)}" r="5"/><text class="t-fast" x="${X(38.6) - 12}" y="${Y(8.1) + 4}" text-anchor="end">${T('za szybko · 12 m/min', 'too fast · 12 m/min')}</text>
+    <text class="t-stop" x="${X(42)}" y="${Y(5) - 14}" text-anchor="middle">5 m · 3:00</text>
+  </g>
+  <g class="axis"><text x="${X(0)}" y="${H - 4}">0:00</text><text x="${X(15)}" y="${H - 4}">15:00</text><text x="${X(30)}" y="${H - 4}">30:00</text><text x="${X(45)}" y="${H - 4}">45:00</text></g>
 </svg>`;
+})();
+
+// Rising bubbles (pure CSS animation, disabled for prefers-reduced-motion).
+const bubbles = (n, seed) =>
+  Array.from({ length: n }, (_, i) => {
+    const r = (k) => ((Math.sin((i + 1) * 12.9898 * k + seed) * 43758.5453) % 1 + 1) % 1;
+    return `<i style="left:${(r(1) * 100).toFixed(1)}%;--s:${(4 + r(2) * 10).toFixed(0)}px;--t:${(7 + r(3) * 9).toFixed(1)}s;--dl:-${(r(4) * 14).toFixed(1)}s;--dx:${(r(5) * 30 - 15).toFixed(0)}px"></i>`;
+  }).join('');
+
+const depthLabel = (key, label) => `<div class="depth"><span class="dm">${String(DEPTH[key]).padStart(2, '0')} m</span><span class="dl">${label}</span></div>`;
 
 const other = lang === 'en' ? { href: '../', label: 'PL' } : { href: 'en/', label: 'EN' };
 const html = `<!DOCTYPE html>
@@ -175,135 +254,265 @@ const html = `<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${T('SafetyStop — logbook nurkowy dla komputerów Aqualung', 'SafetyStop — dive logbook for Aqualung computers')}</title>
 <meta name="description" content="${T(`Zgrywanie nurkowań przez Bluetooth, profil z prędkością wynurzania, ${fmt(sites.sites.length)} miejsc nurkowych świata, mapa, statystyki. Open source.`, `Bluetooth dive download, profile with ascent rate, ${fmt(sites.sites.length)} dive sites worldwide, map, statistics. Open source.`)}">
+<meta name="theme-color" content="${water(0)}">
 <link rel="alternate" hreflang="pl" href="https://davit-futures.github.io/SafetyStop/">
 <link rel="alternate" hreflang="en" href="https://davit-futures.github.io/SafetyStop/en/">
 <link rel="icon" href="${base}icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=JetBrains+Mono:wght@400;600;800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-  :root { --bg:#06141F; --surface:#0E2433; --alt:#12303F; --border:#1C3A4F; --text:#E8F4FA; --muted:#7FA3B8; --accent:#2EC4B6; --warn:#FFB020; --err:#FF5A5F; --info:#5AA9E6; }
+  :root { --text:#F2FBFF; --soft:rgba(226,244,252,.78); --muted:rgba(206,232,244,.6); --line:rgba(255,255,255,.14); --glass:rgba(2,20,32,.28); --stop:#FFB020; --fast:#FF6B5E; --foam:#9FF3E8; --abyss:#02131F;
+    --display:'Bricolage Grotesque', Georgia, serif; --mono:'JetBrains Mono', ui-monospace, monospace; }
   * { box-sizing: border-box; }
-  html { scroll-behavior: smooth; }
-  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 Inter, system-ui, -apple-system, sans-serif; }
-  a { color: var(--accent); text-decoration: none; } a:hover { text-decoration: underline; }
-  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
-  nav { position: sticky; top: 0; z-index: 10; background: rgba(6,20,31,.85); backdrop-filter: blur(10px); border-bottom: 1px solid var(--border); }
-  nav .wrap { display: flex; align-items: center; gap: 24px; height: 60px; }
-  nav .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; color: var(--text); font-size: 18px; }
+  html { scroll-behavior: smooth; background: var(--abyss); }
+  body { margin: 0; color: var(--text); font: 16px/1.6 'Instrument Sans', system-ui, -apple-system, sans-serif; background: ${water(0)}; overflow-x: hidden; }
+  a { color: var(--foam); text-decoration: underline; text-decoration-color: rgba(159,243,232,.4); text-underline-offset: 3px; }
+  a:hover { text-decoration-color: var(--foam); }
+  code { font-family: var(--mono); font-size: .88em; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 28px; position: relative; z-index: 1; }
+
+  /* nav */
+  nav { position: fixed; inset: 0 0 auto; z-index: 20; transition: background .3s; }
+  nav.solid { background: rgba(2,24,38,.82); backdrop-filter: blur(12px); box-shadow: 0 1px 0 var(--line); }
+  nav .wrap { display: flex; align-items: center; gap: 24px; height: 64px; }
+  nav .brand { display: flex; align-items: center; gap: 10px; font: 800 19px var(--display); color: var(--text); text-decoration: none; letter-spacing: -.01em; }
   nav .brand img { width: 30px; height: 30px; border-radius: 8px; }
-  nav .links { margin-left: auto; display: flex; gap: 20px; font-size: 14px; }
-  nav .links a { color: var(--muted); } nav .links a:hover { color: var(--text); text-decoration: none; }
-  header.hero { position: relative; overflow: hidden; padding: 88px 0 56px; background: radial-gradient(1200px 500px at 70% -10%, rgba(46,196,182,.18), transparent 60%), linear-gradient(180deg, #071a28, var(--bg)); }
-  .hero h1 { font-size: clamp(40px, 7vw, 72px); line-height: 1.02; margin: 0 0 18px; letter-spacing: -0.03em; font-weight: 800; }
-  .hero h1 span { color: var(--accent); }
-  .hero p.lead { font-size: clamp(17px, 2.2vw, 21px); color: #BFD7E4; max-width: 640px; margin: 0 0 28px; }
-  .pills { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 32px; }
-  .pill { border: 1px solid var(--border); background: rgba(14,36,51,.7); border-radius: 999px; padding: 6px 14px; font-size: 14px; color: #BFD7E4; }
-  .pill b { color: var(--text); }
+  nav .right { margin-left: auto; display: flex; align-items: center; gap: 22px; }
+  nav .links { display: flex; gap: 20px; font-size: 14px; }
+  nav .links a { color: var(--soft); text-decoration: none; } nav .links a:hover { color: #fff; }
+  .lang { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; font: 600 12px var(--mono); }
+  .lang a, .lang span { padding: 5px 10px; color: var(--soft); text-decoration: none; } .lang span { background: var(--text); color: #04324A; }
+
+  /* surface + hero */
+  header.hero { position: relative; overflow: hidden; padding: 128px 0 40px; background: linear-gradient(180deg, #5BC0D8 0, ${water(0)} 210px, ${water(4)} 100%); }
+  .rays { position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(105deg, transparent 0 70px, rgba(255,255,255,.07) 70px 110px, transparent 110px 190px); -webkit-mask: linear-gradient(180deg, #000, transparent 75%); mask: linear-gradient(180deg, #000, transparent 75%); animation: sway 14s ease-in-out infinite alternate; }
+  @keyframes sway { to { transform: translateX(-60px) skewX(-3deg); } }
+  .waterline { position: absolute; left: 0; right: 0; top: 0; height: 34px; width: 200%; }
+  .waterline path { fill: rgba(255,255,255,.22); }
+  .waterline { animation: drift 18s linear infinite; } @keyframes drift { to { transform: translateX(-50%); } }
+  .chart { position: absolute; right: -180px; top: 40px; width: 860px; pointer-events: none; }
+  .chart path { stroke: rgba(255,255,255,.13); stroke-width: 1.1; }
+  .chart path:nth-child(odd) { stroke-dasharray: 2 5; }
+  .soundings text { font: 11px var(--mono); fill: rgba(255,255,255,.35); }
+  .hero-grid { display: grid; grid-template-columns: 1.35fr .9fr; gap: 48px; align-items: center; }
+  .kicker { font: 600 13px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--foam); margin: 0 0 18px; display: flex; gap: 10px; align-items: center; }
+  .kicker::before { content: ''; width: 28px; height: 2px; background: var(--stop); }
+  .hero h1 { font: 800 clamp(44px, 7.4vw, 88px)/.95 var(--display); letter-spacing: -.035em; margin: 0 0 22px; text-wrap: balance; }
+  .hero h1 em { font-style: normal; color: var(--stop); position: relative; white-space: nowrap; }
+  .hero h1 em::after { content: ''; position: absolute; left: 0; right: 0; bottom: .04em; height: .09em; background: var(--stop); opacity: .35; border-radius: 2px; }
+  .lead { font-size: clamp(17px, 2vw, 20px); color: var(--soft); max-width: 600px; margin: 0 0 30px; }
   .cta { display: flex; gap: 12px; flex-wrap: wrap; }
-  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 12px 20px; border-radius: 12px; font-weight: 700; font-size: 15px; }
-  .btn.primary { background: var(--accent); color: #04211E; } .btn.secondary { border: 1px solid var(--border); color: var(--text); background: var(--surface); }
-  .btn:hover { text-decoration: none; filter: brightness(1.08); }
-  .profile { position: absolute; right: -20px; bottom: 10px; width: 44%; height: 220px; opacity: .5; pointer-events: none; }
-  .hero .wrap { position: relative; z-index: 1; }
-  section { padding: 72px 0; border-top: 1px solid rgba(28,58,79,.6); }
-  h2 { font-size: clamp(28px, 4vw, 40px); letter-spacing: -0.02em; margin: 0 0 12px; }
-  .sub { color: var(--muted); max-width: 680px; margin: 0 0 36px; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
-  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 20px; }
-  .feature h3 { margin: 12px 0 6px; font-size: 17px; } .feature p { margin: 0; color: var(--muted); font-size: 15px; }
-  .ficon { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; background: rgba(46,196,182,.12); color: var(--accent); }
-  .ficon svg { width: 24px; height: 24px; }
-  .arch { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; align-items: stretch; }
-  .arch .card h4 { margin: 0 0 6px; font-size: 15px; color: var(--accent); } .arch .card p { margin: 0; font-size: 14px; color: var(--muted); }
-  .flow { text-align: center; color: var(--muted); font-size: 13px; margin: 14px 0 0; }
-  table { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; font-size: 15px; }
-  th, td { text-align: left; padding: 12px 16px; border-bottom: 1px solid var(--border); } th { color: var(--muted); font-weight: 600; font-size: 13px; text-transform: uppercase; letter-spacing: .05em; }
-  tr:last-child td { border-bottom: 0; }
-  .timeline { position: relative; padding-left: 28px; } .timeline::before { content: ''; position: absolute; left: 8px; top: 8px; bottom: 8px; width: 2px; background: var(--border); }
-  .release { position: relative; margin-bottom: 18px; } .release .dot { position: absolute; left: -26px; top: 26px; width: 14px; height: 14px; border-radius: 50%; background: var(--accent); border: 3px solid var(--bg); }
-  .rhead { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; } .rhead h3 { margin: 0; font-size: 24px; color: var(--accent); }
-  .rdate { margin-left: auto; color: var(--muted); font-size: 14px; } .rtitle { font-weight: 700; margin: 8px 0 6px; font-size: 17px; }
-  .rfeat { margin: 0; padding-left: 20px; color: #CFE3EE; } .rfeat li { margin: 3px 0; }
-  .tag { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; border: 1px solid; margin-left: 4px; text-transform: uppercase; letter-spacing: .04em; vertical-align: middle; }
-  .tag.build { color: var(--info); border-color: var(--info); } .tag.update { color: var(--accent); border-color: var(--accent); } .tag.sites { color: var(--warn); border-color: var(--warn); }
-  .tag.current { color: #04211E; background: var(--warn); border-color: var(--warn); } .tag.bot { color: var(--muted); border-color: var(--border); }
-  details { margin-top: 12px; } summary { cursor: pointer; color: var(--muted); font-size: 14px; }
-  .commits { list-style: none; padding: 0; margin: 10px 0 0; font-size: 14px; } .commits li { padding: 6px 0; border-top: 1px solid var(--border); }
-  .commits code { color: var(--accent); font-size: 13px; } .when { color: var(--muted); font-size: 12px; margin: 0 6px; }
-  pre { background: #041019; border: 1px solid var(--border); border-radius: 12px; padding: 16px; overflow-x: auto; font-size: 14px; color: #CFE3EE; }
-  .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+  .btn { display: inline-flex; align-items: center; gap: 10px; padding: 14px 22px; border-radius: 14px; font-weight: 600; font-size: 15px; text-decoration: none; transition: transform .15s, background .15s; }
+  .btn:hover { transform: translateY(-2px); }
+  .btn.primary { background: var(--stop); color: #2B1A00; box-shadow: 0 10px 30px -10px rgba(255,176,32,.7); }
+  .btn.ghost { color: var(--text); border: 1px solid rgba(255,255,255,.3); background: rgba(255,255,255,.06); }
+  .btn svg { width: 18px; height: 18px; }
+  .facts { display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 34px 0 0; padding: 0; list-style: none; font: 13px var(--mono); color: var(--soft); }
+  .facts b { color: var(--text); font-weight: 800; }
+
+  /* the dive computer readout */
+  .computer { position: relative; justify-self: center; width: min(340px, 100%); aspect-ratio: 1; border-radius: 50%; padding: 18px; background: conic-gradient(from 200deg, #3A4A55, #11181D 30%, #5A6C78 52%, #0D1418 75%, #3A4A55); box-shadow: 0 40px 80px -30px rgba(0,0,0,.7), inset 0 0 0 2px rgba(255,255,255,.08); }
+  .computer::before { content: ''; position: absolute; inset: 6px; border-radius: 50%; background: repeating-conic-gradient(from 0deg, rgba(255,255,255,.35) 0 .6deg, transparent .6deg 6deg); -webkit-mask: radial-gradient(circle, transparent 66%, #000 67%, #000 72%, transparent 73%); mask: radial-gradient(circle, transparent 66%, #000 67%, #000 72%, transparent 73%); }
+  .lcd { position: relative; height: 100%; border-radius: 50%; background: radial-gradient(circle at 35% 25%, #0D2A36, #03121A 70%); display: grid; place-content: center; text-align: center; font-family: var(--mono); box-shadow: inset 0 0 30px rgba(0,0,0,.8); overflow: hidden; }
+  .lcd .lbl { font-size: 10px; letter-spacing: .2em; color: rgba(159,243,232,.6); }
+  .lcd .dep { font-size: 64px; font-weight: 800; line-height: 1; color: var(--foam); text-shadow: 0 0 18px rgba(159,243,232,.45); }
+  .lcd .dep small { font-size: 20px; }
+  .lcd .stopbox { margin: 10px auto 0; padding: 4px 12px; border: 1.5px solid var(--stop); border-radius: 8px; color: var(--stop); font-weight: 800; font-size: 20px; text-shadow: 0 0 12px rgba(255,176,32,.5); }
+  .lcd .stopbox span { font-size: 10px; letter-spacing: .18em; font-weight: 600; margin-right: 8px; }
+  .lcd .row { display: flex; justify-content: center; gap: 16px; margin-top: 12px; font-size: 12px; color: rgba(226,244,252,.7); }
+  .asc { position: absolute; left: 13%; top: 30%; bottom: 30%; width: 6px; display: flex; flex-direction: column; gap: 3px; }
+  .asc i { flex: 1; border-radius: 2px; background: rgba(159,243,232,.15); } .asc i.on { background: var(--foam); box-shadow: 0 0 6px var(--foam); }
+
+  .profile-wrap { margin-top: 56px; overflow-x: auto; scrollbar-width: none; }
+  .dive { width: 100%; height: auto; overflow: visible; }
+  .dive .grid line { stroke: rgba(255,255,255,.1); stroke-dasharray: 3 6; } .dive text { font: 12px var(--mono); fill: rgba(226,244,252,.6); }
+  .dive .zone { fill: rgba(255,176,32,.1); } .dive .zlabel { fill: rgba(255,176,32,.85); font-size: 11px; letter-spacing: .06em; }
+  .dive .area { fill: url(#pf); } .dive polyline { fill: none; stroke-linejoin: round; stroke-linecap: round; }
+  .dive .line { stroke: var(--foam); stroke-width: 2.5; stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 3.2s .3s cubic-bezier(.5,0,.2,1) forwards; }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+  .dive .fast { stroke: var(--fast); stroke-width: 5; } .dive .stop { stroke: var(--stop); stroke-width: 6; }
+  .dive .fast, .dive .stop, .dive .marks { opacity: 0; animation: fade .6s 3s forwards; } @keyframes fade { to { opacity: 1; } }
+  .dive .marks circle { fill: var(--foam); stroke: #04324A; stroke-width: 2; } .dive .marks .m-fast { fill: var(--fast); }
+  .dive .marks text { fill: var(--text); font-size: 13px; font-weight: 600; } .dive .t-fast { fill: var(--fast) !important; } .dive .t-stop { fill: var(--stop) !important; font-size: 15px !important; font-weight: 800 !important; }
+  .dive .axis text { fill: rgba(226,244,252,.45); font-size: 11px; }
+
+  /* bubbles */
+  .bubbles { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  .bubbles i { position: absolute; bottom: -20px; width: var(--s); height: var(--s); border-radius: 50%; border: 1px solid rgba(255,255,255,.5); background: radial-gradient(circle at 30% 30%, rgba(255,255,255,.55), rgba(255,255,255,.05) 60%); animation: rise var(--t) linear var(--dl) infinite; }
+  @keyframes rise { 0% { transform: translate(0,0); opacity: 0; } 10% { opacity: .9; } 50% { transform: translate(var(--dx), -55vh); } 100% { transform: translate(0, -115vh); opacity: 0; } }
+
+  /* sections = depth layers */
+  section { position: relative; padding: 96px 0; }
+  .depth { display: flex; align-items: baseline; gap: 14px; margin-bottom: 14px; font-family: var(--mono); }
+  .depth .dm { font-size: 13px; font-weight: 800; color: #04324A; background: var(--foam); padding: 3px 9px; border-radius: 6px; }
+  .depth .dl { font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+  h2 { font: 800 clamp(32px, 4.6vw, 54px)/1 var(--display); letter-spacing: -.03em; margin: 0 0 16px; text-wrap: balance; }
+  .sub { color: var(--soft); max-width: 680px; margin: 0 0 44px; font-size: 17px; }
   .note { color: var(--muted); font-size: 14px; }
-  .vendors { columns: 3 300px; column-gap: 12px; } .vendor { break-inside: avoid; margin-bottom: 12px; }
-  .vendor h4 { margin: 0 0 10px; font-size: 16px; }
+
+  /* features as a logbook */
+  .log { display: grid; grid-template-columns: repeat(2, 1fr); column-gap: 56px; counter-reset: dive; }
+  .entry { display: grid; grid-template-columns: 54px 1fr; gap: 4px 16px; padding: 22px 0; border-top: 1px solid var(--line); }
+  .entry .no { font: 600 12px var(--mono); color: var(--muted); grid-row: span 2; padding-top: 4px; }
+  .entry .no svg { display: block; width: 26px; height: 26px; margin-top: 8px; color: var(--foam); }
+  .entry h3 { margin: 0; font: 600 21px/1.2 var(--display); letter-spacing: -.01em; }
+  .entry p { margin: 0; color: var(--soft); font-size: 15px; }
+  .entry.big { grid-column: span 2; grid-template-columns: 54px 1fr 1fr; align-items: start; }
+  .entry.big h3 { font-size: 28px; } .entry.big p { grid-column: 3; grid-row: 1 / span 2; font-size: 16px; }
+
+  /* how it works: a descent line */
+  .line-chain { position: relative; display: grid; grid-template-columns: repeat(5, 1fr); gap: 18px; padding-top: 30px; }
+  .line-chain::before { content: ''; position: absolute; left: 0; right: 0; top: 8px; border-top: 2px dashed rgba(255,255,255,.3); }
+  .node { position: relative; }
+  .node::before { content: ''; position: absolute; top: -29px; left: 0; width: 14px; height: 14px; border-radius: 50%; background: var(--stop); box-shadow: 0 0 0 4px rgba(255,176,32,.2); }
+  .node .k { font: 600 11px var(--mono); color: var(--muted); letter-spacing: .1em; }
+  .node h4 { margin: 4px 0 6px; font: 600 18px var(--display); }
+  .node p { margin: 0; font-size: 14px; color: var(--soft); }
+  .panes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 56px; }
+  .pane { border-left: 2px solid var(--line); padding: 2px 0 2px 18px; }
+  .pane h4 { margin: 0 0 6px; font: 600 17px var(--display); }
+
+  /* computers */
+  .legend { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 26px; }
+  .vendors { columns: 3 300px; column-gap: 32px; }
+  .vendor { break-inside: avoid; padding: 16px 0 18px; border-top: 1px solid var(--line); }
+  .vendor h4 { margin: 0 0 10px; font: 600 17px var(--display); display: flex; justify-content: space-between; }
+  .vendor h4 .note { font-family: var(--mono); }
   .models { display: flex; flex-wrap: wrap; gap: 6px; }
-  .legend { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
-  .model { font-size: 13px; padding: 3px 9px; border-radius: 8px; border: 1px solid; color: #CFE3EE; }
-  .model.ok { border-color: var(--accent); background: rgba(46,196,182,.15); } .model.exp { border-color: var(--info); }
-  .model.wip { border-color: rgba(255,176,32,.6); } .model.no { border-color: rgba(255,90,95,.6); color: var(--muted); }
-  .steps { padding-left: 18px; margin: 14px 0 0; } .steps li { margin: 4px 0; }
-  #pobierz .btn { margin-top: 6px; }
-  footer { padding: 40px 0 60px; color: var(--muted); font-size: 13px; border-top: 1px solid var(--border); }
-  footer p { margin: 4px 0; }
-  .lang { display: inline-flex; border: 1px solid var(--border); border-radius: 999px; overflow: hidden; font-size: 13px; font-weight: 700; }
-  .lang a, .lang span { padding: 4px 10px; color: var(--muted); } .lang span { background: var(--accent); color: #04211E; }
-  .lang a:hover { color: var(--text); text-decoration: none; }
-  nav .right { margin-left: auto; display: flex; align-items: center; gap: 20px; }
-  nav .right .links { margin-left: 0; }
-  @media (max-width: 900px) { .profile { width: 100%; right: 0; opacity: .18; } }
-  @media (max-width: 640px) { nav .links { display: none; } .rdate { margin-left: 0; width: 100%; } }
+  .model { font: 12px var(--mono); padding: 3px 8px; border-radius: 6px; border: 1px solid; color: var(--soft); }
+  .model.ok { border-color: var(--foam); color: #04324A; background: var(--foam); font-weight: 600; } .model.exp { border-color: rgba(159,243,232,.5); }
+  .model.wip { border-color: rgba(255,176,32,.6); } .model.no { border-color: rgba(255,107,94,.5); color: var(--muted); }
+
+  /* versions as a logbook rope */
+  .timeline { position: relative; padding-left: 34px; }
+  .timeline::before { content: ''; position: absolute; left: 9px; top: 10px; bottom: 10px; width: 3px; background: repeating-linear-gradient(180deg, rgba(255,255,255,.35) 0 8px, rgba(255,255,255,.12) 8px 12px); border-radius: 2px; }
+  .release { position: relative; padding: 18px 0 22px; border-top: 1px solid var(--line); }
+  .release .dot { position: absolute; left: -31px; top: 24px; width: 15px; height: 15px; border-radius: 50%; background: var(--abyss); border: 3px solid var(--foam); }
+  .rhead { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .rhead h3 { margin: 0; font: 800 26px var(--mono); letter-spacing: -.03em; }
+  .rdate { margin-left: auto; color: var(--muted); font: 13px var(--mono); }
+  .rtitle { font: 600 19px/1.3 var(--display); margin: 8px 0 6px; }
+  .rfeat { margin: 0; padding-left: 20px; color: var(--soft); font-size: 15px; } .rfeat li { margin: 3px 0; }
+  .tag { display: inline-block; font: 600 10px var(--mono); padding: 2px 8px; margin-right: 4px; border-radius: 999px; border: 1px solid; text-transform: uppercase; letter-spacing: .06em; vertical-align: middle; }
+  .tag.build { color: #9CC9FF; border-color: #9CC9FF; } .tag.update { color: var(--foam); border-color: var(--foam); } .tag.sites { color: var(--stop); border-color: var(--stop); }
+  .tag.current { color: #2B1A00; background: var(--stop); border-color: var(--stop); } .tag.bot { color: var(--muted); border-color: var(--line); }
+  details { margin-top: 10px; } summary { cursor: pointer; color: var(--muted); font: 13px var(--mono); }
+  .older > summary { font-size: 15px; color: var(--foam); padding: 18px 0; border-top: 1px solid var(--line); list-style: none; }
+  .older > summary::before { content: '+ '; } .older[open] > summary::before { content: '− '; }
+  .commits { list-style: none; padding: 0; margin: 10px 0 0; font-size: 14px; } .commits li { padding: 6px 0; border-top: 1px dashed var(--line); color: var(--soft); }
+  .commits code { color: var(--foam); } .when { color: var(--muted); font: 12px var(--mono); margin: 0 6px; }
+  .commits a { text-decoration: none; }
+
+  /* developers */
+  .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 28px; }
+  pre { margin: 0; background: rgba(0,10,18,.55); border: 1px solid var(--line); border-radius: 14px; padding: 20px; overflow-x: auto; font: 14px/1.7 var(--mono); color: var(--soft); }
+
+  /* download = the safety stop */
+  #pobierz { overflow: hidden; }
+  .stopband { position: absolute; left: 0; right: 0; top: 50%; height: 180px; transform: translateY(-50%); background: linear-gradient(180deg, transparent, rgba(255,176,32,.09) 30%, rgba(255,176,32,.09) 70%, transparent); pointer-events: none; }
+  .stopgrid { display: grid; grid-template-columns: 1.1fr 1fr; gap: 48px; align-items: start; }
+  .timer { font: 800 clamp(72px, 12vw, 140px)/.9 var(--mono); color: var(--stop); letter-spacing: -.05em; text-shadow: 0 0 40px rgba(255,176,32,.35); margin: 6px 0 10px; }
+  .steps { padding: 0; margin: 22px 0 0; list-style: none; counter-reset: s; }
+  .steps li { counter-increment: s; position: relative; padding: 10px 0 10px 44px; border-top: 1px solid var(--line); color: var(--soft); font-size: 15px; }
+  .steps li::before { content: counter(s, decimal-leading-zero); position: absolute; left: 0; top: 10px; font: 600 13px var(--mono); color: var(--stop); }
+  .side h4 { margin: 0 0 6px; font: 600 18px var(--display); } .side + .side { margin-top: 26px; }
+  .side { border-left: 2px solid var(--line); padding-left: 18px; }
+
+  /* surface */
+  footer { position: relative; padding: 90px 0 60px; color: var(--soft); font-size: 13px; background: linear-gradient(180deg, ${water(3)}, #3AA6C2); overflow: hidden; }
+  footer .waterline { top: auto; bottom: 0; transform: scaleY(-1); animation: none; }
+  footer p { margin: 6px 0; max-width: 820px; } footer b { color: var(--text); }
+  footer .surf { font: 800 clamp(28px, 4vw, 44px) var(--display); color: var(--text); letter-spacing: -.02em; margin-bottom: 18px; }
+  footer a { color: var(--text); }
+
+  /* depth gauge (desktop) */
+  .gauge { position: fixed; right: 22px; top: 50%; transform: translateY(-50%); z-index: 15; height: 46vh; width: 44px; font-family: var(--mono); pointer-events: none; }
+  .gauge .rail { position: absolute; right: 6px; top: 0; bottom: 0; width: 2px; background: rgba(255,255,255,.22); }
+  .gauge .band { position: absolute; right: 0; width: 14px; background: rgba(255,176,32,.35); border-radius: 2px; }
+  .gauge .tick { position: absolute; right: 12px; font-size: 10px; color: rgba(255,255,255,.5); transform: translateY(-50%); }
+  .gauge .me { position: absolute; right: 0; transform: translateY(-50%); display: flex; align-items: center; gap: 6px; transition: top .12s linear; }
+  .gauge .me b { font-size: 12px; color: #04324A; background: var(--foam); padding: 2px 6px; border-radius: 5px; white-space: nowrap; }
+  .gauge .me i { width: 14px; height: 14px; border-radius: 50%; background: var(--foam); box-shadow: 0 0 0 4px rgba(159,243,232,.25); }
+  .gauge.stop .me b { background: var(--stop); color: #2B1A00; } .gauge.stop .me i { background: var(--stop); box-shadow: 0 0 0 4px rgba(255,176,32,.3); }
+
+  @media (max-width: 1240px) { .gauge { display: none; } }
+  @media (max-width: 900px) {
+    .hero-grid, .stopgrid { grid-template-columns: 1fr; }
+    .computer { width: 260px; } .lcd .dep { font-size: 50px; }
+    .log { grid-template-columns: 1fr; } .entry.big { grid-column: auto; grid-template-columns: 54px 1fr; } .entry.big p { grid-column: 2; grid-row: auto; }
+    .line-chain { grid-template-columns: 1fr; padding: 0 0 0 30px; } .line-chain::before { left: 6px; right: auto; top: 0; bottom: 0; border-top: 0; border-left: 2px dashed rgba(255,255,255,.3); }
+    .node::before { top: 6px; left: -31px; } .panes { grid-template-columns: 1fr; }
+    .chart { right: -320px; opacity: .7; }
+  }
+  @media (max-width: 680px) { .dive { min-width: 720px; } nav .links { display: none; } .rdate { margin-left: 0; width: 100%; } section { padding: 72px 0; } .wrap { padding: 0 20px; } .dive .marks text { font-size: 18px; } }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } .dive .line { stroke-dashoffset: 0; } .dive .fast, .dive .stop, .dive .marks { opacity: 1; } .bubbles { display: none; } }
 </style>
 ${lang === 'pl' ? `<script>try{var l=localStorage.getItem('lang');if(l==='en'||(!l&&!/^pl/i.test(navigator.language||'')))location.replace('en/'+location.hash)}catch(e){}</script>` : ''}
 </head>
 <body>
-<nav><div class="wrap">
+<nav id="nav"><div class="wrap">
   <a class="brand" href="#"><img src="${base}icon.png" alt="">SafetyStop</a>
   <div class="right">
-    <div class="links"><a href="#funkcje">${T('Funkcje', 'Features')}</a><a href="#jak">${T('Jak działa', 'How it works')}</a><a href="#komputery">${T('Komputery', 'Computers')}</a><a href="#pobierz">${T('Pobierz', 'Download')}</a><a href="#wersje">${T('Wersje', 'Versions')}</a><a href="${REPO}">GitHub</a></div>
+    <div class="links"><a href="#funkcje">${T('Funkcje', 'Features')}</a><a href="#jak">${T('Jak działa', 'How it works')}</a><a href="#komputery">${T('Komputery', 'Computers')}</a><a href="#wersje">${T('Wersje', 'Versions')}</a><a href="#pobierz">${T('Pobierz', 'Download')}</a><a href="${REPO}">GitHub</a></div>
     <div class="lang" aria-label="Language">${lang === 'pl' ? '<span>PL</span>' : `<a href="${other.href}" onclick="try{localStorage.setItem('lang','pl')}catch(e){}">PL</a>`}${lang === 'en' ? '<span>EN</span>' : `<a href="${other.href}" onclick="try{localStorage.setItem('lang','en')}catch(e){}">EN</a>`}</div>
   </div>
 </div></nav>
 
-<header class="hero"><div class="wrap">
-  <h1>${T('Logbook nurkowy,<br>który <span>rozumie Twój Aqualung</span>.', 'A dive logbook<br>that <span>understands your Aqualung</span>.')}</h1>
-  <p class="lead">${T(`Zgrywa nurkowania z zegarka przez Bluetooth, pokazuje, gdzie wynurzałeś się za szybko, i sam podpowiada miejsce nurkowe spośród ${fmt(sites.sites.length)} miejsc na świecie. Kopia trafia na Twój Dysk Google. Bez ręcznego wpisywania „Manta Point” po raz dziesiąty.`, `Downloads dives from your watch over Bluetooth, shows where you ascended too fast and suggests the dive site from ${fmt(sites.sites.length)} sites worldwide. Backups go to your own Google Drive. No more typing "Manta Point" for the tenth time.`)}</p>
-  <div class="pills">
-    <span class="pill">${T('Wersja', 'Version')} <b>${esc(changelog.current)}</b></span>
-    <span class="pill"><b>${computers.count}</b> ${T('komputerów nurkowych', 'dive computers')}</span>
-    <span class="pill"><b>${fmt(sites.sites.length)}</b> ${T('miejsc offline', 'sites offline')}</span>
-    <span class="pill">${T('Kopia na Dysku Google', 'Google Drive backup')}</span>
-    <span class="pill">${T('Polski · English', 'English · Polski')}</span>
-    <span class="pill">${T('Android · iOS w drodze', 'Android · iOS coming')}</span>
-    <span class="pill">Open source</span>
-  </div>
-  <div class="cta"><a class="btn primary" href="${APK}">⬇ ${T('Pobierz na Androida', 'Download for Android')}</a><a class="btn secondary" href="#wersje">${T('Co nowego w', 'What\'s new in')} ${esc(changelog.current)}</a><a class="btn secondary" href="${REPO}">${T('Kod na GitHubie', 'Code on GitHub')}</a></div>
-</div>${heroProfile}</header>
+<div class="gauge" id="gauge" aria-hidden="true"><div class="rail"></div><div class="band" style="top:${(3 / 20) * 100}%;height:${(3 / 20) * 100}%"></div>${[0, 5, 10, 15, 20].map((d) => `<span class="tick" style="top:${d * 5}%">${d}</span>`).join('')}<div class="me" id="me" style="top:0"><b id="meval">0.0 m</b><i></i></div></div>
 
-<section id="funkcje"><div class="wrap">
-  <h2>${T('Funkcje', 'Features')}</h2>
+<header class="hero" data-depth="${DEPTH.top}">
+  <div class="rays"></div>
+  <svg class="waterline" viewBox="0 0 2400 34" preserveAspectRatio="none" aria-hidden="true"><path d="${(() => { let d = 'M0 0V14'; for (let x = 0; x <= 2400; x += 60) d += `Q${x + 30} ${x % 120 ? 26 : 4} ${x + 60} 14`; return d + 'V0Z'; })()}"/></svg>
+  ${contours}
+  <div class="bubbles">${bubbles(16, 1)}</div>
+  <div class="wrap">
+    <div class="hero-grid">
+      <div>
+        <p class="kicker">${T('Logbook nurkowy · Android', 'Dive logbook · Android')}</p>
+        <h1>${T('Każde nurkowanie kończy się na <em>5 metrach</em>.', 'Every dive ends at <em>5 metres</em>.')}</h1>
+        <p class="lead">${T(`SafetyStop zgrywa nurkowania z komputera przez Bluetooth, pokazuje, gdzie wynurzałeś się za szybko, i sam podpowiada miejsce spośród ${fmt(sites.sites.length)} miejsc na świecie. Kopia trafia na Twój Dysk Google. Bez wpisywania „Manta Point” po raz dziesiąty.`, `SafetyStop downloads dives from your computer over Bluetooth, shows where you ascended too fast and suggests the site from ${fmt(sites.sites.length)} dive sites worldwide. Backups go to your own Google Drive. No more typing "Manta Point" for the tenth time.`)}</p>
+        <div class="cta"><a class="btn primary" href="${APK}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg>${T('Pobierz APK', 'Download APK')}</a><a class="btn ghost" href="#wersje">${T('Co nowego w', 'What\'s new in')} ${esc(changelog.current)}</a></div>
+        <ul class="facts"><li>v<b>${esc(changelog.current)}</b></li><li><b>${computers.count}</b> ${T('komputerów', 'computers')}</li><li><b>${fmt(sites.sites.length)}</b> ${T('miejsc offline', 'sites offline')}</li><li>PL · EN</li><li>open source</li></ul>
+      </div>
+      <div class="computer" aria-hidden="true"><div class="lcd">
+        <div class="asc"><i></i><i></i><i class="on"></i><i class="on"></i></div>
+        <div class="lbl">${T('GŁĘBOKOŚĆ', 'DEPTH')}</div>
+        <div class="dep">5.0<small>m</small></div>
+        <div class="stopbox"><span>STOP</span><b id="stop">3:00</b></div>
+        <div class="row"><span>MAX 18.4</span><span>47'</span><span>27°C</span></div>
+      </div></div>
+    </div>
+    <div class="profile-wrap">${profileSvg}</div>
+  </div>
+</header>
+
+<section id="funkcje" data-depth="${DEPTH.funkcje}" style="${sectionBg(4, 11)}"><div class="wrap">
+  ${depthLabel('funkcje', T('zejście', 'descent'))}
+  <h2>${T('Co jest w logbooku', 'What\'s in the logbook')}</h2>
   <p class="sub">${T('Wszystko, czego brakowało w DiverLog+, w jednej aplikacji, która działa też na łodzi bez internetu.', 'Everything DiverLog+ was missing, in one app that also works on the boat without internet.')}</p>
-  <div class="grid">${featureCards}</div>
+  <div class="log">${featureCards}</div>
 </div></section>
 
-<section id="jak"><div class="wrap">
-  <h2>${T('Jak to działa', 'How it works')}</h2>
+<section id="jak" data-depth="${DEPTH.jak}" style="${sectionBg(11, 16)}"><div class="wrap">
+  ${depthLabel('jak', T('pod spodem', 'under the hood'))}
+  <h2>${T('Od zegarka do Dysku', 'From the watch to your Drive')}</h2>
   <p class="sub">${T('Aplikacja prowadzi połączenie Bluetooth, a protokół komputera nurkowego obsługuje sprawdzona biblioteka libdivecomputer (ta sama, której używa Subsurface).', 'The app runs the Bluetooth connection and the proven libdivecomputer library (the same one Subsurface uses) speaks the dive computer protocol.')}</p>
-  <div class="arch">
-    <div class="card"><h4>${T('Zegarek', 'Watch')}</h4><p>${T('Aqualung i330R / i770R ogłasza się po Bluetooth LE jako GD… / FQ…', 'Aqualung i330R / i770R advertise over Bluetooth LE as GD… / FQ…')}</p></div>
-    <div class="card"><h4>Bluetooth (TypeScript)</h4><p>${T('react-native-ble-plx: skan, połączenie, MTU 517, zapis i powiadomienia GATT.', 'react-native-ble-plx: scan, connect, MTU 517, GATT writes and notifications.')}</p></div>
-    <div class="card"><h4>${T('Rdzeń (C)', 'Core (C)')}</h4><p>${T('libdivecomputer + warstwa SafetyStop: kolejka pakietów, PIN i kod dostępu, eksport nurkowań do JSON, log odporny na crash.', 'libdivecomputer + the SafetyStop layer: packet queue, PIN and access code, dive export to JSON, crash-proof log.')}</p></div>
-    <div class="card"><h4>${T('Moduł Expo', 'Expo module')}</h4><p>${T('Kotlin + JNI na Androidzie, Swift na iOS. Pobieranie na osobnym wątku.', 'Kotlin + JNI on Android, Swift on iOS. Downloads on a separate thread.')}</p></div>
-    <div class="card"><h4>${T('Aplikacja', 'App')}</h4><p>${T('Expo Router, SQLite, wykresy SVG, mapa Leaflet (OSM + satelita), kopia na Dysku Google, aktualizacje EAS Update.', 'Expo Router, SQLite, SVG charts, Leaflet map (OSM + satellite), Google Drive backup, EAS Update.')}</p></div>
+  <div class="line-chain">
+    <div class="node"><span class="k">01</span><h4>${T('Zegarek', 'Watch')}</h4><p>${T('Aqualung i330R / i770R ogłasza się po Bluetooth LE jako GD… / FQ…', 'Aqualung i330R / i770R advertise over Bluetooth LE as GD… / FQ…')}</p></div>
+    <div class="node"><span class="k">02</span><h4>Bluetooth</h4><p>${T('react-native-ble-plx: skan, połączenie, MTU 517, zapis i powiadomienia GATT.', 'react-native-ble-plx: scan, connect, MTU 517, GATT writes and notifications.')}</p></div>
+    <div class="node"><span class="k">03</span><h4>${T('Rdzeń (C)', 'Core (C)')}</h4><p>${T('libdivecomputer + warstwa SafetyStop: kolejka pakietów, PIN i kod dostępu, eksport nurkowań do JSON, log odporny na crash.', 'libdivecomputer + the SafetyStop layer: packet queue, PIN and access code, dive export to JSON, crash-proof log.')}</p></div>
+    <div class="node"><span class="k">04</span><h4>${T('Moduł Expo', 'Expo module')}</h4><p>${T('Kotlin + JNI na Androidzie, Swift na iOS. Pobieranie na osobnym wątku.', 'Kotlin + JNI on Android, Swift on iOS. Downloads on a separate thread.')}</p></div>
+    <div class="node"><span class="k">05</span><h4>${T('Aplikacja', 'App')}</h4><p>${T('Expo Router, SQLite, wykresy SVG, mapa Leaflet (OSM + satelita), kopia na Dysku Google, aktualizacje EAS Update.', 'Expo Router, SQLite, SVG charts, Leaflet map (OSM + satellite), Google Drive backup, EAS Update.')}</p></div>
   </div>
-  <p class="flow">${T('zegarek ⇄ Bluetooth ⇄ libdivecomputer ⇄ moduł natywny ⇄ logbook w telefonie ⇄ Twój Dysk Google', 'watch ⇄ Bluetooth ⇄ libdivecomputer ⇄ native module ⇄ logbook on the phone ⇄ your Google Drive')}</p>
-  <div class="two" style="margin-top:28px">
-    <div class="card"><h4 style="margin-top:0">${T('Dane miejsc nurkowych', 'Dive site data')}</h4><p class="note">${T(`Miejsca oznaczone jako nurkowe w OpenStreetMap, nazwane rafy i wraki z OpenStreetMap i GeoNames jako kandydaci, ręcznie sprawdzone miejsca z aliasami nazw. Kraje z Natural Earth. Baza budowana automatycznie przez GitHub Actions (stan: ${esc(sites.generated)}).`, `Sites tagged for diving in OpenStreetMap, named reefs and wrecks from OpenStreetMap and GeoNames as candidates, hand-checked sites with name aliases. Countries from Natural Earth. Built automatically by GitHub Actions (as of ${esc(sites.generated)}).`)}</p></div>
-    <div class="card"><h4 style="margin-top:0">${T('Twoje dane', 'Your data')}</h4><p class="note">${T('Logbook jest w telefonie. Kopia idzie na Twój własny Dysk Google (aplikacja widzi tylko swoje pliki). Do grupy trafiają tylko miejsca, które sam zaznaczysz; nurkowania zostają prywatne.', 'The logbook lives on your phone. Backups go to your own Google Drive (the app only sees its own files). A group only gets the sites you check yourself; your dives stay private.')}</p></div>
-    <div class="card"><h4 style="margin-top:0">${T('Aktualizacje', 'Updates')}</h4><p class="note">${T(`Wersja <b>${esc(changelog.current)}</b> = APK ${esc(latestBuild?.version ?? '')} + aktualizacje w tle. Nowy APK jest potrzebny tylko przy zmianach w kodzie natywnym; wersja wykonawcza liczona z fingerprintu pilnuje zgodności.`, `Version <b>${esc(changelog.current)}</b> = APK ${esc(latestBuild?.version ?? '')} + background updates. A new APK is only needed for native code changes; a fingerprint-based runtime version keeps them compatible.`)}</p></div>
+  <div class="panes">
+    <div class="pane"><h4>${T('Dane miejsc nurkowych', 'Dive site data')}</h4><p class="note">${T(`Miejsca oznaczone jako nurkowe w OpenStreetMap, nazwane rafy i wraki z OpenStreetMap i GeoNames jako kandydaci, ręcznie sprawdzone miejsca z aliasami nazw. Kraje z Natural Earth. Baza budowana automatycznie przez GitHub Actions (stan: ${esc(sites.generated)}).`, `Sites tagged for diving in OpenStreetMap, named reefs and wrecks from OpenStreetMap and GeoNames as candidates, hand-checked sites with name aliases. Countries from Natural Earth. Built automatically by GitHub Actions (as of ${esc(sites.generated)}).`)}</p></div>
+    <div class="pane"><h4>${T('Twoje dane', 'Your data')}</h4><p class="note">${T('Logbook jest w telefonie. Kopia idzie na Twój własny Dysk Google (aplikacja widzi tylko swoje pliki). Do grupy trafiają tylko miejsca, które sam zaznaczysz; nurkowania zostają prywatne.', 'The logbook lives on your phone. Backups go to your own Google Drive (the app only sees its own files). A group only gets the sites you check yourself; your dives stay private.')}</p></div>
+    <div class="pane"><h4>${T('Aktualizacje', 'Updates')}</h4><p class="note">${T(`Wersja <b>${esc(changelog.current)}</b> = APK ${esc(latestBuild?.version ?? '')} + aktualizacje w tle. Nowy APK jest potrzebny tylko przy zmianach w kodzie natywnym; wersja wykonawcza liczona z fingerprintu pilnuje zgodności.`, `Version <b>${esc(changelog.current)}</b> = APK ${esc(latestBuild?.version ?? '')} + background updates. A new APK is only needed for native code changes; a fingerprint-based runtime version keeps them compatible.`)}</p></div>
   </div>
 </div></section>
 
-<section id="komputery"><div class="wrap">
+<section id="komputery" data-depth="${DEPTH.komputery}" style="${sectionBg(16, 18)}"><div class="wrap">
+  ${depthLabel('komputery', T('dno', 'bottom'))}
   <h2>${T('Wspierane komputery', 'Supported computers')}</h2>
   <p class="sub">${T(`${computers.count} komputerów nurkowych z Bluetooth od ${computers.vendors.length} producentów. Protokoły pochodzą z libdivecomputer, tej samej biblioteki, której używa Subsurface. Aqualung i330R jest sprawdzony na prawdziwym sprzęcie (53 nurkowania za pierwszym razem); pozostałe czekają na pierwszy test.`, `${computers.count} Bluetooth dive computers from ${computers.vendors.length} brands. The protocols come from libdivecomputer, the same library Subsurface uses. The Aqualung i330R is tested on real hardware (53 dives on the first try); the others are waiting for their first test.`)}</p>
   <div class="legend"><span class="model ok">${T('działa', 'works')} · ${statusCount('tested')}</span><span class="model exp">${T('powinien działać (ten sam protokół)', 'should work (same protocol)')} · ${statusCount('expected')}</span><span class="model wip">${T('eksperymentalnie', 'experimental')} · ${statusCount('experimental')}</span><span class="model no">${T('jeszcze nie (OSTC)', 'not yet (OSTC)')} · ${statusCount('unsupported')}</span></div>
@@ -311,47 +520,75 @@ ${lang === 'pl' ? `<script>try{var l=localStorage.getItem('lang');if(l==='en'||(
   <p class="note" style="margin-top:16px">${T(`Masz komputer „eksperymentalny”? Spróbuj zgrać nurkowania, a jeśli się nie uda, włącz szczegółowy log w Diagnostyce i <a href="${REPO}/issues">wyślij go w zgłoszeniu</a>.`, `Have an "experimental" computer? Try downloading dives; if it fails, turn on the detailed log in Diagnostics and <a href="${REPO}/issues">send it in an issue</a>.`)}</p>
 </div></section>
 
-<section id="pobierz"><div class="wrap">
-  <h2>${T('Pobierz', 'Download')}</h2>
-  <div class="two">
-    <div class="card">
-      <h4 style="margin-top:0">Android</h4>
-      <p class="note">${T(`Najnowszy APK: wersja ${esc(latestBuild?.version ?? '')} (build ${latestBuild?.build ?? '?'}) + aktualizacje w tle do ${esc(changelog.current)}. Telefony arm64 (praktycznie wszystkie z ostatnich lat).`, `Latest APK: version ${esc(latestBuild?.version ?? '')} (build ${latestBuild?.build ?? '?'}) + background updates to ${esc(changelog.current)}. arm64 phones (practically every phone from recent years).`)}</p>
-      <a class="btn primary" href="${APK}">${T('Pobierz SafetyStop.apk', 'Download SafetyStop.apk')}</a>
-      <ol class="note steps">${T('<li>Otwórz ten link na telefonie i pobierz plik.</li><li>Otwórz pobrany plik i zezwól przeglądarce na instalację aplikacji z nieznanych źródeł.</li><li>Po uruchomieniu aplikacja sama pobierze najnowszą aktualizację.</li><li>W Więcej → Konto i chmura zaloguj się przez Google, żeby mieć kopię na Dysku.</li>', '<li>Open this link on your phone and download the file.</li><li>Open the downloaded file and allow the browser to install apps from unknown sources.</li><li>When started, the app downloads the latest update by itself.</li><li>In More → Account and cloud, sign in with Google to get backups on Drive.</li>')}</ol>
-    </div>
-    <div class="card">
-      <h4 style="margin-top:0">iOS</h4>
-      <p class="note">${T('Kod działa też na iPhonie, ale instalacja wymaga konta Apple Developer (TestFlight). Na razie tylko Android.', 'The code also runs on iPhone, but installing needs an Apple Developer account (TestFlight). Android only for now.')}</p>
-      <h4>${T('Wszystkie wersje', 'All versions')}</h4>
-      <p class="note">${T(`Poprzednie APK są w <a href="${REPO}/releases">wydaniach na GitHubie</a>.`, `Older APKs are in the <a href="${REPO}/releases">GitHub releases</a>.`)}</p>
-    </div>
-  </div>
-</div></section>
-
-<section id="wersje"><div class="wrap">
+<section id="wersje" data-depth="${DEPTH.wersje}" style="${sectionBg(18, 10)}"><div class="wrap">
+  ${depthLabel('wersje', T('wynurzanie · 9 m/min', 'ascent · 9 m/min'))}
   <h2>${T('Historia wersji', 'Version history')}</h2>
   <p class="sub">${T('Każda wersja z listą funkcji i commitami. „Nowy APK” wymaga instalacji, „aktualizacja w tle” przychodzi sama po uruchomieniu aplikacji. Pierwsze buildy miały domyślny numer 1.0.0 z szablonu, dlatego 0.2.0 jest późniejsza.', 'Every version with its features and commits. A "new APK" needs installing; a "background update" arrives by itself when the app starts. Older entries are in Polish. The first builds had the template\'s default number 1.0.0, which is why 0.2.0 came later.')}</p>
   <div class="timeline">${releaseHtml}</div>
 </div></section>
 
-<section id="dev"><div class="wrap">
-  <h2>${T('Dla deweloperów', 'For developers')}</h2>
+<section id="dev" data-depth="${DEPTH.dev}" style="${sectionBg(10, 6)}"><div class="wrap">
+  ${depthLabel('dev', T('dla deweloperów', 'for developers'))}
+  <h2>${T('Kod jest otwarty', 'The code is open')}</h2>
   <div class="two">
     <div><pre>git clone --recursive ${REPO}.git
 cd SafetyStop && npm install
 npm run test:native     # ${T('testy rdzenia C', 'C core tests')}
 npx expo run:android    # development build</pre></div>
-    <div class="card"><p class="note" style="margin-top:0">${T('Commit na <code>main</code> z tagiem w opisie uruchamia GitHub Actions:', 'A commit on <code>main</code> with a tag in its message runs GitHub Actions:')}</p>
+    <div class="side"><p class="note" style="margin-top:0">${T('Commit na <code>main</code> z tagiem w opisie uruchamia GitHub Actions:', 'A commit on <code>main</code> with a tag in its message runs GitHub Actions:')}</p>
       <p class="note"><span class="tag build">[build]</span> ${T('nowy APK w Expo (EAS Build)', 'new APK in Expo (EAS Build)')}<br><span class="tag update">[update]</span> ${T('aktualizacja w tle (EAS Update)', 'background update (EAS Update)')}<br><span class="tag sites">[sites]</span> ${T('przebudowa bazy miejsc nurkowych', 'rebuild the dive site database')}<br><span class="tag">[i18n]</span> ${T('teksty aplikacji: <code>node scripts/i18n_check.mjs</code> pokazuje brakujące tłumaczenia', 'app texts: <code>node scripts/i18n_check.mjs</code> lists missing translations')}</p></div>
   </div>
 </div></section>
 
-<footer><div class="wrap">
+<section id="pobierz" data-depth="${DEPTH.pobierz}" style="${sectionBg(6, 3)}"><div class="stopband"></div><div class="bubbles">${bubbles(10, 7)}</div><div class="wrap">
+  ${depthLabel('pobierz', T('przystanek bezpieczeństwa', 'safety stop'))}
+  <div class="stopgrid">
+    <div>
+      <h2>${T('Trzy minuty na instalację', 'Three minutes to install')}</h2>
+      <div class="timer" id="timer">3:00</div>
+      <p class="note">${T(`Najnowszy APK: wersja ${esc(latestBuild?.version ?? '')} (build ${latestBuild?.build ?? '?'}) + aktualizacje w tle do ${esc(changelog.current)}. Telefony arm64 (praktycznie wszystkie z ostatnich lat).`, `Latest APK: version ${esc(latestBuild?.version ?? '')} (build ${latestBuild?.build ?? '?'}) + background updates to ${esc(changelog.current)}. arm64 phones (practically every phone from recent years).`)}</p>
+      <a class="btn primary" href="${APK}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg>${T('Pobierz SafetyStop.apk', 'Download SafetyStop.apk')}</a>
+    </div>
+    <div>
+      <ol class="steps">${T('<li>Otwórz ten link na telefonie i pobierz plik.</li><li>Otwórz pobrany plik i zezwól przeglądarce na instalację aplikacji z nieznanych źródeł.</li><li>Po uruchomieniu aplikacja sama pobierze najnowszą aktualizację.</li><li>W Więcej → Konto i chmura zaloguj się przez Google, żeby mieć kopię na Dysku.</li>', '<li>Open this link on your phone and download the file.</li><li>Open the downloaded file and allow the browser to install apps from unknown sources.</li><li>When started, the app downloads the latest update by itself.</li><li>In More → Account and cloud, sign in with Google to get backups on Drive.</li>')}</ol>
+      <div class="side" style="margin-top:26px"><h4>iOS</h4><p class="note">${T('Kod działa też na iPhonie, ale instalacja wymaga konta Apple Developer (TestFlight). Na razie tylko Android.', 'The code also runs on iPhone, but installing needs an Apple Developer account (TestFlight). Android only for now.')}</p></div>
+      <div class="side"><h4>${T('Wszystkie wersje', 'All versions')}</h4><p class="note">${T(`Poprzednie APK są w <a href="${REPO}/releases">wydaniach na GitHubie</a>.`, `Older APKs are in the <a href="${REPO}/releases">GitHub releases</a>.`)}</p></div>
+    </div>
+  </div>
+</div></section>
+
+<footer data-depth="${DEPTH.foot}"><div class="wrap">
+  <div class="surf">${T('Powierzchnia. Dobre nurkowanie.', 'Surfaced. Good dive.')}</div>
   <p><b>SafetyStop</b> · ${T('logbook nurkowy', 'dive logbook')} · by <a href="https://davit.com.pl">DavIT Futures</a> · <a href="${REPO}">${REPO.replace('https://', '')}</a></p>
   <p>${T('Komunikacja z komputerami: libdivecomputer (LGPL-2.1). Miejsca: © OpenStreetMap contributors (ODbL), GeoNames (CC BY 4.0), Natural Earth. Mapa: Leaflet, kafelki © OpenStreetMap contributors, zdjęcia satelitarne © Esri.', 'Computer communication: libdivecomputer (LGPL-2.1). Sites: © OpenStreetMap contributors (ODbL), GeoNames (CC BY 4.0), Natural Earth. Map: Leaflet, tiles © OpenStreetMap contributors, satellite imagery © Esri.')}</p>
   <p>${T(`Czas „nie leć przed” to minimalne przerwy wg DAN; zawsze ważniejszy jest czas no-fly z komputera nurkowego. Strona wygenerowana ${new Date().toISOString().slice(0, 10)}.`, `"Don't fly before" uses the DAN minimum intervals; the no-fly time on your dive computer always comes first. Page generated ${new Date().toISOString().slice(0, 10)}.`)}</p>
 </div></footer>
+<script>
+(function () {
+  var nav = document.getElementById('nav'), me = document.getElementById('me'), val = document.getElementById('meval'), gauge = document.getElementById('gauge');
+  var layers = [].slice.call(document.querySelectorAll('[data-depth]'));
+  function onScroll() {
+    nav.classList.toggle('solid', scrollY > 40);
+    var y = scrollY + innerHeight * 0.45, d = 0;
+    for (var i = 0; i < layers.length; i++) {
+      var a = layers[i], b = layers[i + 1], top = a.offsetTop, d0 = +a.dataset.depth;
+      if (!b) { d = d0; break; }
+      if (y < b.offsetTop) { var t = Math.max(0, (y - top) / (b.offsetTop - top)); d = d0 + (+b.dataset.depth - d0) * t; break; }
+    }
+    if (scrollY + innerHeight >= document.documentElement.scrollHeight - 4) d = 0;
+    me.style.top = (d / 20 * 100) + '%';
+    val.textContent = d.toFixed(1) + ' m';
+    gauge.classList.toggle('stop', d >= 3 && d <= 6);
+  }
+  addEventListener('scroll', onScroll, { passive: true }); addEventListener('resize', onScroll); onScroll();
+  var left = 180, stop = document.getElementById('stop'), timer = document.getElementById('timer');
+  setInterval(function () {
+    left = left > 0 ? left - 1 : 180;
+    var s = Math.floor(left / 60) + ':' + ('0' + left % 60).slice(-2);
+    stop.textContent = s; timer.textContent = s;
+  }, 1000);
+})();
+</script>
 </body>
 </html>
 `;

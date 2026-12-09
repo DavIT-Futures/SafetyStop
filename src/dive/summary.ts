@@ -1,5 +1,7 @@
 import type { RawDive } from '@modules/dive-computer';
 
+import { lang, tr } from '@/i18n';
+
 export function formatDuration(sec?: number): string {
   if (sec === undefined) return '–';
   const m = Math.floor(sec / 60);
@@ -8,7 +10,7 @@ export function formatDuration(sec?: number): string {
 }
 
 export function formatDateTime(iso?: string): string {
-  if (!iso) return 'Brak daty';
+  if (!iso) return tr('Brak daty');
   const [date, time] = iso.split('T');
   const [y, mo, d] = date.split('-');
   return `${d}.${mo}.${y} ${time?.slice(0, 5) ?? ''}`;
@@ -25,11 +27,14 @@ export function minTemperature(dive: RawDive): number | undefined {
   return temps.length ? Math.min(...temps) : undefined;
 }
 
-const MONTHS = ['sty', 'lut', 'mar', 'kwi', 'maj', 'cze', 'lip', 'sie', 'wrz', 'paź', 'lis', 'gru'];
+const MONTHS =
+  lang === 'en'
+    ? ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+    : ['sty', 'lut', 'mar', 'kwi', 'maj', 'cze', 'lip', 'sie', 'wrz', 'paź', 'lis', 'gru'];
 
 /** "3 sty 2024" */
 export function formatDate(iso?: string | null): string {
-  if (!iso) return 'Brak daty';
+  if (!iso) return tr('Brak daty');
   const [y, m, d] = iso.slice(0, 10).split('-').map(Number);
   return `${d} ${MONTHS[m - 1] ?? m} ${y}`;
 }
@@ -43,7 +48,7 @@ export function formatTime(iso?: string | null): string {
 export function formatHours(totalSec: number): string {
   const h = Math.floor(totalSec / 3600);
   const m = Math.round((totalSec % 3600) / 60);
-  return h > 0 ? `${h} h ${m} min` : `${m} min`;
+  return h > 0 ? tr('{h} h {m} min', { h, m }) : `${m} min`;
 }
 
 export function formatMinutes(sec?: number | null): string {
@@ -59,7 +64,7 @@ export function formatInterval(min: number): string {
   const h = Math.floor(min / 60);
   const m = min % 60;
   if (h >= 48) return `${Math.round(h / 24)} dni`;
-  return h > 0 ? `${h} h ${m} min` : `${m} min`;
+  return h > 0 ? tr('{h} h {m} min', { h, m }) : `${m} min`;
 }
 
 /** Local "3 sty 2024, 18:05" for a UTC ISO timestamp (sync times, not dive times). */

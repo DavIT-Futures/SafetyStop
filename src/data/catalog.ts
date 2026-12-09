@@ -1,3 +1,4 @@
+import { lang, tr } from '@/i18n';
 /**
  * World dive-site catalog bundled with the app (built from OpenStreetMap by
  * scripts/build_dive_sites.py). Loaded lazily on first use.
@@ -41,7 +42,7 @@ function load() {
       lat,
       lon,
       cc,
-      country: data.countries[cc] ?? null,
+      country: enCountry(cc) ?? data.countries[cc] ?? null,
       type,
       maxDepth,
       diveSite: diveSite !== 0,
@@ -60,8 +61,17 @@ export function allCatalogSites(): CatalogSite[] {
   return load().sites;
 }
 
+let countriesEn: Record<string, string> | null = null;
+
+/** English country name when the app is in English (the catalog has Polish ones). */
+function enCountry(cc: string): string | null {
+  if (lang !== 'en') return null;
+  countriesEn ??= require('./countries_en.json') as Record<string, string>;
+  return countriesEn[cc] ?? null;
+}
+
 export function countryName(cc: string | null | undefined): string | null {
-  return cc ? (load().countries[cc] ?? null) : null;
+  return cc ? (enCountry(cc) ?? load().countries[cc] ?? null) : null;
 }
 
 let byName: Map<string, string> | null = null;
@@ -72,12 +82,14 @@ export function countryCodeByName(name: string | null | undefined): string | nul
   if (!byName) {
     byName = new Map();
     for (const [cc, n] of Object.entries(load().countries)) byName.set(normalizeName(n), cc);
+    const en = require('./countries_en.json') as Record<string, string>;
+    for (const [cc, n] of Object.entries(en)) if (!byName.has(normalizeName(n))) byName.set(normalizeName(n), cc);
   }
   return byName.get(normalizeName(name)) ?? null;
 }
 
 export function typeLabel(type: string): string | null {
-  return { w: 'wrak', r: 'rafa', c: 'jaskinia', s: 'z brzegu' }[type] ?? null;
+  return { w: tr('wrak'), r: tr('rafa'), c: tr('jaskinia'), s: tr('z brzegu') }[type] ?? null;
 }
 
 /** Fast distance in km, good enough below a few hundred km. */

@@ -27,6 +27,8 @@ import { Fix, matchFixes, MatchResult } from './gpsImport';
 import { proposeSitePositions } from './siteLookup';
 import { ZxuDive, zxuToRawDive } from './zxu';
 
+import { tr } from '@/i18n';
+
 /** Writes matched positions (and site names) into the logbook. Returns how many dives changed. */
 export async function applyMatches(matches: MatchResult[], source: string, overwrite: boolean): Promise<{ gps: number; sites: number }> {
   await backupNow(`before-import-${source}`);
@@ -102,7 +104,7 @@ export async function applyDiveCloud(
   skipBackup = false,
 ): Promise<{ times: number; gps: number; sites: number }> {
   if (!skipBackup) {
-    onProgress?.(0, total, 'Kopia zapasowa logbooka');
+    onProgress?.(0, total, tr('Kopia zapasowa logbooka'));
     await backupNow('before-import-diverlog');
   }
   const dives = new Map((await listClockDives()).map((d) => [d.id, d]));
@@ -111,7 +113,7 @@ export async function applyDiveCloud(
   let sites = 0;
   let i = 0;
   for (const m of matches) {
-    onProgress?.(i++, total, 'Uzupełniam nurkowania: godzina, GPS, miejsce');
+    onProgress?.(i++, total, tr('Uzupełniam nurkowania: godzina, GPS, miejsce'));
     const d = dives.get(m.diveId);
     if (!d) continue;
     await setPhoneTime(d.id, m.dive.at, 'diverlog');
@@ -185,7 +187,7 @@ async function runPlan(plan: DiveCloudPlan, texts: Map<ZxuDive, string>, report?
   const otherCount = [...plan.other.values()].reduce((n, l) => n + l.length, 0);
   const total = plan.matches.length + plan.addOwn.length + otherCount;
   let done = 0;
-  onProgress?.(0, total, 'Kopia zapasowa logbooka');
+  onProgress?.(0, total, tr('Kopia zapasowa logbooka'));
   await backupNow('before-import-diverlog');
   const r = await applyDiveCloud(plan.matches, false, onProgress, total, true);
   done = plan.matches.length;
@@ -205,19 +207,19 @@ async function runPlan(plan: DiveCloudPlan, texts: Map<ZxuDive, string>, report?
   };
   let addedOwn = 0;
   for (const { dive, deviceId } of plan.addOwn) {
-    onProgress?.(done++, total, 'Dodaję brakujące nurkowania z Twojego zegarka');
+    onProgress?.(done++, total, tr('Dodaję brakujące nurkowania z Twojego zegarka'));
     if (await add(deviceId, dive)) addedOwn++;
   }
   let addedOther = 0;
   for (const [serial, dives] of plan.other) {
     const deviceId = await importedDevice(serial, dives[0]?.model ?? null);
     for (const z of dives) {
-      onProgress?.(done++, total, `Dodaję nurkowania z innego zegarka (${serial})`);
+      onProgress?.(done++, total, tr('Dodaję nurkowania z innego zegarka ({serial})', { serial }));
       if (await add(deviceId, z)) addedOther++;
     }
   }
   // Sites that came with a name but no GPS: take the position from the world catalog when the match is sure.
-  onProgress?.(total, total, 'Szukam GPS po nazwach miejsc');
+  onProgress?.(total, total, tr('Szukam GPS po nazwach miejsc'));
   const named = (await listSites()).filter((x) => x.lat === null && x.diveCount > 0 && x.name.trim());
   let sitesFound = 0;
   if (named.length) {
@@ -227,7 +229,7 @@ async function runPlan(plan: DiveCloudPlan, texts: Map<ZxuDive, string>, report?
       sitesFound++;
     }
   }
-  onProgress?.(total, total, 'Gotowe');
+  onProgress?.(total, total, tr('Gotowe'));
   diag('IMPORT', `DiveCloud plan: matched ${plan.matches.length}, added own ${addedOwn}, other ${addedOther}`);
   return { ...r, addedOwn, addedOther, sitesFound };
 }

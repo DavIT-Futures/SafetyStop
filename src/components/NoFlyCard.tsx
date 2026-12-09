@@ -9,7 +9,9 @@ import { colors, space } from '@/theme';
 
 import { Card } from './ui';
 
-const DAYS = ['nd', 'pn', 'wt', 'śr', 'cz', 'pt', 'sb'];
+import { lang, tr } from '@/i18n';
+
+const DAYS = lang === 'en' ? ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] : ['nd', 'pn', 'wt', 'śr', 'cz', 'pt', 'sb'];
 
 /** "Don't fly before …" countdown after recent dives (DAN guidelines). */
 export function NoFlyCard() {
@@ -32,13 +34,11 @@ export function NoFlyCard() {
       <View style={styles.row}>
         <Ionicons name="airplane" size={22} color={colors.warning} />
         <View style={{ flex: 1 }}>
-          <Text style={styles.title}>Nie leć przed: {when}</Text>
-          <Text style={styles.text}>
-            jeszcze {formatCountdown(noFly.until - now)} · {noFly.hours} h po ostatnim nurkowaniu ({noFly.reason})
-          </Text>
+          <Text style={styles.title}>{tr('Nie leć przed: {when}', { when })}</Text>
+          <Text style={styles.text}>{tr('jeszcze {countdown} · {hours} h po ostatnim nurkowaniu ({reason})', { countdown: formatCountdown(noFly.until - now), hours: noFly.hours, reason: noFly.reason })}</Text>
         </View>
       </View>
-      <Text style={styles.hint}>Minimalne przerwy wg DAN. Ważniejszy jest czas no-fly pokazany przez komputer nurkowy.</Text>
+      <Text style={styles.hint}>{tr('Minimalne przerwy wg DAN. Ważniejszy jest czas no-fly pokazany przez komputer nurkowy.')}</Text>
     </Card>
   );
 }

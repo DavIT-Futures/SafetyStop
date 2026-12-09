@@ -1,3 +1,4 @@
+import { tr } from '@/i18n';
 /**
  * GPS and dive-site import from other sources, matched to dives by time:
  * - Google Maps Timeline export (Android on-device "Timeline.json", iPhone
@@ -242,14 +243,14 @@ export function parseImport(text: string, fileName: string): ParsedImport {
     try {
       json = JSON.parse(text);
     } catch {
-      throw new Error('Plik JSON jest uszkodzony albo niepełny.');
+      throw new Error(tr('Plik JSON jest uszkodzony albo niepełny.'));
     }
-    return { kind: 'timeline', label: 'Oś czasu Google', fixes: parseTimeline(json) };
+    return { kind: 'timeline', label: tr('Oś czasu Google'), fixes: parseTimeline(json) };
   }
   if (/^FSH\|/m.test(head)) {
-    throw new Error('To plik DL7/ZXU z DiverLog na komputerze. Ten format nie zawiera współrzędnych miejsc: wyeksportuj UDDF albo użyj Osi czasu Google.');
+    throw new Error(tr('To plik DL7/ZXU z DiverLog na komputerze. Ten format nie zawiera współrzędnych miejsc: wyeksportuj UDDF albo użyj Osi czasu Google.'));
   }
-  throw new Error('Nieznany format. Obsługiwane: Oś czasu Google (JSON), UDDF, Subsurface XML.');
+  throw new Error(tr('Nieznany format. Obsługiwane: Oś czasu Google (JSON), UDDF, Subsurface XML.'));
 }
 
 /**

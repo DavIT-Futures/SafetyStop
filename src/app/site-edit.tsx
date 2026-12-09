@@ -12,6 +12,8 @@ import { describePosition, formatDistance, getPosition, Position } from '@/locat
 import { setPickHandler } from '@/map/pickStore';
 import { colors, space } from '@/theme';
 
+import { tr } from '@/i18n';
+
 /** Create or edit a dive site. With diveId, the new site is assigned to that dive. */
 export default function SiteEdit() {
   const params = useLocalSearchParams<{ id?: string; diveId?: string; name?: string }>();
@@ -83,7 +85,7 @@ export default function SiteEdit() {
   const applyPosition = async (pos: Position | null, manual: boolean) => {
     setLocating(false);
     if (!pos) {
-      if (manual) Alert.alert('Brak lokalizacji', 'Włącz lokalizację i pozwól aplikacji z niej korzystać.');
+      if (manual) Alert.alert(tr('Brak lokalizacji'), tr('Włącz lokalizację i pozwól aplikacji z niej korzystać.'));
       return;
     }
     setCoords(pos);
@@ -115,7 +117,7 @@ export default function SiteEdit() {
 
   const save = async () => {
     if (!name.trim()) {
-      Alert.alert('Podaj nazwę miejsca');
+      Alert.alert(tr('Podaj nazwę miejsca'));
       return;
     }
     setSaving(true);
@@ -138,10 +140,10 @@ export default function SiteEdit() {
   };
 
   const remove = () =>
-    Alert.alert('Usunąć miejsce?', 'Nurkowania zostaną, tylko bez przypisanego miejsca.', [
-      { text: 'Anuluj', style: 'cancel' },
+    Alert.alert(tr('Usunąć miejsce?'), tr('Nurkowania zostaną, tylko bez przypisanego miejsca.'), [
+      { text: tr('Anuluj'), style: 'cancel' },
       {
-        text: 'Usuń',
+        text: tr('Usuń'),
         style: 'destructive',
         onPress: async () => {
           await deleteSite(siteId!);
@@ -152,50 +154,50 @@ export default function SiteEdit() {
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-      <Stack.Screen options={{ title: siteId ? 'Edytuj miejsce' : 'Nowe miejsce' }} />
+      <Stack.Screen options={{ title: siteId ? tr('Edytuj miejsce') : tr('Nowe miejsce') }} />
 
-      <Text style={styles.label}>Nazwa</Text>
+      <Text style={styles.label}>{tr('Nazwa')}</Text>
       <TextInput
         style={styles.input}
         value={name}
         onChangeText={setName}
-        placeholder="np. Lankan Manta Point"
+        placeholder={tr('np. Lankan Manta Point')}
         placeholderTextColor={colors.muted}
         autoFocus={!params.name}
       />
 
-      <Text style={styles.label}>Region</Text>
+      <Text style={styles.label}>{tr('Region')}</Text>
       <TextInput
         style={styles.input}
         value={region}
         onChangeText={setRegion}
-        placeholder="np. North Malé Atoll, Malediwy"
+        placeholder={tr('np. North Malé Atoll, Malediwy')}
         placeholderTextColor={colors.muted}
       />
 
-      <Text style={styles.label}>Położenie</Text>
+      <Text style={styles.label}>{tr('Położenie')}</Text>
       <Card style={styles.gps}>
         <Ionicons name={coords ? 'navigate' : 'navigate-outline'} size={20} color={coords ? colors.accent : colors.muted} />
         <Text style={styles.gpsText}>
           {locating
-            ? 'Ustalam położenie…'
+            ? tr('Ustalam położenie…')
             : coords
               ? `${coords.lat.toFixed(5)}, ${coords.lon.toFixed(5)}${coords.accuracy ? ` (±${Math.round(coords.accuracy)} m)` : ''}`
-              : 'Brak'}
+              : tr('Brak')}
         </Text>
       </Card>
       <View style={styles.row2}>
         <View style={{ flex: 1 }}>
-          <Button title="Tu jestem" icon="locate" variant="secondary" onPress={locate} loading={locating} />
+          <Button title={tr('Tu jestem')} icon="locate" variant="secondary" onPress={locate} loading={locating} />
         </View>
         <View style={{ flex: 1 }}>
-          <Button title="Na mapie" icon="map-outline" variant="secondary" onPress={pickOnMap} />
+          <Button title={tr('Na mapie')} icon="map-outline" variant="secondary" onPress={pickOnMap} />
         </View>
       </View>
 
       {matches.length ? (
         <Card style={styles.suggest}>
-          <Text style={styles.suggestTitle}>Znalezione w bazie miejsc świata</Text>
+          <Text style={styles.suggestTitle}>{tr('Znalezione w bazie miejsc świata')}</Text>
           {matches.map((m) => (
             <Pressable
               key={m.item.id}
@@ -206,21 +208,21 @@ export default function SiteEdit() {
               <View style={{ flex: 1 }}>
                 <Text style={styles.suggestName}>{m.item.name}</Text>
                 <Text style={styles.suggestMeta}>
-                  {[m.item.country, typeLabel(m.item.type), Number.isFinite(m.km) ? `${formatDistance(m.km)} stąd` : null].filter(Boolean).join(' · ')}
+                  {[m.item.country, typeLabel(m.item.type), Number.isFinite(m.km) ? tr('{distance} stąd', { distance: formatDistance(m.km) }) : null].filter(Boolean).join(' · ')}
                 </Text>
               </View>
-              <Text style={styles.use}>Użyj</Text>
+              <Text style={styles.use}>{tr('Użyj')}</Text>
             </Pressable>
           ))}
         </Card>
       ) : null}
 
       {!coords && name.trim().length >= 3 ? (
-        <Button title="Szukaj nazwy w mapach" icon="search" variant="secondary" onPress={geocode} loading={geocoding} />
+        <Button title={tr('Szukaj nazwy w mapach')} icon="search" variant="secondary" onPress={geocode} loading={geocoding} />
       ) : null}
       {geocoded ? (
         <Card style={styles.suggest}>
-          {geocoded.length === 0 ? <Text style={styles.suggestMeta}>Nic nie znaleziono (potrzebny internet).</Text> : null}
+          {geocoded.length === 0 ? <Text style={styles.suggestMeta}>{tr('Nic nie znaleziono (potrzebny internet).')}</Text> : null}
           {geocoded.map((g, i) => (
             <Pressable key={i} style={({ pressed }) => [styles.suggestRow, pressed && { opacity: 0.7 }]} onPress={() => applyMatch(g.lat, g.lon, g.label)}>
               <Ionicons name="pin-outline" size={20} color={colors.accent} />
@@ -230,25 +232,25 @@ export default function SiteEdit() {
                   {g.lat.toFixed(4)}, {g.lon.toFixed(4)}
                 </Text>
               </View>
-              <Text style={styles.use}>Użyj</Text>
+              <Text style={styles.use}>{tr('Użyj')}</Text>
             </Pressable>
           ))}
         </Card>
       ) : null}
 
-      <Text style={styles.label}>Notatki</Text>
+      <Text style={styles.label}>{tr('Notatki')}</Text>
       <TextInput
         style={[styles.input, styles.notes]}
         value={notes}
         onChangeText={setNotes}
-        placeholder="Głębokość, prądy, co można zobaczyć…"
+        placeholder={tr('Głębokość, prądy, co można zobaczyć…')}
         placeholderTextColor={colors.muted}
         multiline
       />
 
       <View style={styles.actions}>
-        <Button title="Zapisz" icon="checkmark" onPress={save} loading={saving} />
-        {siteId ? <Button title="Usuń miejsce" icon="trash-outline" variant="danger" onPress={remove} /> : null}
+        <Button title={tr('Zapisz')} icon="checkmark" onPress={save} loading={saving} />
+        {siteId ? <Button title={tr('Usuń miejsce')} icon="trash-outline" variant="danger" onPress={remove} /> : null}
       </View>
     </ScrollView>
   );

@@ -12,6 +12,8 @@ import { diag, startDiagnostics } from '@/diagnostics';
 import { colors, scheme } from '@/theme';
 import { APP_VERSION } from '@/version';
 
+import { tr } from '@/i18n';
+
 startDiagnostics();
 diag('APP', `SafetyStop ${APP_VERSION} · ${versionLabel()}`);
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -38,21 +40,21 @@ export default function RootLayout() {
         }}
       >
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="dive/[id]" options={{ title: 'Nurkowanie' }} />
-        <Stack.Screen name="site-picker" options={{ title: 'Wybierz miejsce', presentation: 'modal' }} />
-        <Stack.Screen name="site-edit" options={{ title: 'Miejsce nurkowe', presentation: 'modal' }} />
-        <Stack.Screen name="diagnostics" options={{ title: 'Diagnostyka' }} />
-        <Stack.Screen name="map-pick" options={{ title: 'Wskaż na mapie' }} />
-        <Stack.Screen name="stats" options={{ title: 'Statystyki' }} />
-        <Stack.Screen name="changelog" options={{ title: 'Co nowego' }} />
-        <Stack.Screen name="computers" options={{ title: 'Obsługiwane komputery' }} />
-        <Stack.Screen name="import" options={{ title: 'GPS i miejsca: import' }} />
-        <Stack.Screen name="backups" options={{ title: 'Kopie zapasowe' }} />
-        <Stack.Screen name="divecloud" options={{ title: 'DiverLog+ z DiveCloud' }} />
-        <Stack.Screen name="duplicates" options={{ title: 'Potencjalne duplikaty' }} />
-        <Stack.Screen name="device-name" options={{ title: 'Nazwa komputera', presentation: 'modal' }} />
-        <Stack.Screen name="cloud" options={{ title: 'Konto i chmura' }} />
-        <Stack.Screen name="auth" options={{ title: 'Logowanie', headerShown: false }} />
+        <Stack.Screen name="dive/[id]" options={{ title: tr('Nurkowanie') }} />
+        <Stack.Screen name="site-picker" options={{ title: tr('Wybierz miejsce'), presentation: 'modal' }} />
+        <Stack.Screen name="site-edit" options={{ title: tr('Miejsce nurkowe'), presentation: 'modal' }} />
+        <Stack.Screen name="diagnostics" options={{ title: tr('Diagnostyka') }} />
+        <Stack.Screen name="map-pick" options={{ title: tr('Wskaż na mapie') }} />
+        <Stack.Screen name="stats" options={{ title: tr('Statystyki') }} />
+        <Stack.Screen name="changelog" options={{ title: tr('Co nowego') }} />
+        <Stack.Screen name="computers" options={{ title: tr('Obsługiwane komputery') }} />
+        <Stack.Screen name="import" options={{ title: tr('GPS i miejsca: import') }} />
+        <Stack.Screen name="backups" options={{ title: tr('Kopie zapasowe') }} />
+        <Stack.Screen name="divecloud" options={{ title: tr('DiverLog+ z DiveCloud') }} />
+        <Stack.Screen name="duplicates" options={{ title: tr('Potencjalne duplikaty') }} />
+        <Stack.Screen name="device-name" options={{ title: tr('Nazwa komputera'), presentation: 'modal' }} />
+        <Stack.Screen name="cloud" options={{ title: tr('Konto i chmura') }} />
+        <Stack.Screen name="auth" options={{ title: tr('Logowanie'), headerShown: false }} />
       </Stack>
       <LiveUpdateBanner />
     </>

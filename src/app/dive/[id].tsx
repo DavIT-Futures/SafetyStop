@@ -15,6 +15,8 @@ import { formatDistance } from '@/location';
 import { formatDepth, formatInterval, formatMinutes } from '@/dive/summary';
 import { colors, space } from '@/theme';
 
+import { tr } from '@/i18n';
+
 export default function DiveScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const diveId = Number(id);
@@ -23,7 +25,7 @@ export default function DiveScreen() {
   const analysis = useMemo(() => (dive ? analyzeDive(dive.raw) : null), [dive]);
 
   if (!dive || !analysis) {
-    return <View style={styles.screen}>{loading ? null : <Text style={styles.muted}>Nie znaleziono nurkowania.</Text>}</View>;
+    return <View style={styles.screen}>{loading ? null : <Text style={styles.muted}>{tr('Nie znaleziono nurkowania.')}</Text>}</View>;
   }
 
   const raw = dive.raw;
@@ -33,10 +35,10 @@ export default function DiveScreen() {
   const tooFast = analysis.fastAscents.length > 0;
 
   const confirmDelete = () =>
-    Alert.alert('Usunąć nurkowanie?', 'Zostanie usunięte z logbooka w telefonie. Przy pełnym ponownym zgraniu wróci z komputera.', [
-      { text: 'Anuluj', style: 'cancel' },
+    Alert.alert(tr('Usunąć nurkowanie?'), tr('Zostanie usunięte z logbooka w telefonie. Przy pełnym ponownym zgraniu wróci z komputera.'), [
+      { text: tr('Anuluj'), style: 'cancel' },
       {
-        text: 'Usuń',
+        text: tr('Usuń'),
         style: 'destructive',
         onPress: async () => {
           await deleteDive(dive.id);
@@ -49,7 +51,7 @@ export default function DiveScreen() {
     <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       <Stack.Screen
         options={{
-          title: `Nurkowanie #${dive.number}`,
+          title: tr('Nurkowanie #{number}', { number: dive.number }),
           headerRight: () => (
             <Pressable onPress={confirmDelete} hitSlop={12}>
               <Ionicons name="trash-outline" size={22} color={colors.muted} />
@@ -64,7 +66,7 @@ export default function DiveScreen() {
         <Card style={styles.siteCard}>
           <Ionicons name="location" size={20} color={dive.siteName ? colors.accent : colors.muted} />
           <Text style={[styles.siteName, !dive.siteName && styles.muted]} numberOfLines={1}>
-            {dive.siteName ?? 'Dodaj miejsce nurkowe'}
+            {dive.siteName ?? tr('Dodaj miejsce nurkowe')}
           </Text>
           <Ionicons name="chevron-forward" size={18} color={colors.muted} />
         </Card>
@@ -74,72 +76,67 @@ export default function DiveScreen() {
 
       <Card>
         <View style={styles.stats}>
-          <Stat label="maks. głębokość" value={formatDepth(dive.maxDepth)} unit="m" />
-          <Stat label="czas" value={formatMinutes(dive.durationSec)} unit="min" />
-          <Stat label="średnia głęb." value={formatDepth(dive.avgDepth)} unit="m" />
-          <Stat label="min. temp." value={dive.tempMin !== null ? dive.tempMin.toFixed(0) : '–'} unit="°C" />
-          <Stat label="gaz" value={gas ? (gas.o2 > 21.5 ? `EAN${Math.round(gas.o2)}` : 'powietrze') : '–'} />
-          <Stat label="przerwa" value={interval !== null ? formatInterval(interval) : '–'} />
+          <Stat label={tr('maks. głębokość')} value={formatDepth(dive.maxDepth)} unit="m" />
+          <Stat label={tr('czas')} value={formatMinutes(dive.durationSec)} unit="min" />
+          <Stat label={tr('średnia głęb.')} value={formatDepth(dive.avgDepth)} unit="m" />
+          <Stat label={tr('min. temp.')} value={dive.tempMin !== null ? dive.tempMin.toFixed(0) : '–'} unit="°C" />
+          <Stat label={tr('gaz')} value={gas ? (gas.o2 > 21.5 ? `EAN${Math.round(gas.o2)}` : tr('powietrze')) : '–'} />
+          <Stat label={tr('przerwa')} value={interval !== null ? formatInterval(interval) : '–'} />
         </View>
       </Card>
 
-      <SectionTitle>Profil</SectionTitle>
+      <SectionTitle>{tr('Profil')}</SectionTitle>
       <Card>
         <ProfileChart analysis={analysis} />
         <ProfileLegend hasFast={analysis.fastAscents.length > 0} hasAlarms={analysis.ascentEvents.length > 0} />
       </Card>
 
-      <SectionTitle>Wynurzanie</SectionTitle>
+      <SectionTitle>{tr('Wynurzanie')}</SectionTitle>
       <Card>
         <View style={styles.stats}>
           <Stat
-            label={`najszybsze (na ${analysis.maxAscentRateDepth.toFixed(0)} m)`}
+            label={tr('najszybsze (na {fixed} m)', { fixed: analysis.maxAscentRateDepth.toFixed(0) })}
             value={analysis.maxAscentRate.toFixed(1)}
             unit="m/min"
             tone={tooFast ? 'dive' : undefined}
           />
-          <Stat label="alarmy komputera" value={String(analysis.ascentEvents.length)} tone={analysis.ascentEvents.length ? 'dive' : undefined} />
+          <Stat label={tr('alarmy komputera')} value={String(analysis.ascentEvents.length)} tone={analysis.ascentEvents.length ? 'dive' : undefined} />
           <Stat
-            label="przystanek 3–6 m"
+            label={tr('przystanek 3–6 m')}
             value={formatMinutes(analysis.safetyStopSec)}
             unit="min"
             tone={analysis.safetyStopSec < 180 && (dive.maxDepth ?? 0) > 10 ? 'warning' : undefined}
           />
         </View>
-        <Text style={styles.hint}>
-          Limit komputerów Aqualung: 9 m/min do 18 m, 18 m/min głębiej. Prędkość liczona z ok. 10 s profilu, więc krótki ruch ręką jej nie
-          zawyża.
-        </Text>
+        <Text style={styles.hint}>{tr('Limit komputerów Aqualung: 9 m/min do 18 m, 18 m/min głębiej. Prędkość liczona z ok. 10 s profilu, więc krótki ruch ręką jej nie zawyża.')}</Text>
         {analysis.fastAscents.map((s, i) => (
-          <Text key={i} style={styles.fastItem}>
-            • {formatMinutes(s.from)}–{formatMinutes(s.to)} min: {s.maxRate.toFixed(1)} m/min na {s.depth.toFixed(1)} m
-          </Text>
+          <Text key={i} style={styles.fastItem}>{tr('• {minutes}–{minutes2} min: {fixed} m/min na {fixed2} m', { minutes: formatMinutes(s.from), minutes2: formatMinutes(s.to), fixed: s.maxRate.toFixed(1), fixed2: s.depth.toFixed(1) })}</Text>
         ))}
       </Card>
 
-      <SectionTitle>Zdjęcia</SectionTitle>
+      <SectionTitle>{tr('Zdjęcia')}</SectionTitle>
       <DivePhotos diveId={dive.id} hasGps={dive.lat !== null} />
 
-      <SectionTitle>Notatki</SectionTitle>
+      <SectionTitle>{tr('Notatki')}</SectionTitle>
       <DiveNotes key={dive.id} id={dive.id} buddy={dive.buddy} notes={dive.notes} rating={dive.rating} />
 
-      <SectionTitle>Szczegóły</SectionTitle>
+      <SectionTitle>{tr('Szczegóły')}</SectionTitle>
       <View style={styles.details}>
-        <Row label="Komputer" value={dive.deviceModel} />
+        <Row label={tr('Komputer')} value={dive.deviceModel} />
         <Row
-          label="Położenie"
+          label={tr('Położenie')}
           value={
             dive.lat !== null && dive.lon !== null
               ? `${dive.lat.toFixed(4)}, ${dive.lon.toFixed(4)}${dive.gpsSource === 'phone' ? ' (telefon)' : ''}`
               : dive.siteLat !== null && dive.siteLon !== null
-                ? `${dive.siteLat.toFixed(4)}, ${dive.siteLon.toFixed(4)} (miejsce)`
+                ? tr('{fixed}, {fixed2} (miejsce)', { fixed: dive.siteLat.toFixed(4), fixed2: dive.siteLon.toFixed(4) })
                 : null
           }
         />
-        <Row label="Woda" value={raw.water === 'fresh' ? 'słodka' : raw.water === 'salt' ? 'słona' : null} />
-        {tank ? <Row label="Ciśnienie w butli" value={tank.beginPressure ? `${Math.round(tank.beginPressure)} → ${Math.round(tank.endPressure)} bar` : null} /> : null}
-        <Row label="Temperatura na powierzchni" value={raw.tempSurface !== undefined ? `${raw.tempSurface.toFixed(0)}°C` : null} />
-        <Row label="Liczba próbek" value={String(raw.samples.length)} />
+        <Row label={tr('Woda')} value={raw.water === 'fresh' ? tr('słodka') : raw.water === 'salt' ? tr('słona') : null} />
+        {tank ? <Row label={tr('Ciśnienie w butli')} value={tank.beginPressure ? tr('{round} → {round2} bar', { round: Math.round(tank.beginPressure), round2: Math.round(tank.endPressure) }) : null} /> : null}
+        <Row label={tr('Temperatura na powierzchni')} value={raw.tempSurface !== undefined ? `${raw.tempSurface.toFixed(0)}°C` : null} />
+        <Row label={tr('Liczba próbek')} value={String(raw.samples.length)} />
       </View>
     </ScrollView>
   );
@@ -166,7 +163,7 @@ function SiteSuggestions({ dive }: { dive: DiveDetail }) {
       .map(({ s, km }) => ({
         key: `m${s.id}`,
         name: s.name,
-        meta: `moje miejsce · ${formatDistance(km)}`,
+        meta: tr('moje miejsce · {distance}', { distance: formatDistance(km) }),
         km,
         pick: async () => s.id,
       }));
@@ -176,7 +173,7 @@ function SiteSuggestions({ dive }: { dive: DiveDetail }) {
       .map((n) => ({
         key: n.item.id,
         name: n.item.name,
-        meta: `${n.item.country ?? 'baza OSM'} · ${formatDistance(n.km)}`,
+        meta: `${n.item.country ?? tr('baza OSM')} · ${formatDistance(n.km)}`,
         km: n.km,
         pick: () => adoptCatalogSite(n.item),
       }));
@@ -188,8 +185,8 @@ function SiteSuggestions({ dive }: { dive: DiveDetail }) {
 
   return (
     <Card>
-      <Text style={styles.suggestTitle}>Gdzie to było?</Text>
-      <Text style={styles.hint}>Na podstawie położenia telefonu przy zgrywaniu.</Text>
+      <Text style={styles.suggestTitle}>{tr('Gdzie to było?')}</Text>
+      <Text style={styles.hint}>{tr('Na podstawie położenia telefonu przy zgrywaniu.')}</Text>
       {suggestions.map((s) => (
         <Pressable
           key={s.key}
@@ -215,7 +212,7 @@ function DiveNotes(props: { id: number; buddy: string | null; notes: string | nu
     <View style={styles.inputs}>
       <TextInput
         style={styles.input}
-        placeholder="Partner (buddy)"
+        placeholder={tr('Partner (buddy)')}
         placeholderTextColor={colors.muted}
         value={buddy}
         onChangeText={setBuddy}
@@ -223,7 +220,7 @@ function DiveNotes(props: { id: number; buddy: string | null; notes: string | nu
       />
       <TextInput
         style={[styles.input, styles.notes]}
-        placeholder="Co widziałeś, warunki, prąd…"
+        placeholder={tr('Co widziałeś, warunki, prąd…')}
         placeholderTextColor={colors.muted}
         value={notes}
         onChangeText={setNotes}

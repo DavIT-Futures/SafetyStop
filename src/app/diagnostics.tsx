@@ -13,9 +13,11 @@ import { MessageGroup, summarizeLog } from '@/diagnosticsMessages';
 import { formatTimestamp } from '@/dive/summary';
 import { colors, space } from '@/theme';
 
+import { tr } from '@/i18n';
+
 const SEVERITY = {
-  error: { icon: 'close-circle' as const, color: colors.error, label: 'błąd' },
-  warning: { icon: 'warning' as const, color: colors.warning, label: 'ostrzeżenie' },
+  error: { icon: 'close-circle' as const, color: colors.error, label: tr('błąd') },
+  warning: { icon: 'warning' as const, color: colors.warning, label: tr('ostrzeżenie') },
   info: { icon: 'information-circle' as const, color: colors.info, label: 'informacja' },
 };
 
@@ -42,14 +44,14 @@ export default function DiagnosticsScreen() {
         <Card style={{ borderColor: colors.error }}>
           <View style={styles.head}>
             <Ionicons name="bug" size={20} color={colors.error} />
-            <Text style={[styles.title, { color: colors.error }]}>Poprzednie uruchomienie zakończyło się błędem</Text>
+            <Text style={[styles.title, { color: colors.error }]}>{tr('Poprzednie uruchomienie zakończyło się błędem')}</Text>
           </View>
           {previous.lastExit ? <Text style={styles.text}>{previous.lastExit}</Text> : null}
-          <Button title="Udostępnij log błędu" icon="share-outline" variant="secondary" onPress={() => share(`${previous.lastExit ?? ''}\n\n${previous.log ?? ''}`)} />
+          <Button title={tr('Udostępnij log błędu')} icon="share-outline" variant="secondary" onPress={() => share(`${previous.lastExit ?? ''}\n\n${previous.log ?? ''}`)} />
         </Card>
       ) : null}
 
-      <SectionTitle>Ostatnie zgrywanie</SectionTitle>
+      <SectionTitle>{tr('Ostatnie zgrywanie')}</SectionTitle>
       {report.data ? (
         <Card>
           <View style={styles.head}>
@@ -59,40 +61,36 @@ export default function DiagnosticsScreen() {
           <Text style={styles.text}>
             {formatTimestamp(report.data.at)} · {report.data.model} ({report.data.bleName}) · {report.data.durationSec} s
           </Text>
-          <Text style={styles.text}>
-            Odebrane: {report.data.received} · nowe: {report.data.added} · {report.data.incremental ? 'tylko nowe' : 'wszystkie'}
+          <Text style={styles.text}>{tr('Odebrane:')}{' '}{report.data.received}{' '}{tr('· nowe:')}{' '}{report.data.added} · {report.data.incremental ? tr('tylko nowe') : 'wszystkie'}
           </Text>
           <View style={styles.badges}>
-            <Badge text={`ostrzeżenia ${report.data.warnings}`} tone={report.data.warnings ? 'warning' : 'info'} />
-            <Badge text={`błędy ${report.data.errors}`} tone={report.data.errors ? 'error' : 'info'} />
+            <Badge text={tr('ostrzeżenia {warnings}', { warnings: report.data.warnings })} tone={report.data.warnings ? 'warning' : 'info'} />
+            <Badge text={tr('błędy {errors}', { errors: report.data.errors })} tone={report.data.errors ? 'error' : 'info'} />
           </View>
         </Card>
       ) : (
-        <Text style={styles.text}>Jeszcze nic nie zgrano.</Text>
+        <Text style={styles.text}>{tr('Jeszcze nic nie zgrano.')}</Text>
       )}
 
-      <SectionTitle>Komunikaty</SectionTitle>
+      <SectionTitle>{tr('Komunikaty')}</SectionTitle>
       {groups.length === 0 ? (
         <Card>
           <View style={styles.head}>
             <Ionicons name="checkmark-circle" size={20} color={colors.accent} />
-            <Text style={styles.title}>Brak ostrzeżeń i błędów</Text>
+            <Text style={styles.title}>{tr('Brak ostrzeżeń i błędów')}</Text>
           </View>
         </Card>
       ) : (
         groups.map((g) => <GroupCard key={g.key} group={g} />)
       )}
-      <Text style={styles.hint}>
-        Komunikaty opisujące normalne zachowanie komputera (np. przerwy między profilami w pamięci i330R) są oznaczone jako informacje i nie są liczone jako
-        ostrzeżenia.
-      </Text>
+      <Text style={styles.hint}>{tr('Komunikaty opisujące normalne zachowanie komputera (np. przerwy między profilami w pamięci i330R) są oznaczone jako informacje i nie są liczone jako ostrzeżenia.')}</Text>
 
-      <SectionTitle>Log</SectionTitle>
+      <SectionTitle>{tr('Log')}</SectionTitle>
       <Card>
         <View style={styles.switchRow}>
           <View style={{ flex: 1 }}>
-            <Text style={styles.title}>Szczegółowy log Bluetooth</Text>
-            <Text style={styles.text}>Zapisuje każdy pakiet. Włącz tylko do zgłaszania problemu: log rośnie do kilku MB.</Text>
+            <Text style={styles.title}>{tr('Szczegółowy log Bluetooth')}</Text>
+            <Text style={styles.text}>{tr('Zapisuje każdy pakiet. Włącz tylko do zgłaszania problemu: log rośnie do kilku MB.')}</Text>
           </View>
           <Switch
             value={verbose.data ?? false}
@@ -103,7 +101,7 @@ export default function DiagnosticsScreen() {
       </Card>
       <View style={styles.buttons}>
         <Button
-          title={showLog ? 'Ukryj log' : 'Pokaż log'}
+          title={showLog ? tr('Ukryj log') : tr('Pokaż log')}
           icon="document-text-outline"
           variant="secondary"
           onPress={() => {
@@ -111,9 +109,9 @@ export default function DiagnosticsScreen() {
             setShowLog((v) => !v);
           }}
         />
-        <Button title="Udostępnij log" icon="share-outline" variant="secondary" onPress={() => share(readCurrentLog())} />
+        <Button title={tr('Udostępnij log')} icon="share-outline" variant="secondary" onPress={() => share(readCurrentLog())} />
         <Button
-          title="Kopiuj log"
+          title={tr('Kopiuj log')}
           icon="copy-outline"
           variant="secondary"
           onPress={async () => {
@@ -122,7 +120,7 @@ export default function DiagnosticsScreen() {
           }}
         />
         {previous.log ? (
-          <Button title="Udostępnij log poprzedniego uruchomienia" icon="time-outline" variant="secondary" onPress={() => share(previous.log ?? '')} />
+          <Button title={tr('Udostępnij log poprzedniego uruchomienia')} icon="time-outline" variant="secondary" onPress={() => share(previous.log ?? '')} />
         ) : null}
       </View>
       {showLog ? (

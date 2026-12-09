@@ -21,6 +21,8 @@ import { restoreFromBackup } from '@/db/database';
 import { formatDate, formatTime } from '@/dive/summary';
 import { colors, space } from '@/theme';
 
+import { tr } from '@/i18n';
+
 const localWall = (iso: string) => {
   const d = new Date(iso);
   const p = (n: number) => String(n).padStart(2, '0');
@@ -58,7 +60,7 @@ function GoogleCloudScreen() {
     try {
       await googleSignIn();
     } catch (e) {
-      Alert.alert('Logowanie Google', googleErrorMessage(e));
+      Alert.alert(tr('Logowanie Google'), googleErrorMessage(e));
     } finally {
       setBusy(null);
     }
@@ -69,27 +71,27 @@ function GoogleCloudScreen() {
       await uploadToDrive();
       refresh();
     } catch (e) {
-      Alert.alert('Kopia nie została wysłana', googleErrorMessage(e));
+      Alert.alert(tr('Kopia nie została wysłana'), googleErrorMessage(e));
     } finally {
       setBusy(null);
     }
   };
   const restore = (b: DriveBackup) =>
     Alert.alert(
-      'Przywrócić kopię z Dysku?',
-      `Logbook wróci do stanu z ${formatDate(localWall(b.createdTime))} ${formatTime(localWall(b.createdTime))}${b.dives !== null ? ` (${b.dives} nurk.)` : ''}. Obecny stan zostanie najpierw zapisany w kopiach na telefonie.`,
+      tr('Przywrócić kopię z Dysku?'),
+      tr('Logbook wróci do stanu z {date} {time}{v}. Obecny stan zostanie najpierw zapisany w kopiach na telefonie.', { date: formatDate(localWall(b.createdTime)), time: formatTime(localWall(b.createdTime)), v: b.dives !== null ? tr(' ({dives} nurk.)', { dives: b.dives }) : '' }),
       [
-        { text: 'Anuluj', style: 'cancel' },
+        { text: tr('Anuluj'), style: 'cancel' },
         {
-          text: 'Przywróć',
+          text: tr('Przywróć'),
           style: 'destructive',
           onPress: async () => {
             setBusy('restore');
             try {
               await restoreFromBackup(await downloadFromDrive(b));
-              Alert.alert('Przywrócono', 'Aplikacja uruchomi się ponownie.', [{ text: 'OK', onPress: () => Updates.reloadAsync().catch(() => {}) }]);
+              Alert.alert(tr('Przywrócono'), tr('Aplikacja uruchomi się ponownie.'), [{ text: 'OK', onPress: () => Updates.reloadAsync().catch(() => {}) }]);
             } catch (e) {
-              Alert.alert('Nie udało się', googleErrorMessage(e));
+              Alert.alert(tr('Nie udało się'), googleErrorMessage(e));
               setBusy(null);
             }
           },
@@ -101,15 +103,10 @@ function GoogleCloudScreen() {
     return (
       <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
         <Card style={{ gap: space.m }}>
-          <Text style={styles.title}>Konto Google</Text>
-          <Text style={styles.text}>
-            Kopia logbooka trafia na Twój Dysk Google, do folderu „SafetyStop”. Na nowym telefonie logujesz się tym samym kontem i przywracasz
-            wszystko. To samo konto posłuży do grup i udostępniania miejsc znajomym.
-          </Text>
-          <Text style={styles.hint}>
-            Aplikacja widzi na Dysku tylko pliki, które sama utworzyła. Bez logowania wszystko działa jak dotąd, tylko na tym telefonie.
-          </Text>
-          <Button title="Zaloguj przez Google" icon="logo-google" onPress={signIn} loading={busy === 'signin'} />
+          <Text style={styles.title}>{tr('Konto Google')}</Text>
+          <Text style={styles.text}>{tr('Kopia logbooka trafia na Twój Dysk Google, do folderu „SafetyStop”. Na nowym telefonie logujesz się tym samym kontem i przywracasz wszystko. To samo konto posłuży do grup i udostępniania miejsc znajomym.')}</Text>
+          <Text style={styles.hint}>{tr('Aplikacja widzi na Dysku tylko pliki, które sama utworzyła. Bez logowania wszystko działa jak dotąd, tylko na tym telefonie.')}</Text>
+          <Button title={tr('Zaloguj przez Google')} icon="logo-google" onPress={signIn} loading={busy === 'signin'} />
         </Card>
       </ScrollView>
     );
@@ -125,31 +122,28 @@ function GoogleCloudScreen() {
           <Text style={styles.hint}>{user.user.email}</Text>
         </View>
         <Pressable onPress={() => googleSignOut()} hitSlop={8}>
-          <Text style={styles.link}>Wyloguj</Text>
+          <Text style={styles.link}>{tr('Wyloguj')}</Text>
         </Pressable>
       </Card>
 
-      <SectionTitle>Kopia na Dysku Google</SectionTitle>
+      <SectionTitle>{tr('Kopia na Dysku Google')}</SectionTitle>
       <Card style={{ gap: space.s }}>
-        <Text style={styles.text}>
-          Raz dziennie, gdy jest internet, cały logbook (nurkowania, GPS, miejsca, notatki, nazwy zegarków) trafia do folderu „SafetyStop” na
-          Twoim Dysku. Zostaje 30 ostatnich kopii.
-        </Text>
+        <Text style={styles.text}>{tr('Raz dziennie, gdy jest internet, cały logbook (nurkowania, GPS, miejsca, notatki, nazwy zegarków) trafia do folderu „SafetyStop” na Twoim Dysku. Zostaje 30 ostatnich kopii.')}</Text>
         <Text style={styles.status}>
           {error
-            ? `Dysk: ${error}`
+            ? tr('Dysk: {error}', { error })
             : last
-              ? `Ostatnia: ${formatDate(localWall(last.createdTime))} ${formatTime(localWall(last.createdTime))}${last.dives !== null ? ` · ${last.dives} nurk.` : ''}`
+              ? tr('Ostatnia: {date} {time}{v}', { date: formatDate(localWall(last.createdTime)), time: formatTime(localWall(last.createdTime)), v: last.dives !== null ? tr(' · {dives} nurk.', { dives: last.dives }) : '' })
               : backups
-                ? 'Jeszcze nie ma kopii na Dysku.'
-                : 'Sprawdzam Dysk…'}
+                ? tr('Jeszcze nie ma kopii na Dysku.')
+                : tr('Sprawdzam Dysk…')}
         </Text>
-        <Button title="Wyślij kopię teraz" icon="cloud-upload-outline" onPress={upload} loading={busy === 'upload'} disabled={!!busy} />
+        <Button title={tr('Wyślij kopię teraz')} icon="cloud-upload-outline" onPress={upload} loading={busy === 'upload'} disabled={!!busy} />
       </Card>
 
       {backups?.length ? (
         <>
-          <SectionTitle>Kopie na Dysku ({backups.length})</SectionTitle>
+          <SectionTitle>{tr('Kopie na Dysku ({length})', { length: backups.length })}</SectionTitle>
           {backups.map((b) => (
             <Card key={b.id} style={styles.row}>
               <Ionicons name="cloud-done-outline" size={20} color={colors.accent} />
@@ -158,11 +152,11 @@ function GoogleCloudScreen() {
                   {formatDate(localWall(b.createdTime))} {formatTime(localWall(b.createdTime))}
                 </Text>
                 <Text style={styles.hint}>
-                  {b.dives ?? '?'} nurk. · {Math.max(1, Math.round(b.size / 1024))} KB{b.appVersion ? ` · ${b.appVersion}` : ''}
+                  {b.dives ?? '?'}{' '}{tr('nurk. ·')}{' '}{Math.max(1, Math.round(b.size / 1024))} KB{b.appVersion ? ` · ${b.appVersion}` : ''}
                 </Text>
               </View>
               <Pressable onPress={() => restore(b)} hitSlop={8} disabled={!!busy}>
-                <Text style={styles.link}>Przywróć</Text>
+                <Text style={styles.link}>{tr('Przywróć')}</Text>
               </Pressable>
             </Card>
           ))}
@@ -191,7 +185,7 @@ function EmailCloudScreen() {
   if (!cloud()) {
     return (
       <View style={styles.screen}>
-        <Text style={styles.text}>Chmura nie jest jeszcze skonfigurowana w tej wersji aplikacji.</Text>
+        <Text style={styles.text}>{tr('Chmura nie jest jeszcze skonfigurowana w tej wersji aplikacji.')}</Text>
       </View>
     );
   }
@@ -202,7 +196,7 @@ function EmailCloudScreen() {
       await sendLoginLink(email);
       setSent(true);
     } catch (e) {
-      Alert.alert('Nie udało się wysłać', (e as Error).message);
+      Alert.alert(tr('Nie udało się wysłać'), (e as Error).message);
     } finally {
       setBusy(null);
     }
@@ -214,7 +208,7 @@ function EmailCloudScreen() {
       await uploadBackup();
       refresh();
     } catch (e) {
-      Alert.alert('Kopia nie została wysłana', (e as Error).message);
+      Alert.alert(tr('Kopia nie została wysłana'), (e as Error).message);
     } finally {
       setBusy(null);
     }
@@ -222,21 +216,21 @@ function EmailCloudScreen() {
 
   const restore = (b: CloudBackup) =>
     Alert.alert(
-      'Przywrócić kopię z chmury?',
-      `Logbook wróci do stanu z ${formatDate(localWall(b.created_at))} ${formatTime(localWall(b.created_at))} (${b.dives ?? '?'} nurk.). Obecny stan zostanie najpierw zapisany w kopiach na telefonie.`,
+      tr('Przywrócić kopię z chmury?'),
+      tr('Logbook wróci do stanu z {date} {time} ({v} nurk.). Obecny stan zostanie najpierw zapisany w kopiach na telefonie.', { date: formatDate(localWall(b.created_at)), time: formatTime(localWall(b.created_at)), v: b.dives ?? '?' }),
       [
-        { text: 'Anuluj', style: 'cancel' },
+        { text: tr('Anuluj'), style: 'cancel' },
         {
-          text: 'Przywróć',
+          text: tr('Przywróć'),
           style: 'destructive',
           onPress: async () => {
             setBusy('restore');
             try {
               const file = await downloadBackup(b);
               await restoreFromBackup(file);
-              Alert.alert('Przywrócono', 'Aplikacja uruchomi się ponownie.', [{ text: 'OK', onPress: () => Updates.reloadAsync().catch(() => {}) }]);
+              Alert.alert(tr('Przywrócono'), tr('Aplikacja uruchomi się ponownie.'), [{ text: 'OK', onPress: () => Updates.reloadAsync().catch(() => {}) }]);
             } catch (e) {
-              Alert.alert('Nie udało się', (e as Error).message);
+              Alert.alert(tr('Nie udało się'), (e as Error).message);
               setBusy(null);
             }
           },
@@ -250,18 +244,15 @@ function EmailCloudScreen() {
     return (
       <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <Card style={{ gap: space.s }}>
-          <Text style={styles.title}>Konto SafetyStop</Text>
-          <Text style={styles.text}>
-            Kopia logbooka w chmurze, odtworzenie na nowym telefonie, a wkrótce grupy i udostępnianie miejsc znajomym. Bez konta wszystko działa
-            jak dotąd, tylko na tym telefonie.
-          </Text>
+          <Text style={styles.title}>{tr('Konto SafetyStop')}</Text>
+          <Text style={styles.text}>{tr('Kopia logbooka w chmurze, odtworzenie na nowym telefonie, a wkrótce grupy i udostępnianie miejsc znajomym. Bez konta wszystko działa jak dotąd, tylko na tym telefonie.')}</Text>
           <TextInput
             value={email}
             onChangeText={(v) => {
               setEmail(v);
               setSent(false);
             }}
-            placeholder="twój@email.pl"
+            placeholder={tr('twój@email.pl')}
             placeholderTextColor={colors.muted}
             style={styles.input}
             autoCapitalize="none"
@@ -269,17 +260,14 @@ function EmailCloudScreen() {
             keyboardType="email-address"
             textContentType="emailAddress"
           />
-          <Button title="Wyślij link logowania" icon="mail-outline" onPress={send} loading={busy === 'send'} disabled={!/^\S+@\S+\.\S+$/.test(email)} />
+          <Button title={tr('Wyślij link logowania')} icon="mail-outline" onPress={send} loading={busy === 'send'} disabled={!/^\S+@\S+\.\S+$/.test(email)} />
           {sent ? (
             <View style={styles.sent}>
               <Ionicons name="mail-open-outline" size={22} color={colors.accent} />
-              <Text style={[styles.text, { flex: 1 }]}>
-                Wysłane. Otwórz maila od Supabase („Magic Link” albo przy pierwszym razie „Confirm Your Signup”) na tym telefonie i stuknij link: otworzy się SafetyStop i będziesz
-                zalogowany. Sprawdź też spam.
-              </Text>
+              <Text style={[styles.text, { flex: 1 }]}>{tr('Wysłane. Otwórz maila od Supabase („Magic Link” albo przy pierwszym razie „Confirm Your Signup”) na tym telefonie i stuknij link: otworzy się SafetyStop i będziesz zalogowany. Sprawdź też spam.')}</Text>
             </View>
           ) : null}
-          <Text style={styles.hint}>Bez hasła: każde logowanie to nowy link z maila. Ten sam e-mail na nowym telefonie = te same kopie.</Text>
+          <Text style={styles.hint}>{tr('Bez hasła: każde logowanie to nowy link z maila. Ten sam e-mail na nowym telefonie = te same kopie.')}</Text>
         </Card>
       </ScrollView>
     );
@@ -293,29 +281,26 @@ function EmailCloudScreen() {
           <Ionicons name="person-circle-outline" size={32} color={colors.accent} />
           <View style={{ flex: 1 }}>
             <Text style={styles.title}>{session.user.email}</Text>
-            <Text style={styles.hint}>Zalogowany</Text>
+            <Text style={styles.hint}>{tr('Zalogowany')}</Text>
           </View>
           <Pressable onPress={() => signOut()} hitSlop={8}>
-            <Text style={styles.link}>Wyloguj</Text>
+            <Text style={styles.link}>{tr('Wyloguj')}</Text>
           </Pressable>
         </View>
       </Card>
 
-      <SectionTitle>Kopia w chmurze</SectionTitle>
+      <SectionTitle>{tr('Kopia w chmurze')}</SectionTitle>
       <Card style={{ gap: space.s }}>
-        <Text style={styles.text}>
-          Raz dziennie, gdy jest internet, cały logbook (nurkowania, GPS, miejsca, notatki, nazwy zegarków) trafia do Twojej prywatnej kopii. Widzisz
-          ją tylko Ty.
-        </Text>
+        <Text style={styles.text}>{tr('Raz dziennie, gdy jest internet, cały logbook (nurkowania, GPS, miejsca, notatki, nazwy zegarków) trafia do Twojej prywatnej kopii. Widzisz ją tylko Ty.')}</Text>
         <Text style={styles.status}>
-          {last ? `Ostatnia: ${formatDate(localWall(last.created_at))} ${formatTime(localWall(last.created_at))} · ${last.dives ?? '?'} nurk.` : 'Jeszcze nie ma kopii w chmurze.'}
+          {last ? tr('Ostatnia: {date} {time} · {v} nurk.', { date: formatDate(localWall(last.created_at)), time: formatTime(localWall(last.created_at)), v: last.dives ?? '?' }) : tr('Jeszcze nie ma kopii w chmurze.')}
         </Text>
-        <Button title="Wyślij kopię teraz" icon="cloud-upload-outline" onPress={backupNow} loading={busy === 'upload'} disabled={!!busy} />
+        <Button title={tr('Wyślij kopię teraz')} icon="cloud-upload-outline" onPress={backupNow} loading={busy === 'upload'} disabled={!!busy} />
       </Card>
 
       {backups?.length ? (
         <>
-          <SectionTitle>Kopie w chmurze ({backups.length})</SectionTitle>
+          <SectionTitle>{tr('Kopie w chmurze ({length})', { length: backups.length })}</SectionTitle>
           {backups.map((b) => (
             <Card key={b.id} style={styles.row}>
               <Ionicons name="cloud-done-outline" size={20} color={colors.accent} />
@@ -324,11 +309,11 @@ function EmailCloudScreen() {
                   {formatDate(localWall(b.created_at))} {formatTime(localWall(b.created_at))}
                 </Text>
                 <Text style={styles.hint}>
-                  {b.dives ?? '?'} nurk. · {Math.max(1, Math.round((b.size_bytes ?? 0) / 1024))} KB · {b.app_version ?? ''}
+                  {b.dives ?? '?'}{' '}{tr('nurk. ·')}{' '}{Math.max(1, Math.round((b.size_bytes ?? 0) / 1024))}{' '}{tr('KB ·')}{' '}{b.app_version ?? ''}
                 </Text>
               </View>
               <Pressable onPress={() => restore(b)} hitSlop={8} disabled={!!busy}>
-                <Text style={styles.link}>Przywróć</Text>
+                <Text style={styles.link}>{tr('Przywróć')}</Text>
               </Pressable>
             </Card>
           ))}

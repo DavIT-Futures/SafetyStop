@@ -1,3 +1,4 @@
+import { tr } from '@/i18n';
 /**
  * Flying-after-diving reminder based on DAN's suggested minimum surface
  * intervals (no symptoms, cabin altitude 2,000–8,000 ft):
@@ -38,13 +39,13 @@ export function computeNoFly(dives: NoFlyDive[], now = Date.now()): NoFly | null
   const days = new Set(recent.map((x) => x.d.datetime!.slice(0, 10)));
 
   let hours: 12 | 18 | 24 = 12;
-  let reason = 'jedno nurkowanie bez dekompresji';
+  let reason = tr('jedno nurkowanie bez dekompresji');
   if (recent.some((x) => x.d.hadDeco && last - x.end < 24 * H)) {
     hours = 24;
-    reason = 'nurkowanie z obowiązkową dekompresją';
+    reason = tr('nurkowanie z obowiązkową dekompresją');
   } else if (window.length > 1 || days.size > 1) {
     hours = 18;
-    reason = window.length > 1 ? 'kilka nurkowań' : 'nurkowanie kilka dni z rzędu';
+    reason = window.length > 1 ? tr('kilka nurkowań') : tr('nurkowanie kilka dni z rzędu');
   }
 
   const until = last + hours * H;
@@ -55,5 +56,5 @@ export function formatCountdown(ms: number): string {
   const min = Math.max(0, Math.round(ms / 60000));
   const h = Math.floor(min / 60);
   const m = min % 60;
-  return h > 0 ? `${h} h ${m} min` : `${m} min`;
+  return h > 0 ? tr('{h} h {m} min', { h, m }) : `${m} min`;
 }

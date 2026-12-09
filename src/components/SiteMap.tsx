@@ -45,6 +45,9 @@ type Props = {
   onOpenSite?: (id: number) => void;
 };
 
+const catalogRows = () =>
+  allCatalogSites().map((s) => [s.lat, s.lon, s.name, s.country, s.type, s.maxDepth, s.id, s.diveSite ? 1 : 0]);
+
 /** OpenStreetMap (Leaflet in a WebView) with catalog sites, my sites and dives. */
 export const SiteMap = forwardRef<SiteMapHandle, Props>(function SiteMap(props, ref) {
   const web = useRef<WebViewHandle>(null);
@@ -77,8 +80,7 @@ export const SiteMap = forwardRef<SiteMapHandle, Props>(function SiteMap(props, 
       .catch(() => {});
     if (pickMode) post({ type: 'pick', lat: pick?.lat ?? null, lon: pick?.lon ?? null });
     if (catalog) {
-      const sites = allCatalogSites().map((s) => [s.lat, s.lon, s.name, s.country, s.type, s.maxDepth, s.id, s.diveSite ? 1 : 0]);
-      post({ type: 'catalog', sites });
+      post({ type: 'catalog', sites: catalogRows() });
     }
     sendMine();
     if (divePoints?.length) post({ type: 'dives', points: divePoints });
@@ -90,6 +92,17 @@ export const SiteMap = forwardRef<SiteMapHandle, Props>(function SiteMap(props, 
   useEffect(() => {
     sendMine();
   }, [sendMine]);
+
+  // Moje / Wszystkie: show or hide the world catalog without reloading the page.
+  const firstCatalog = useRef(true);
+  useEffect(() => {
+    if (firstCatalog.current) {
+      firstCatalog.current = false;
+      return;
+    }
+    if (!ready.current) return;
+    post({ type: 'catalog', sites: catalog ? catalogRows() : [] });
+  }, [catalog, post]);
 
   useEffect(() => {
     if (divePoints) post({ type: 'dives', points: divePoints });

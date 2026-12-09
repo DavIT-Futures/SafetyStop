@@ -5,9 +5,9 @@ import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { SiteMap, SiteMapHandle } from '@/components/SiteMap';
-import { Button, Empty } from '@/components/ui';
-import { catalogById, catalogInfo, CatalogSite, normalizeName, searchCatalog, typeLabel } from '@/data/catalog';
-import { adoptCatalogSite, listDivePoints, listSites, Site } from '@/db/database';
+import { Button, Empty, Segmented } from '@/components/ui';
+import { catalogById, catalogInfo, CatalogSite, nearestCatalog, normalizeName, searchCatalog, typeLabel } from '@/data/catalog';
+import { adoptCatalogSite, getMeta, listDivePoints, listSites, setMeta, Site } from '@/db/database';
 import { useQuery } from '@/db/store';
 import { distanceKm } from '@/dive/analysis';
 import { flag } from '@/dive/stats';
@@ -15,17 +15,23 @@ import { formatDate } from '@/dive/summary';
 import { formatDistance, getPosition, Position } from '@/location';
 import { colors, space } from '@/theme';
 
+import { tr } from '@/i18n';
+
 type ListItem =
   | { kind: 'mine'; key: string; site: Site; km: number | null }
   | { kind: 'header'; key: string; title: string }
   | { kind: 'catalog'; key: string; entry: CatalogSite; km: number | null }
-  | { kind: 'none'; key: string; text: string };
+  | { kind: 'none'; key: string; text: string }
+  | { kind: 'searchAll'; key: string; query: string };
+
+type Scope = 'mine' | 'all';
 
 export default function SitesScreen() {
   const sites = useQuery(listSites);
   const divePoints = useQuery(listDivePoints);
   const [position, setPosition] = useState<Position | null>(null);
   const [mode, setMode] = useState<'list' | 'map'>('list');
+  const [scope, setScopeState] = useState<Scope>('mine');
   const [query, setQuery] = useState('');
   const deferredQuery = useDeferredValue(query);
   const [focus, setFocus] = useState<{ lat: number; lon: number; zoom: number } | null>(null);
@@ -33,10 +39,19 @@ export default function SitesScreen() {
 
   useEffect(() => {
     getPosition().then(setPosition);
+    getMeta('sitesScope')
+      .then((v) => v === 'all' && setScopeState('all'))
+      .catch(() => {});
   }, []);
 
+  const setScope = (v: Scope) => {
+    setScopeState(v);
+    Haptics.selectionAsync().catch(() => {});
+    setMeta('sitesScope', v).catch(() => {});
+  };
+
   const points = useMemo(
-    () => (divePoints.data ?? []).map((d) => ({ lat: d.lat, lon: d.lon, label: `Nurkowanie ${formatDate(d.datetime)} (bez miejsca)` })),
+    () => (divePoints.data ?? []).map((d) => ({ lat: d.lat, lon: d.lon, label: tr('Nurkowanie {date} (bez miejsca)', { date: formatDate(d.datetime) }) })),
     [divePoints.data],
   );
 
@@ -45,7 +60,7 @@ export default function SitesScreen() {
     if (!entry) return;
     await adoptCatalogSite(entry);
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-    Alert.alert('Dodano do moich miejsc', entry.name);
+    Alert.alert(tr('Dodano do moich miejsc'), entry.name);
   };
 
   const showOnMap = (lat: number, lon: number) => {
@@ -57,33 +72,68 @@ export default function SitesScreen() {
     const all = sites.data ?? [];
     const km = (lat: number | null, lon: number | null) =>
       position && lat !== null && lon !== null ? distanceKm(position, { lat, lon }) : null;
+    const mineItem = (s: Site): ListItem => ({ kind: 'mine', key: `m${s.id}`, site: s, km: km(s.lat, s.lon) });
     const q = normalizeName(deferredQuery.trim());
-    if (!q) return all.map((s) => ({ kind: 'mine', key: `m${s.id}`, site: s, km: km(s.lat, s.lon) }));
+    const mine = q ? all.filter((s) => normalizeName(`${s.name} ${s.region ?? ''}`).includes(q)) : all;
 
-    const mine = all.filter((s) => normalizeName(`${s.name} ${s.region ?? ''}`).includes(q));
+    if (scope === 'mine') {
+      if (!q) return mine.map(mineItem);
+      const out = mine.map(mineItem);
+      if (!mine.length) out.push({ kind: 'none', key: 'n-mine', text: tr('Nie masz jeszcze takiego miejsca.') });
+      out.push({ kind: 'searchAll', key: 'search-all', query: deferredQuery.trim() });
+      return out;
+    }
+
     const adopted = new Set(all.map((s) => s.catalogId).filter(Boolean));
-    const catalog = searchCatalog(deferredQuery, { near: position, limit: 25 }).filter((m) => !adopted.has(m.item.id));
-    const out: ListItem[] = [{ kind: 'header', key: 'h-mine', title: `Moje miejsca (${mine.length})` }];
-    if (mine.length) out.push(...mine.map((s): ListItem => ({ kind: 'mine', key: `m${s.id}`, site: s, km: km(s.lat, s.lon) })));
-    else out.push({ kind: 'none', key: 'n-mine', text: 'Nie masz jeszcze takiego miejsca.' });
-    out.push({ kind: 'header', key: 'h-cat', title: `Baza świata (${catalog.length}${catalog.length === 25 ? '+' : ''})` });
-    if (catalog.length) out.push(...catalog.map((m): ListItem => ({ kind: 'catalog', key: `c${m.item.id}`, entry: m.item, km: km(m.item.lat, m.item.lon) })));
-    else out.push({ kind: 'none', key: 'n-cat', text: 'Brak w bazie. Dodaj własne miejsce przyciskiem +.' });
+    const out: ListItem[] = [];
+    if (mine.length) {
+      out.push({ kind: 'header', key: 'h-mine', title: tr('Moje miejsca ({length})', { length: mine.length }) });
+      out.push(...mine.map(mineItem));
+    } else if (q) {
+      out.push({ kind: 'header', key: 'h-mine', title: tr('Moje miejsca ({length})', { length: 0 }) });
+      out.push({ kind: 'none', key: 'n-mine', text: tr('Nie masz jeszcze takiego miejsca.') });
+    }
+    if (q) {
+      const catalog = searchCatalog(deferredQuery, { near: position, limit: 25 }).filter((m) => !adopted.has(m.item.id));
+      out.push({ kind: 'header', key: 'h-cat', title: tr('Baza świata ({length}{v})', { length: catalog.length, v: catalog.length === 25 ? '+' : '' }) });
+      if (catalog.length) out.push(...catalog.map((m): ListItem => ({ kind: 'catalog', key: `c${m.item.id}`, entry: m.item, km: km(m.item.lat, m.item.lon) })));
+      else out.push({ kind: 'none', key: 'n-cat', text: tr('Brak w bazie. Dodaj własne miejsce przyciskiem +.') });
+    } else if (position) {
+      const near = nearestCatalog(position, 30, 150).filter((m) => !adopted.has(m.item.id));
+      out.push({ kind: 'header', key: 'h-near', title: tr('W pobliżu (baza miejsc świata)') });
+      if (near.length) out.push(...near.map((m): ListItem => ({ kind: 'catalog', key: `c${m.item.id}`, entry: m.item, km: km(m.item.lat, m.item.lon) })));
+      else out.push({ kind: 'none', key: 'n-near', text: tr('Brak miejsc w pobliżu. Wpisz nazwę, żeby przeszukać cały świat.') });
+    } else {
+      out.push({ kind: 'none', key: 'n-pos', text: tr('Wpisz nazwę, żeby przeszukać {count} miejsc na świecie.', { count: catalogInfo().count }) });
+    }
     return out;
-  }, [sites.data, position, deferredQuery]);
+  }, [sites.data, position, deferredQuery, scope]);
+
+  const scopeBar = (
+    <Segmented
+      style={styles.scope}
+      value={scope}
+      onChange={setScope}
+      options={[
+        { value: 'mine', label: tr('Moje ({n})', { n: sites.data?.length ?? 0 }), icon: 'bookmark' },
+        { value: 'all', label: tr('Wszystkie'), icon: 'globe-outline' },
+      ]}
+    />
+  );
 
   const header = (
     <Stack.Screen
       options={{
         headerLeft: () => (
-          <View style={styles.toggle}>
-            {(['list', 'map'] as const).map((m) => (
-              <Pressable key={m} onPress={() => setMode(m)} style={[styles.toggleItem, mode === m && styles.toggleActive]}>
-                <Ionicons name={m === 'list' ? 'list' : 'map'} size={16} color={mode === m ? colors.onAccent : colors.muted} />
-                <Text style={[styles.toggleText, mode === m && { color: colors.onAccent }]}>{m === 'list' ? 'Lista' : 'Mapa'}</Text>
-              </Pressable>
-            ))}
-          </View>
+          <Segmented
+            style={styles.modeToggle}
+            value={mode}
+            onChange={setMode}
+            options={[
+              { value: 'list', label: tr('Lista'), icon: 'list' },
+              { value: 'map', label: tr('Mapa'), icon: 'map' },
+            ]}
+          />
         ),
         headerTitle: '',
         headerRight: () => (
@@ -106,9 +156,10 @@ export default function SitesScreen() {
     return (
       <>
         {header}
+        <View style={styles.mapScope}>{scopeBar}</View>
         <SiteMap
           ref={map}
-          catalog
+          catalog={scope === 'all'}
           mySites={sites.data}
           divePoints={points}
           initial={focus ?? (position ? { lat: position.lat, lon: position.lon, zoom: 9 } : null)}
@@ -123,12 +174,13 @@ export default function SitesScreen() {
     <>
       {header}
       <View style={styles.screen}>
+        <View style={styles.listScope}>{scopeBar}</View>
         <View style={styles.searchBox}>
           <Ionicons name="search" size={18} color={colors.muted} />
           <TextInput
             value={query}
             onChangeText={setQuery}
-            placeholder="Szukaj: Manta Point, Malediwy…"
+            placeholder={scope === 'mine' ? tr('Szukaj w moich miejscach…') : tr('Szukaj: Manta Point, Malediwy…')}
             placeholderTextColor={colors.muted}
             style={styles.searchInput}
             autoCorrect={false}
@@ -152,21 +204,31 @@ export default function SitesScreen() {
             sites.loading ? undefined : (
               <Empty
                 icon="location-outline"
-                title="Brak zapisanych miejsc"
-                text="Wpisz nazwę u góry, żeby znaleźć miejsce w bazie świata, albo dodaj własne z GPS z łodzi."
+                title={tr('Brak zapisanych miejsc')}
+                text={tr('Dodaj własne miejsce z GPS z łodzi albo znajdź je w bazie miejsc świata.')}
               >
-                <Button title="Dodaj miejsce" icon="add" onPress={() => router.push('/site-edit')} />
+                <View style={styles.emptyButtons}>
+                  <Button title={tr('Dodaj miejsce')} icon="add" onPress={() => router.push('/site-edit')} />
+                  <Button title={tr('Przeglądaj bazę świata')} icon="globe-outline" variant="secondary" onPress={() => setScope('all')} />
+                </View>
               </Empty>
             )
           }
           ListFooterComponent={
-            <Text style={styles.footer}>
-              Baza miejsc świata: {catalogInfo().count} miejsc · © OpenStreetMap contributors (ODbL), GeoNames (CC BY 4.0) · {catalogInfo().generated}
-            </Text>
+            <Text style={styles.footer}>{tr('Baza miejsc świata: {count} miejsc · © OpenStreetMap contributors (ODbL), GeoNames (CC BY 4.0) · {generated}', { count: catalogInfo().count, generated: catalogInfo().generated })}</Text>
           }
           renderItem={({ item }) => {
             if (item.kind === 'header') return <Text style={styles.section}>{item.title}</Text>;
             if (item.kind === 'none') return <Text style={styles.none}>{item.text}</Text>;
+            if (item.kind === 'searchAll') {
+              return (
+                <Pressable style={({ pressed }) => [styles.searchAll, pressed && { opacity: 0.7 }]} onPress={() => setScope('all')}>
+                  <Ionicons name="globe-outline" size={20} color={colors.accent} />
+                  <Text style={styles.searchAllText}>{tr('Szukaj „{query}” w bazie miejsc świata', { query: item.query })}</Text>
+                  <Ionicons name="chevron-forward" size={18} color={colors.accent} />
+                </Pressable>
+              );
+            }
             if (item.kind === 'catalog') {
               const e = item.entry;
               return (
@@ -175,7 +237,7 @@ export default function SitesScreen() {
                   <View style={{ flex: 1 }}>
                     <Text style={styles.name}>{e.name}</Text>
                     <Text style={styles.meta}>
-                      {[e.country, typeLabel(e.type), e.maxDepth ? `do ${e.maxDepth} m` : null, item.km !== null ? formatDistance(item.km) : null]
+                      {[e.country, typeLabel(e.type), e.maxDepth ? tr('do {maxDepth} m', { maxDepth: e.maxDepth }) : null, item.km !== null ? formatDistance(item.km) : null]
                         .filter(Boolean)
                         .join(' · ')}
                     </Text>
@@ -196,9 +258,9 @@ export default function SitesScreen() {
                   <Text style={styles.name}>{item.site.name}</Text>
                   <Text style={styles.meta}>
                     {[
-                      item.site.lat === null ? 'brak GPS' : null,
+                      item.site.lat === null ? tr('brak GPS') : null,
                       item.site.region,
-                      `${item.site.diveCount} nurk.`,
+                      tr('{n} nurk.', { n: item.site.diveCount }),
                       item.site.lastDive ? `ostatnio ${formatDate(item.site.lastDive)}` : null,
                       item.km !== null ? formatDistance(item.km) : null,
                     ]
@@ -251,9 +313,22 @@ const styles = StyleSheet.create({
   flag: { fontSize: 22, width: 26, textAlign: 'center' },
   addBtn: { backgroundColor: colors.accent, borderRadius: 16, width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
   footer: { color: colors.muted, fontSize: 11, textAlign: 'center', marginTop: space.l, opacity: 0.7 },
-  toggle: { flexDirection: 'row', marginLeft: space.l, backgroundColor: colors.surface, borderRadius: 10, padding: 3, gap: 3 },
-  toggleItem: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 5, paddingHorizontal: 10, borderRadius: 8 },
-  toggleActive: { backgroundColor: colors.accent },
-  toggleText: { color: colors.muted, fontSize: 13, fontWeight: '700' },
+  modeToggle: { marginLeft: space.l, minWidth: 190 },
+  listScope: { paddingHorizontal: space.l, paddingTop: space.s },
+  mapScope: { paddingHorizontal: space.l, paddingVertical: space.s, backgroundColor: colors.background },
+  scope: {},
+  emptyButtons: { gap: space.s, alignSelf: 'stretch' },
+  searchAll: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.m,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: colors.accent,
+    padding: space.m,
+    marginTop: space.s,
+  },
+  searchAllText: { flex: 1, color: colors.accent, fontSize: 15, fontWeight: '600' },
   headerRight: { flexDirection: 'row', alignItems: 'center', gap: space.l, paddingHorizontal: space.l },
 });

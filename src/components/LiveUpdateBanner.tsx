@@ -10,6 +10,8 @@ import { diag } from '@/diagnostics';
 import { colors, space } from '@/theme';
 import { APK_URL, APP_VERSION } from '@/version';
 
+import { tr } from '@/i18n';
+
 const REPO = 'DavIT-Futures/SafetyStop';
 const CHANGELOG_URL = `https://raw.githubusercontent.com/${REPO}/main/src/data/changelog.json`;
 const RELEASE_URL = `https://api.github.com/repos/${REPO}/releases/latest`;
@@ -111,23 +113,23 @@ export function LiveUpdateBanner() {
     banner = {
       key: `apk-${remote.apkBuild}`,
       icon: 'download-outline',
-      title: `Nowy APK: ${remote.apkName ?? `build ${remote.apkBuild}`}`,
-      text: 'Ta wersja wymaga instalacji nowego pliku.',
-      action: { label: 'Pobierz', run: () => Linking.openURL(APK_URL) },
+      title: tr('Nowy APK: {v}', { v: remote.apkName ?? `build ${remote.apkBuild}` }),
+      text: tr('Ta wersja wymaga instalacji nowego pliku.'),
+      action: { label: tr('Pobierz'), run: () => Linking.openURL(APK_URL) },
     };
   } else if (isUpdatePending) {
     banner = {
       key: `ota-${downloadedUpdate?.updateId ?? 'pending'}`,
       icon: 'sparkles',
-      title: remoteVersion ? `Nowa wersja ${remoteVersion} gotowa` : 'Nowa wersja gotowa',
+      title: remoteVersion ? tr('Nowa wersja {remoteVersion} gotowa', { remoteVersion }) : tr('Nowa wersja gotowa'),
       text: remoteVersion ? remote?.title ?? null : null,
-      action: { label: 'Uruchom ponownie', run: () => Updates.reloadAsync().catch(() => {}) },
+      action: { label: tr('Uruchom ponownie'), run: () => Updates.reloadAsync().catch(() => {}) },
     };
   } else if (isDownloading) {
     banner = {
       key: `dl-${availableUpdate?.updateId ?? ''}`,
       icon: 'sparkles',
-      title: remoteVersion ? `Pobieram wersję ${remoteVersion}…` : 'Pobieram nową wersję…',
+      title: remoteVersion ? tr('Pobieram wersję {remoteVersion}…', { remoteVersion }) : tr('Pobieram nową wersję…'),
       text: null,
       busy: true,
     };

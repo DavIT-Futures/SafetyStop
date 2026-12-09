@@ -17,6 +17,8 @@ import { describe } from '@/diagnosticsMessages';
 import { formatTimestamp } from '@/dive/summary';
 import { colors, space } from '@/theme';
 
+import { tr } from '@/i18n';
+
 type Phase = 'idle' | 'scanning' | 'downloading';
 type LiveWarning = { title: string; severity: 'info' | 'warning' | 'error'; count: number };
 
@@ -117,7 +119,7 @@ export default function SyncScreen() {
     setStatus('');
     autoTarget.current = target ?? null;
     if (!(await requestBluetoothPermissions())) {
-      setStatus('Brak uprawnień do Bluetooth. Włącz je w ustawieniach telefonu.');
+      setStatus(tr('Brak uprawnień do Bluetooth. Włącz je w ustawieniach telefonu.'));
       return;
     }
     try {
@@ -127,7 +129,7 @@ export default function SyncScreen() {
       return;
     }
     setPhase('scanning');
-    setStatus(target ? `Szukam ${target}… Włącz Bluetooth w komputerze nurkowym.` : 'Szukam komputera… Włącz Bluetooth w komputerze nurkowym.');
+    setStatus(target ? tr('Szukam {target}… Włącz Bluetooth w komputerze nurkowym.', { target }) : tr('Szukam komputera… Włącz Bluetooth w komputerze nurkowym.'));
     stopScan.current = scanForDiveComputers(
       (c) => {
         if (autoTarget.current && c.bleName === autoTarget.current) {
@@ -138,14 +140,14 @@ export default function SyncScreen() {
       },
       (e) => {
         endScan();
-        setStatus(`Błąd skanowania: ${e.message}`);
+        setStatus(tr('Błąd skanowania: {message}', { message: e.message }));
         setPhase('idle');
       },
     );
     scanTimer.current = setTimeout(() => {
       endScan();
       setPhase('idle');
-      setStatus('Nie znaleziono komputera. Sprawdź, czy ma włączony Bluetooth, i spróbuj ponownie.');
+      setStatus(tr('Nie znaleziono komputera. Sprawdź, czy ma włączony Bluetooth, i spróbuj ponownie.'));
     }, SCAN_TIMEOUT_MS);
   };
 
@@ -170,32 +172,32 @@ export default function SyncScreen() {
                   <Text style={styles.deviceName}>{deviceLabel(d)}</Text>
                   <Text style={styles.meta}>
                     {d.name ? `${d.model} · ${d.bleName}` : d.bleName}
-                    {d.lastSync ? ` · ostatnio ${formatTimestamp(d.lastSync)}` : ''}
+                    {d.lastSync ? tr(' · ostatnio {timestamp}', { timestamp: formatTimestamp(d.lastSync) }) : ''}
                   </Text>
                 </View>
               </View>
-              <Button title={fullResync ? 'Zgraj wszystko od nowa' : 'Zgraj nowe nurkowania'} icon="sync" onPress={() => scan(d.bleName)} />
+              <Button title={fullResync ? tr('Zgraj wszystko od nowa') : tr('Zgraj nowe nurkowania')} icon="sync" onPress={() => scan(d.bleName)} />
             </Card>
           ))}
           <Button
-            title={known.length ? 'Inny komputer' : 'Szukaj komputera nurkowego'}
+            title={known.length ? tr('Inny komputer') : tr('Szukaj komputera nurkowego')}
             icon="bluetooth"
             variant={known.length ? 'secondary' : 'primary'}
             onPress={() => scan()}
           />
           <Pressable onPress={() => router.push('/computers')} style={styles.toggle}>
             <Ionicons name="list-outline" size={20} color={colors.muted} />
-            <Text style={styles.toggleText}>Obsługiwane komputery ({COMPUTER_COUNT}): Aqualung, Shearwater, Suunto, Mares, Scubapro…</Text>
+            <Text style={styles.toggleText}>{tr('Obsługiwane komputery ({COMPUTER_COUNT}): Aqualung, Shearwater, Suunto, Mares, Scubapro…', { COMPUTER_COUNT })}</Text>
           </Pressable>
           {known.length ? (
             <Pressable onPress={() => setFullResync((v) => !v)} style={styles.toggle}>
               <Ionicons name={fullResync ? 'checkbox' : 'square-outline'} size={20} color={colors.muted} />
-              <Text style={styles.toggleText}>Zgraj wszystkie nurkowania od nowa (nie tylko nowe)</Text>
+              <Text style={styles.toggleText}>{tr('Zgraj wszystkie nurkowania od nowa (nie tylko nowe)')}</Text>
             </Pressable>
           ) : null}
         </>
       ) : (
-        <Button title="Anuluj" icon="close" variant="secondary" onPress={() => {
+        <Button title={tr('Anuluj')} icon="close" variant="secondary" onPress={() => {
           endScan();
           if (download.current) download.current.cancel();
           else setPhase('idle');
@@ -217,7 +219,7 @@ export default function SyncScreen() {
               </View>
               <Text style={styles.meta}>
                 {c.bleName}
-                {c.rssi !== null ? ` · sygnał ${c.rssi} dBm` : ''}
+                {c.rssi !== null ? tr(' · sygnał {rssi} dBm', { rssi: c.rssi }) : ''}
               </Text>
             </Card>
           ))}
@@ -231,11 +233,9 @@ export default function SyncScreen() {
           </View>
           <View style={styles.countsRow}>
             <Text style={styles.count}>{Math.round(progress * 100)}%</Text>
-            <Text style={styles.count}>
-              zgrane: {counts.received} · nowe: {counts.added}
-            </Text>
+            <Text style={styles.count}>{tr('zgrane: {received} · nowe: {added}', { received: counts.received, added: counts.added })}</Text>
           </View>
-          <Text style={styles.hint}>Trzymaj zegarek blisko telefonu i nie wyłączaj ekranu.</Text>
+          <Text style={styles.hint}>{tr('Trzymaj zegarek blisko telefonu i nie wyłączaj ekranu.')}</Text>
         </Card>
       ) : null}
 
@@ -253,7 +253,7 @@ export default function SyncScreen() {
 
       {phase === 'idle' && report ? (
         <>
-          <SectionTitle>Ostatnie zgrywanie</SectionTitle>
+          <SectionTitle>{tr('Ostatnie zgrywanie')}</SectionTitle>
           <Card onPress={() => router.push('/diagnostics')}>
             <View style={styles.reportHead}>
               <Ionicons name={report.ok ? 'checkmark-circle' : 'alert-circle'} size={22} color={report.ok ? colors.accent : colors.error} />
@@ -264,10 +264,10 @@ export default function SyncScreen() {
             </Text>
             <View style={styles.badges}>
               <Badge text={`nowe ${report.added}`} tone="accent" />
-              {report.warnings ? <Badge text={`ostrzeżenia ${report.warnings}`} tone="warning" /> : null}
-              {report.errors ? <Badge text={`błędy ${report.errors}`} tone="error" /> : null}
+              {report.warnings ? <Badge text={tr('ostrzeżenia {warnings}', { warnings: report.warnings })} tone="warning" /> : null}
+              {report.errors ? <Badge text={tr('błędy {errors}', { errors: report.errors })} tone="error" /> : null}
             </View>
-            <Text style={styles.link}>Diagnostyka →</Text>
+            <Text style={styles.link}>{tr('Diagnostyka →')}</Text>
           </Card>
         </>
       ) : null}

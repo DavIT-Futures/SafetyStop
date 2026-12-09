@@ -7,6 +7,19 @@ https://davit-futures.github.io/SafetyStop/#wersje
 
 Numeracja: `1.1.x` = build APK 1.1.0 + aktualizacje w tle (x). Pierwsze buildy miały domyślny numer 1.0.0 z szablonu, dlatego 0.2.0 jest późniejsza.
 
+## 1.3.0 — Polski i angielski, Moje / Wszystkie miejsca
+
+_2026-12-09 · aktualizacja w tle_
+
+- Język aplikacji: polski albo angielski (Więcej → Ustawienia), domyślnie język telefonu
+- Strona projektu po polsku i po angielsku, z przełącznikiem PL / EN
+- Miejsca: przełącznik Moje / Wszystkie. Domyślnie widać tylko Twoje miejsca, baza świata po przełączeniu albo z wyszukiwania
+- W trybie Wszystkie bez wpisywania nazwy: miejsca w pobliżu
+- Mapa pokazuje bazę świata tylko w trybie Wszystkie
+- Nowe przełączniki w stylu pigułek (Lista / Mapa, Moje / Wszystkie, wygląd, język)
+- Ustawienia na górze ekranu Więcej: język i wygląd bez okienek
+- Nazwy krajów, miesięcy i dni tygodnia po angielsku w wersji angielskiej
+
 ## 1.2.1 — Włączone logowanie Google
 
 _2026-12-08 · aktualizacja w tle_

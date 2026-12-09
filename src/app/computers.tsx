@@ -6,6 +6,8 @@ import { normalizeName } from '@/data/catalog';
 import { COMPUTER_COUNT, COMPUTERS, STATUS, SupportStatus } from '@/data/computers';
 import { colors, space } from '@/theme';
 
+import { tr } from '@/i18n';
+
 const ORDER: SupportStatus[] = ['tested', 'expected', 'experimental', 'unsupported'];
 const TONE: Record<SupportStatus, string> = {
   tested: colors.accent,
@@ -36,10 +38,7 @@ export default function ComputersScreen() {
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-      <Text style={styles.lead}>
-        {COMPUTER_COUNT} komputerów nurkowych z Bluetooth od {COMPUTERS.length} producentów. Protokoły pochodzą z libdivecomputer (tej samej
-        biblioteki, której używa Subsurface).
-      </Text>
+      <Text style={styles.lead}>{tr('{COMPUTER_COUNT} komputerów nurkowych z Bluetooth od {length} producentów. Protokoły pochodzą z libdivecomputer (tej samej biblioteki, której używa Subsurface).', { COMPUTER_COUNT, length: COMPUTERS.length })}</Text>
       <View style={styles.legend}>
         {ORDER.map((s) => (
           <Pressable key={s} onPress={() => setOpen(open === s ? null : s)} style={styles.legendItem}>
@@ -51,7 +50,7 @@ export default function ComputersScreen() {
       <TextInput
         value={query}
         onChangeText={setQuery}
-        placeholder="Szukaj modelu: Perdix, Genius, G2…"
+        placeholder={tr('Szukaj modelu: Perdix, Genius, G2…')}
         placeholderTextColor={colors.muted}
         style={styles.search}
         autoCorrect={false}
@@ -71,10 +70,7 @@ export default function ComputersScreen() {
           </View>
         </Card>
       ))}
-      <Text style={styles.footer}>
-        Masz komputer oznaczony jako eksperymentalny? Spróbuj zgrać nurkowania. Jeśli się nie uda, w Diagnostyce włącz szczegółowy log, spróbuj
-        ponownie i udostępnij log: z niego da się dodać obsługę.
-      </Text>
+      <Text style={styles.footer}>{tr('Masz komputer oznaczony jako eksperymentalny? Spróbuj zgrać nurkowania. Jeśli się nie uda, w Diagnostyce włącz szczegółowy log, spróbuj ponownie i udostępnij log: z niego da się dodać obsługę.')}</Text>
     </ScrollView>
   );
 }

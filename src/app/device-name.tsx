@@ -7,7 +7,9 @@ import { deviceLabel, listDevices, renameDevice } from '@/db/database';
 import { useQuery } from '@/db/store';
 import { colors, space } from '@/theme';
 
-const SUGGESTIONS = ['Mój zegarek', 'Zegarek żony', 'Zapasowy', 'Wypożyczony'];
+import { tr } from '@/i18n';
+
+const SUGGESTIONS = [tr('Mój zegarek'), tr('Zegarek żony'), tr('Zapasowy'), tr('Wypożyczony')];
 
 /** Gives a dive computer the user's own name. */
 export default function DeviceNameScreen() {
@@ -25,7 +27,7 @@ export default function DeviceNameScreen() {
 
   return (
     <View style={styles.screen}>
-      <Text style={styles.label}>Nazwa komputera</Text>
+      <Text style={styles.label}>{tr('Nazwa komputera')}</Text>
       <TextInput
         value={value}
         onChangeText={setName}
@@ -45,10 +47,10 @@ export default function DeviceNameScreen() {
         ))}
       </View>
       <Text style={styles.hint}>
-        {device.model} · nr {device.serial ?? '–'} · {device.imported ? 'z plików DiverLog+' : `Bluetooth ${device.bleName}`}
+        {device.model}{' '}{tr('· nr')}{' '}{device.serial ?? '–'} · {device.imported ? tr('z plików DiverLog+') : tr('Bluetooth {bleName}', { bleName: device.bleName })}
       </Text>
-      <Button title="Zapisz" icon="checkmark" onPress={() => save(value)} />
-      {device.name ? <Button title="Przywróć nazwę modelu" variant="secondary" onPress={() => save(null)} /> : null}
+      <Button title={tr('Zapisz')} icon="checkmark" onPress={() => save(value)} />
+      {device.name ? <Button title={tr('Przywróć nazwę modelu')} variant="secondary" onPress={() => save(null)} /> : null}
     </View>
   );
 }

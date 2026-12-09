@@ -11,6 +11,8 @@ import type { RawDive, RawSample } from '@modules/dive-computer';
 
 import type { DiveCloudDive } from './divecloud';
 
+import { tr } from '@/i18n';
+
 export type ZxuDive = DiveCloudDive & { serial: string | null; duid: string | null };
 
 const tag = (s: string, name: string) => {
@@ -32,7 +34,7 @@ export function isZxu(text: string): boolean {
 
 export function parseZxu(text: string, source: string): ZxuDive {
   const dt = tag(text, 'DIVE_DT') ?? /^ZDH\|[^|]*\|[^|]*\|[^|]*\|[^|]*\|(\d{14})/m.exec(text)?.[1] ?? null;
-  if (!dt || !/^\d{12,14}$/.test(dt)) throw new Error('Plik ZXU bez daty nurkowania.');
+  if (!dt || !/^\d{12,14}$/.test(dt)) throw new Error(tr('Plik ZXU bez daty nurkowania.'));
   const at = `${dt.slice(0, 4)}-${dt.slice(4, 6)}-${dt.slice(6, 8)}T${dt.slice(8, 10)}:${dt.slice(10, 12)}:${dt.slice(12, 14) || '00'}`;
 
   const loc = tag(text, 'LOCATION');

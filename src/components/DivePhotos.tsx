@@ -10,6 +10,8 @@ import { useQuery } from '@/db/store';
 import { diag } from '@/diagnostics';
 import { colors, space } from '@/theme';
 
+import { tr } from '@/i18n';
+
 /** Degrees from EXIF (number, "12.3" or [deg, min, sec]) with N/S/E/W reference. */
 function exifCoord(value: unknown, ref: unknown): number | null {
   let deg: number;
@@ -64,7 +66,7 @@ export function DivePhotos({ diveId, hasGps }: { diveId: number; hasGps: boolean
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     if (gpsFromPhoto && !hasGps) {
       await setDiveGps([diveId], gpsFromPhoto.lat, gpsFromPhoto.lon, 'photo');
-      Alert.alert('Położenie ze zdjęcia', 'Zdjęcie miało współrzędne GPS, więc zapisałem je jako położenie nurkowania. Zobacz podpowiedzi miejsc wyżej.');
+      Alert.alert(tr('Położenie ze zdjęcia'), tr('Zdjęcie miało współrzędne GPS, więc zapisałem je jako położenie nurkowania. Zobacz podpowiedzi miejsc wyżej.'));
     }
   };
 
@@ -81,22 +83,22 @@ export function DivePhotos({ diveId, hasGps }: { diveId: number; hasGps: boolean
         if (!r.canceled) await save(r.assets);
       }
     } catch (e) {
-      Alert.alert('Zdjęcia', (e as Error).message);
+      Alert.alert(tr('Zdjęcia'), (e as Error).message);
     }
   };
 
   const add = () =>
-    Alert.alert('Dodaj zdjęcia', undefined, [
-      { text: 'Z galerii', onPress: () => pick('library') },
-      { text: 'Zrób zdjęcie', onPress: () => pick('camera') },
-      { text: 'Anuluj', style: 'cancel' },
+    Alert.alert(tr('Dodaj zdjęcia'), undefined, [
+      { text: tr('Z galerii'), onPress: () => pick('library') },
+      { text: tr('Zrób zdjęcie'), onPress: () => pick('camera') },
+      { text: tr('Anuluj'), style: 'cancel' },
     ]);
 
   const remove = (p: Photo) =>
-    Alert.alert('Usunąć zdjęcie?', 'Zostanie usunięte z logbooka (oryginał w galerii zostaje).', [
-      { text: 'Anuluj', style: 'cancel' },
+    Alert.alert(tr('Usunąć zdjęcie?'), tr('Zostanie usunięte z logbooka (oryginał w galerii zostaje).'), [
+      { text: tr('Anuluj'), style: 'cancel' },
       {
-        text: 'Usuń',
+        text: tr('Usuń'),
         style: 'destructive',
         onPress: async () => {
           const uri = await deletePhoto(p.id);
@@ -122,7 +124,7 @@ export function DivePhotos({ diveId, hasGps }: { diveId: number; hasGps: boolean
         ))}
         <Pressable onPress={add} style={({ pressed }) => [styles.add, pressed && { opacity: 0.7 }]}>
           <Ionicons name="camera-outline" size={26} color={colors.accent} />
-          <Text style={styles.addText}>Dodaj</Text>
+          <Text style={styles.addText}>{tr('Dodaj')}</Text>
         </Pressable>
       </ScrollView>
 

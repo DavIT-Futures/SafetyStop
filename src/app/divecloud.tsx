@@ -28,6 +28,8 @@ import {
 import { isZxu, parseZxu, ZxuDive } from '@/import/zxu';
 import { colors, space } from '@/theme';
 
+import { tr } from '@/i18n';
+
 type WebViewHandle = { injectJavaScript: (js: string) => void; goBack: () => void };
 type WebViewProps = {
   ref?: Ref<WebViewHandle>;
@@ -217,7 +219,7 @@ export default function DiveCloudScreen() {
   const startCrawl = () => {
     if (mine.length) return startFiles();
     if (!queue.current.length) {
-      Alert.alert('Otwórz listę nurkowań', 'Zaloguj się i przejdź do listy swoich nurkowań w DiveCloud, potem stuknij ponownie.');
+      Alert.alert(tr('Otwórz listę nurkowań'), tr('Zaloguj się i przejdź do listy swoich nurkowań w DiveCloud, potem stuknij ponownie.'));
       return;
     }
     diag('DIVECLOUD', `Crawl start: ${queue.current.length} links`);
@@ -253,16 +255,16 @@ export default function DiveCloudScreen() {
       const groups = await tripOffsets(plan.matches);
       setResult({
         lines: [
-          `Uzupełnione nurkowania: ${r.times} (GPS: ${r.gps}, miejsca: ${r.sites})`,
-          r.addedOwn ? `Dodane brakujące z Twojego zegarka: ${r.addedOwn}` : '',
-          r.addedOther ? `Dodane z innych zegarków: ${r.addedOther} (w Logbooku przełącznik „Inne zegarki”)` : '',
-          r.sitesFound ? `GPS znaleziony po nazwie miejsca: ${r.sitesFound}` : '',
+          tr('Uzupełnione nurkowania: {times} (GPS: {gps}, miejsca: {sites})', { times: r.times, gps: r.gps, sites: r.sites }),
+          r.addedOwn ? tr('Dodane brakujące z Twojego zegarka: {addedOwn}', { addedOwn: r.addedOwn }) : '',
+          r.addedOther ? tr('Dodane z innych zegarków: {addedOther} (w Logbooku przełącznik „Inne zegarki”)', { addedOther: r.addedOther }) : '',
+          r.sitesFound ? tr('GPS znaleziony po nazwie miejsca: {sitesFound}', { sitesFound: r.sitesFound }) : '',
         ].filter(Boolean),
         groups,
       });
     } catch (e) {
       diag('DIVECLOUD', `Save failed: ${(e as Error).message}`);
-      setResult({ lines: [`Błąd: ${(e as Error).message}`, 'Logbook ma kopię sprzed importu (Więcej → Kopie zapasowe).'], groups: [] });
+      setResult({ lines: [tr('Błąd: {message}', { message: (e as Error).message }), tr('Logbook ma kopię sprzed importu (Więcej → Kopie zapasowe).')], groups: [] });
     } finally {
       setProgress(null);
       setSaving(false);
@@ -278,44 +280,39 @@ export default function DiveCloudScreen() {
         {progress ? (
           <>
             <Text style={styles.bigNumber}>{remaining}</Text>
-            <Text style={styles.bigLabel}>nurkowań do zapisania</Text>
+            <Text style={styles.bigLabel}>{tr('nurkowań do zapisania')}</Text>
             <View style={styles.bar}>
               <View style={[styles.barFill, { width: `${Math.round(pct * 100)}%` }]} />
             </View>
             <Text style={styles.phase}>{progress.phase}</Text>
-            <Text style={styles.hint}>Nie zamykaj aplikacji. Przed zapisem zrobiłem kopię logbooka.</Text>
+            <Text style={styles.hint}>{tr('Nie zamykaj aplikacji. Przed zapisem zrobiłem kopię logbooka.')}</Text>
           </>
         ) : result ? (
           <>
             <Ionicons name="checkmark-circle" size={64} color={colors.accent} />
-            <Text style={styles.doneTitle}>Zapisano</Text>
+            <Text style={styles.doneTitle}>{tr('Zapisano')}</Text>
             {result.lines.map((l) => (
               <Text key={l} style={styles.doneLine}>
                 {l}
               </Text>
             ))}
-            <Text style={styles.hint}>
-              Twoje ręczne GPS, miejsca i notatki zostały bez zmian. Podobne nurkowania znajdziesz w „Potencjalne duplikaty”.
-            </Text>
+            <Text style={styles.hint}>{tr('Twoje ręczne GPS, miejsca i notatki zostały bez zmian. Podobne nurkowania znajdziesz w „Potencjalne duplikaty”.')}</Text>
             {rest ? (
               <View style={styles.offsetBox}>
-                <Text style={styles.doneLine}>
-                  Zegarek różni się od telefonu ({result.groups.map((g) => formatOffset(g.offsetMin)).join(', ')}). Poprawić tak samo {rest}{' '}
-                  nurkowań z tych wyjazdów, których nie ma w DiveCloud?
-                </Text>
+                <Text style={styles.doneLine}>{tr('Zegarek różni się od telefonu ({join}). Poprawić tak samo {rest}  nurkowań z tych wyjazdów, których nie ma w DiveCloud?', { join: result.groups.map((g) => formatOffset(g.offsetMin)).join(', '), rest })}</Text>
                 <View style={styles.buttons}>
                   <View style={{ flex: 1 }}>
-                    <Button title="Nie" variant="secondary" onPress={() => setResult({ ...result, groups: [] })} />
+                    <Button title={tr('Nie')} variant="secondary" onPress={() => setResult({ ...result, groups: [] })} />
                   </View>
                   <View style={{ flex: 1 }}>
                     <Button
-                      title={`Popraw (${rest})`}
+                      title={tr('Popraw ({rest})', { rest })}
                       loading={fixing}
                       onPress={async () => {
                         setFixing(true);
                         await applyTripOffsets(result.groups);
                         setFixing(false);
-                        setResult({ ...result, groups: [], lines: [...result.lines, `Poprawione godziny: ${rest}`] });
+                        setResult({ ...result, groups: [], lines: [...result.lines, tr('Poprawione godziny: {rest}', { rest })] });
                       }}
                     />
                   </View>
@@ -324,10 +321,10 @@ export default function DiveCloudScreen() {
             ) : (
               <View style={[styles.buttons, { alignSelf: 'stretch' }]}>
                 <View style={{ flex: 1 }}>
-                  <Button title="Logbook" icon="book-outline" variant="secondary" onPress={() => router.replace('/logbook')} />
+                  <Button title={tr('Logbook')} icon="book-outline" variant="secondary" onPress={() => router.replace('/logbook')} />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Button title="Gotowe" icon="checkmark" onPress={() => router.back()} />
+                  <Button title={tr('Gotowe')} icon="checkmark" onPress={() => router.back()} />
                 </View>
               </View>
             )}
@@ -367,31 +364,31 @@ export default function DiveCloudScreen() {
           <View style={{ flex: 1 }}>
             <Text style={styles.title}>
               {found.size
-                ? `Pobrane: ${found.size} · pasuje: ${matched.length} (${withGps} z GPS) · nowe: ${plan.addOwn.length}${addOther ? ` · inne zegarki: ${addOther}` : ''}`
-                : 'Zaloguj się do DiveCloud'}
+                ? tr('Pobrane: {size} · pasuje: {length} ({withGps} z GPS) · nowe: {length2}{v}', { size: found.size, length: matched.length, withGps, length2: plan.addOwn.length, v: addOther ? tr(' · inne zegarki: {addOther}', { addOther }) : '' })
+                : tr('Zaloguj się do DiveCloud')}
             </Text>
             <Text style={styles.hint}>
               {needForm
-                ? 'Pobierz jedno dowolne nurkowanie ręcznie (Options przy nurkowaniu → Download). Potem reszta pobierze się sama.'
+                ? tr('Pobierz jedno dowolne nurkowanie ręcznie (Options przy nurkowaniu → Download). Potem reszta pobierze się sama.')
                 : fileRun && fileRun.done < fileRun.total
-                  ? `Pobieram nurkowania ${fileRun.done}/${fileRun.total}…`
+                  ? tr('Pobieram nurkowania {done}/{total}…', { done: fileRun.done, total: fileRun.total })
                   : crawl && crawl.done < crawl.total
-                    ? `Przeglądam strony ${crawl.done}/${crawl.total}…`
+                    ? tr('Przeglądam strony {done}/{total}…', { done: crawl.done, total: crawl.total })
                     : found.size
-                      ? `Dopasowanie po czasie trwania i głębokości.${fileRun?.failed ? ` Nieudane: ${fileRun.failed}.` : ''}`
+                      ? tr('Dopasowanie po czasie trwania i głębokości.{v}', { v: fileRun?.failed ? tr(' Nieudane: {failed}.', { failed: fileRun.failed }) : '' })
                       : mine.length
-                        ? `Na liście ${mine.length} nurkowań (${serialCounts.map(([s, n]) => `zegarek ${s}: ${n}`).join(', ')}). Stuknij „Pobierz wszystkie”.`
-                        : 'Konto DiverLog+. Potem otwórz listę nurkowań i stuknij „Pobierz wszystkie”. Hasło wpisujesz tylko na stronie DiveCloud.'}
+                        ? tr('Na liście {length} nurkowań ({join}). Stuknij „Pobierz wszystkie”.', { length: mine.length, join: serialCounts.map(([s, n]) => tr('zegarek {s}: {n}', { s, n })).join(', ') })
+                        : tr('Konto DiverLog+. Potem otwórz listę nurkowań i stuknij „Pobierz wszystkie”. Hasło wpisujesz tylko na stronie DiveCloud.')}
             </Text>
           </View>
           {loading || crawling ? <ActivityIndicator color={colors.accent} /> : null}
         </View>
         <View style={styles.buttons}>
           <View style={{ flex: 1 }}>
-            <Button title="Pobierz wszystkie" icon="cloud-download-outline" variant="secondary" onPress={startCrawl} disabled={crawling} />
+            <Button title={tr('Pobierz wszystkie')} icon="cloud-download-outline" variant="secondary" onPress={startCrawl} disabled={crawling} />
           </View>
           <View style={{ flex: 1 }}>
-            <Button title={`Zapisz (${toSave})`} icon="checkmark" onPress={save} disabled={!toSave || crawling} loading={saving} />
+            <Button title={tr('Zapisz ({toSave})', { toSave })} icon="checkmark" onPress={save} disabled={!toSave || crawling} loading={saving} />
           </View>
         </View>
       </View>

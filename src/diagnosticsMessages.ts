@@ -1,3 +1,4 @@
+import { tr } from '@/i18n';
 /**
  * Turns raw log lines (libdivecomputer, BLE, app) into short, friendly
  * explanations grouped by kind, for the diagnostics screen.
@@ -28,70 +29,70 @@ const KNOWN: Known[] = [
   {
     pattern: /Profiles are not continuous/,
     severity: 'info',
-    title: 'Przerwy między profilami w pamięci',
+    title: tr('Przerwy między profilami w pamięci'),
     explanation:
-      'i330R zapisuje każde nurkowanie w osobnym bloku pamięci, a resztę bloku wypełnia pustymi bajtami. Biblioteka to odnotowuje, ale dane są kompletne. Nic nie trzeba robić.',
+      tr('i330R zapisuje każde nurkowanie w osobnym bloku pamięci, a resztę bloku wypełnia pustymi bajtami. Biblioteka to odnotowuje, ale dane są kompletne. Nic nie trzeba robić.'),
   },
   {
     pattern: /Access denied, (no|invalid) access code|Unexpected response code \(13\)/,
     severity: 'info',
-    title: 'Parowanie PIN-em',
-    explanation: 'Komputer nie znał jeszcze telefonu (albo parowanie wygasło), więc poprosił o PIN. To normalne przy pierwszym połączeniu.',
+    title: tr('Parowanie PIN-em'),
+    explanation: tr('Komputer nie znał jeszcze telefonu (albo parowanie wygasło), więc poprosił o PIN. To normalne przy pierwszym połączeniu.'),
   },
   {
     pattern: /Flash read at .* failed, retrying/,
     severity: 'warning',
-    title: 'Ponowiony odczyt pamięci',
+    title: tr('Ponowiony odczyt pamięci'),
     explanation:
-      'Chwilowy błąd transmisji Bluetooth. Odczyt został automatycznie powtórzony. Jeśli zgrywanie się skończyło, dane są kompletne. Pomaga trzymanie zegarka blisko telefonu.',
+      tr('Chwilowy błąd transmisji Bluetooth. Odczyt został automatycznie powtórzony. Jeśli zgrywanie się skończyło, dane są kompletne. Pomaga trzymanie zegarka blisko telefonu.'),
   },
   {
     pattern: /Skipping uninitialized logbook entry/,
     severity: 'info',
-    title: 'Pusty wpis w logbooku komputera',
-    explanation: 'Komputer ma niezapisany slot w pamięci logbooka. Pomijany, bez wpływu na dane.',
+    title: tr('Pusty wpis w logbooku komputera'),
+    explanation: tr('Komputer ma niezapisany slot w pamięci logbooka. Pomijany, bez wpływu na dane.'),
   },
   {
     pattern: /same timestamp ignored/,
     severity: 'info',
-    title: 'Powtórzona próbka profilu',
-    explanation: 'W profilu była podwójna próbka z tym samym czasem. Druga została pominięta.',
+    title: tr('Powtórzona próbka profilu'),
+    explanation: tr('W profilu była podwójna próbka z tym samym czasem. Druga została pominięta.'),
   },
   {
     pattern: /Komputer się rozłączył|Disconnected|disconnected/,
     severity: 'warning',
-    title: 'Komputer się rozłączył',
-    explanation: 'Połączenie Bluetooth zostało przerwane. Zgraj ponownie, zbliżając zegarek do telefonu. Zapisane już nurkowania zostają.',
+    title: tr('Komputer się rozłączył'),
+    explanation: tr('Połączenie Bluetooth zostało przerwane. Zgraj ponownie, zbliżając zegarek do telefonu. Zapisane już nurkowania zostają.'),
   },
   {
     pattern: /BLE notify error: Operation was cancelled/,
     severity: 'info',
-    title: 'Zamknięcie połączenia',
-    explanation: 'Aplikacja zakończyła nasłuch po zgraniu danych. To normalne.',
+    title: tr('Zamknięcie połączenia'),
+    explanation: tr('Aplikacja zakończyła nasłuch po zgraniu danych. To normalne.'),
   },
   {
     pattern: /timeout|Timeout/,
     severity: 'error',
-    title: 'Brak odpowiedzi komputera',
-    explanation: 'Komputer nie odpowiedział na czas. Sprawdź, czy Bluetooth w zegarku jest włączony, i spróbuj ponownie.',
+    title: tr('Brak odpowiedzi komputera'),
+    explanation: tr('Komputer nie odpowiedział na czas. Sprawdź, czy Bluetooth w zegarku jest włączony, i spróbuj ponownie.'),
   },
   {
     pattern: /BLE write/,
     severity: 'error',
-    title: 'Błąd wysyłania przez Bluetooth',
-    explanation: 'Telefon nie mógł wysłać polecenia do komputera. Spróbuj ponownie; jeśli się powtarza, wyłącz i włącz Bluetooth w telefonie.',
+    title: tr('Błąd wysyłania przez Bluetooth'),
+    explanation: tr('Telefon nie mógł wysłać polecenia do komputera. Spróbuj ponownie; jeśli się powtarza, wyłącz i włącz Bluetooth w telefonie.'),
   },
   {
     pattern: /^Failed: /,
     severity: 'error',
-    title: 'Zgrywanie nie powiodło się',
-    explanation: 'Zgrywanie zostało przerwane błędem. Szczegóły są w pełnym logu.',
+    title: tr('Zgrywanie nie powiodło się'),
+    explanation: tr('Zgrywanie zostało przerwane błędem. Szczegóły są w pełnym logu.'),
   },
   {
     pattern: /cancelled/,
     severity: 'info',
-    title: 'Przerwano',
-    explanation: 'Zgrywanie zostało przerwane przez użytkownika lub rozłączenie.',
+    title: tr('Przerwano'),
+    explanation: tr('Zgrywanie zostało przerwane przez użytkownika lub rozłączenie.'),
   },
 ];
 
@@ -109,10 +110,10 @@ function classify(message: string, tag: string): Known | null {
   const known = KNOWN.find((k) => k.pattern.test(message));
   if (known) return known;
   if (tag === 'E' || tag === 'JS-ERROR' || tag === 'JS-FATAL' || tag === 'CRASH') {
-    return { pattern: /./, severity: 'error', title: 'Błąd', explanation: 'Nieznany błąd. Udostępnij log, żeby go przeanalizować.' };
+    return { pattern: /./, severity: 'error', title: tr('Błąd'), explanation: tr('Nieznany błąd. Udostępnij log, żeby go przeanalizować.') };
   }
   if (tag === 'W') {
-    return { pattern: /./, severity: 'warning', title: 'Ostrzeżenie', explanation: 'Komunikat biblioteki libdivecomputer.' };
+    return { pattern: /./, severity: 'warning', title: tr('Ostrzeżenie'), explanation: tr('Komunikat biblioteki libdivecomputer.') };
   }
   return null;
 }

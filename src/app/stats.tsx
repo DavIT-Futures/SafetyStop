@@ -9,6 +9,8 @@ import { Bar, computeStats } from '@/dive/stats';
 import { formatDate, formatHours } from '@/dive/summary';
 import { colors, space } from '@/theme';
 
+import { tr } from '@/i18n';
+
 export default function StatsScreen() {
   const dives = useQuery(statsDives);
   const s = useMemo(() => (dives.data ? computeStats(dives.data) : null), [dives.data]);
@@ -17,7 +19,7 @@ export default function StatsScreen() {
   if (s.total === 0) {
     return (
       <View style={styles.screen}>
-        <Empty icon="stats-chart-outline" title="Brak nurkowań" text="Statystyki pojawią się po zgraniu nurkowań." />
+        <Empty icon="stats-chart-outline" title={tr('Brak nurkowań')} text={tr('Statystyki pojawią się po zgraniu nurkowań.')} />
       </View>
     );
   }
@@ -28,54 +30,52 @@ export default function StatsScreen() {
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <Card>
         <View style={styles.stats}>
-          <Stat label="nurkowań" value={String(s.total)} />
-          <Stat label="pod wodą" value={formatHours(s.totalSec)} />
-          <Stat label="dni nurkowych" value={String(s.days)} />
-          <Stat label="średnia głęb." value={s.avgDepth?.toFixed(1) ?? '–'} unit="m" />
-          <Stat label="średni czas" value={s.avgMin ? String(Math.round(s.avgMin)) : '–'} unit="min" />
-          <Stat label="na nitroksie" value={String(s.nitrox)} />
+          <Stat label={tr('nurkowań')} value={String(s.total)} />
+          <Stat label={tr('pod wodą')} value={formatHours(s.totalSec)} />
+          <Stat label={tr('dni nurkowych')} value={String(s.days)} />
+          <Stat label={tr('średnia głęb.')} value={s.avgDepth?.toFixed(1) ?? '–'} unit="m" />
+          <Stat label={tr('średni czas')} value={s.avgMin ? String(Math.round(s.avgMin)) : '–'} unit="min" />
+          <Stat label={tr('na nitroksie')} value={String(s.nitrox)} />
         </View>
       </Card>
 
-      <SectionTitle>Rekordy</SectionTitle>
+      <SectionTitle>{tr('Rekordy')}</SectionTitle>
       <View style={styles.group}>
-        <Record label="Najgłębsze" dive={s.deepest} value={(d) => `${d.maxDepth?.toFixed(1)} m`} />
-        <Record label="Najdłuższe" dive={s.longest} value={(d) => `${Math.round((d.durationSec ?? 0) / 60)} min`} />
-        <Record label="Najzimniejsze" dive={s.coldest} value={(d) => `${d.tempMin?.toFixed(0)}°C`} />
-        <Record label="Najcieplejsze" dive={s.warmest} value={(d) => `${d.tempMin?.toFixed(0)}°C`} />
-        <Record label="Najszybsze wynurzanie" dive={s.fastest} value={(d) => `${d.maxAscentRate?.toFixed(1)} m/min`} />
+        <Record label={tr('Najgłębsze')} dive={s.deepest} value={(d) => `${d.maxDepth?.toFixed(1)} m`} />
+        <Record label={tr('Najdłuższe')} dive={s.longest} value={(d) => `${Math.round((d.durationSec ?? 0) / 60)} min`} />
+        <Record label={tr('Najzimniejsze')} dive={s.coldest} value={(d) => `${d.tempMin?.toFixed(0)}°C`} />
+        <Record label={tr('Najcieplejsze')} dive={s.warmest} value={(d) => `${d.tempMin?.toFixed(0)}°C`} />
+        <Record label={tr('Najszybsze wynurzanie')} dive={s.fastest} value={(d) => `${d.maxAscentRate?.toFixed(1)} m/min`} />
       </View>
 
-      <SectionTitle>Wynurzanie</SectionTitle>
+      <SectionTitle>{tr('Wynurzanie')}</SectionTitle>
       <Card>
         <View style={styles.stats}>
-          <Stat label="z alarmem komputera" value={pct(s.withAlarm)} tone={s.withAlarm ? 'dive' : undefined} />
-          <Stat label="za szybkie (profil)" value={pct(s.withFast)} tone={s.withFast ? 'dive' : undefined} />
+          <Stat label={tr('z alarmem komputera')} value={pct(s.withAlarm)} tone={s.withAlarm ? 'dive' : undefined} />
+          <Stat label={tr('za szybkie (profil)')} value={pct(s.withFast)} tone={s.withFast ? 'dive' : undefined} />
           <Stat
-            label={`ostatnie ${s.last10Count}: z problemem`}
+            label={tr('ostatnie {last10Count}: z problemem', { last10Count: s.last10Count })}
             value={String(s.last10Fast)}
             tone={s.last10Fast ? 'dive' : undefined}
           />
         </View>
-        <Text style={styles.hint}>Porównaj ostatnie nurkowania z całością, żeby zobaczyć, czy wynurzasz się spokojniej.</Text>
+        <Text style={styles.hint}>{tr('Porównaj ostatnie nurkowania z całością, żeby zobaczyć, czy wynurzasz się spokojniej.')}</Text>
       </Card>
 
-      <SectionTitle>Lata</SectionTitle>
+      <SectionTitle>{tr('Lata')}</SectionTitle>
       <Bars items={s.years} />
 
       {s.countries.length ? (
         <>
-          <SectionTitle>Kraje</SectionTitle>
+          <SectionTitle>{tr('Kraje')}</SectionTitle>
           <Bars items={s.countryBars} />
         </>
       ) : null}
 
-      <SectionTitle>Najczęstsze miejsca</SectionTitle>
+      <SectionTitle>{tr('Najczęstsze miejsca')}</SectionTitle>
       {s.sites.length ? <Bars items={s.sites} /> : null}
       {s.unassigned ? (
-        <Text style={styles.hint}>
-          {s.unassigned} nurk. bez przypisanego miejsca: kraje i miejsca liczą się po ich przypisaniu.
-        </Text>
+        <Text style={styles.hint}>{tr('{unassigned} nurk. bez przypisanego miejsca: kraje i miejsca liczą się po ich przypisaniu.', { unassigned: s.unassigned })}</Text>
       ) : null}
     </ScrollView>
   );

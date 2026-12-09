@@ -11,9 +11,11 @@ import { formatOffset } from '@/import/divecloud';
 import { tripDiveIds } from '@/import/apply';
 import { colors, space } from '@/theme';
 
+import { tr } from '@/i18n';
+
 const diffMin = (a: string, b: string) => Math.round((Date.parse(a.slice(0, 19) + 'Z') - Date.parse(b.slice(0, 19) + 'Z')) / 60000);
 const shift = (w: string, min: number) => new Date(Date.parse(w.slice(0, 19) + 'Z') + min * 60000).toISOString().slice(0, 19);
-const SOURCE: Record<string, string> = { diverlog: 'DiverLog+', offset: 'różnica zegara', manual: 'poprawione ręcznie' };
+const SOURCE: Record<string, string> = { diverlog: 'DiverLog+', offset: tr('różnica zegara'), manual: tr('poprawione ręcznie') };
 
 /**
  * The dive's time: computer clock vs phone. When they differ and nothing is
@@ -42,14 +44,14 @@ export function DiveTimeCard({ dive }: { dive: DiveDetail }) {
     const n = await applyClockOffset(trip, min, 'offset');
     await chooseDiveTime(dive.id, 'phone');
     done();
-    Alert.alert('Gotowe', `Czas poprawiony o ${formatOffset(min)} dla ${n} nurk. z tego wyjazdu.`);
+    Alert.alert(tr('Gotowe'), tr('Czas poprawiony o {offset} dla {n} nurk. z tego wyjazdu.', { offset: formatOffset(min), n }));
   };
   const applyManual = async (scope: 'one' | 'trip') => {
     const n = await applyClockOffset(scope === 'one' ? [dive.id] : trip, offset, 'manual', true);
     done();
     setFixing(false);
     setOffset(0);
-    if (scope === 'trip') Alert.alert('Gotowe', `Czas poprawiony o ${formatOffset(offset)} dla ${n} nurk.`);
+    if (scope === 'trip') Alert.alert(tr('Gotowe'), tr('Czas poprawiony o {offset} dla {n} nurk.', { offset: formatOffset(offset), n }));
   };
 
   if (conflict) {
@@ -57,14 +59,14 @@ export function DiveTimeCard({ dive }: { dive: DiveDetail }) {
       <Card style={styles.warn}>
         <View style={styles.row}>
           <Ionicons name="warning" size={18} color={colors.warning} />
-          <Text style={styles.warnTitle}>Dwie różne godziny ({formatOffset(diff)})</Text>
+          <Text style={styles.warnTitle}>{tr('Dwie różne godziny ({offset})', { offset: formatOffset(diff) })}</Text>
         </View>
-        <Text style={styles.hint}>Która jest prawdziwa? Do czasu wyboru pokazuję godzinę z telefonu.</Text>
-        <Choice icon="phone-portrait-outline" label={`Telefon · ${SOURCE[dive.phoneTimeSource ?? ''] ?? 'telefon'}`} time={phone!} onPress={() => choose('phone')} />
-        <Choice icon="watch-outline" label="Zegarek (komputer)" time={watch} onPress={() => choose('watch')} />
+        <Text style={styles.hint}>{tr('Która jest prawdziwa? Do czasu wyboru pokazuję godzinę z telefonu.')}</Text>
+        <Choice icon="phone-portrait-outline" label={tr('Telefon · {v}', { v: SOURCE[dive.phoneTimeSource ?? ''] ?? 'telefon' })} time={phone!} onPress={() => choose('phone')} />
+        <Choice icon="watch-outline" label={tr('Zegarek (komputer)')} time={watch} onPress={() => choose('watch')} />
         {tripOpen > 0 ? (
           <Button
-            title={`Telefon dla całego wyjazdu (${tripOpen + 1} nurk., ${formatOffset(diff)})`}
+            title={tr('Telefon dla całego wyjazdu ({v} nurk., {offset})', { v: tripOpen + 1, offset: formatOffset(diff) })}
             icon="checkmark-done"
             variant="secondary"
             onPress={() => applyTrip(diff)}
@@ -85,13 +87,12 @@ export function DiveTimeCard({ dive }: { dive: DiveDetail }) {
         <Ionicons name="create-outline" size={16} color={colors.muted} />
       </Pressable>
       {usesPhone ? (
-        <Text style={styles.hint}>
-          Czas z telefonu ({SOURCE[dive.phoneTimeSource ?? ''] ?? 'telefon'}). Zegarek: {formatTime(watch)}, {formatOffset(-diffMin(shown, watch))}.
+        <Text style={styles.hint}>{tr('Czas z telefonu (')}{SOURCE[dive.phoneTimeSource ?? ''] ?? 'telefon'}{tr('). Zegarek:')}{' '}{formatTime(watch)}, {formatOffset(-diffMin(shown, watch))}.
         </Text>
       ) : null}
       {fixing ? (
         <Card style={{ gap: space.s, marginTop: space.s }}>
-          <Text style={styles.label}>Popraw godzinę (zły zegar w komputerze)</Text>
+          <Text style={styles.label}>{tr('Popraw godzinę (zły zegar w komputerze)')}</Text>
           <View style={styles.steps}>
             {[-60, -15, 15, 60].map((m) => (
               <Pressable key={m} onPress={() => setOffset(offset + m)} style={styles.step}>
@@ -101,16 +102,16 @@ export function DiveTimeCard({ dive }: { dive: DiveDetail }) {
           </View>
           <Text style={styles.preview}>
             {formatDate(shift(shown, offset))}, {formatTime(shift(shown, offset))}
-            <Text style={styles.hint}> ({formatOffset(diffMin(shift(shown, offset), watch))} względem zegarka)</Text>
+            <Text style={styles.hint}>{tr('({offset} względem zegarka)', { offset: formatOffset(diffMin(shift(shown, offset), watch)) })}</Text>
           </Text>
           {usesPhone ? (
             <Pressable onPress={() => choose('watch').then(() => setFixing(false))}>
-              <Text style={styles.link}>Wróć do godziny z zegarka</Text>
+              <Text style={styles.link}>{tr('Wróć do godziny z zegarka')}</Text>
             </Pressable>
           ) : null}
           <View style={styles.buttons}>
-            <Button title="To nurkowanie" variant="secondary" onPress={() => applyManual('one')} disabled={!offset} />
-            {trip.length > 1 ? <Button title={`Cały wyjazd (${trip.length})`} onPress={() => applyManual('trip')} disabled={!offset} /> : null}
+            <Button title={tr('To nurkowanie')} variant="secondary" onPress={() => applyManual('one')} disabled={!offset} />
+            {trip.length > 1 ? <Button title={tr('Cały wyjazd ({length})', { length: trip.length })} onPress={() => applyManual('trip')} disabled={!offset} /> : null}
           </View>
         </Card>
       ) : null}
@@ -128,7 +129,7 @@ function Choice({ icon, label, time, onPress }: { icon: 'phone-portrait-outline'
         </Text>
         <Text style={styles.hint}>{label}</Text>
       </View>
-      <Text style={styles.link}>To ta</Text>
+      <Text style={styles.link}>{tr('To ta')}</Text>
     </Pressable>
   );
 }

@@ -18,6 +18,8 @@ import { proposeSitePositions, SiteProposal } from '@/import/siteLookup';
 import { isZxu, parseZxu } from '@/import/zxu';
 import { colors, space } from '@/theme';
 
+import { tr } from '@/i18n';
+
 type Loaded = ParsedImport & { fileName: string };
 
 /** Import GPS and dive sites from Google Maps Timeline, UDDF or Subsurface; positions saved on the boat. */
@@ -45,7 +47,7 @@ export default function ImportScreen() {
       return next;
     });
   const findByName = async () => {
-    setBusy('Szukam…');
+    setBusy(tr('Szukam…'));
     try {
       const found = await proposeSitePositions(namedNoGps, await listDiveTimes());
       setProposals(found);
@@ -56,7 +58,7 @@ export default function ImportScreen() {
   };
   const applyProposals = async () => {
     if (!proposals) return;
-    setBusy('Zapisuję…');
+    setBusy(tr('Zapisuję…'));
     try {
       await backupNow('before-site-gps');
       for (const p of proposals.filter((x) => picked.has(x.site.id))) {
@@ -105,14 +107,14 @@ export default function ImportScreen() {
   const fetchLinks = async () => {
     const urls = link.match(/https?:\/\/\S+/g) ?? [];
     if (!urls.length) return;
-    setBusy('Pobieram z DiveCloud…');
+    setBusy(tr('Pobieram z DiveCloud…'));
     const found: DiveCloudDive[] = [];
     const failed: string[] = [];
     for (const url of urls) {
       try {
         const res = await fetch(url);
         const html = await res.text();
-        if (!isDiveCloudPage(html)) throw new Error('to nie jest nurkowanie z DiveCloud');
+        if (!isDiveCloudPage(html)) throw new Error(tr('to nie jest nurkowanie z DiveCloud'));
         found.push(parseDiveCloud(html, 'link'));
       } catch (e) {
         failed.push(`${url}: ${(e as Error).message}`);
@@ -122,26 +124,26 @@ export default function ImportScreen() {
     addDiveCloud(found);
     setLink('');
     setBusy(null);
-    if (failed.length) Alert.alert('Nie wszystko się udało', failed.join('\n'));
+    if (failed.length) Alert.alert(tr('Nie wszystko się udało'), failed.join('\n'));
   };
 
   const applyDc = async () => {
     const matched = dcMatches.filter((x) => x.m).map((x) => x.m!);
     if (!matched.length) return;
-    setBusy('Zapisuję…');
+    setBusy(tr('Zapisuję…'));
     try {
       const r = await applyDiveCloud(matched, overwrite);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       setDcDives([]);
       const groups = await tripOffsets(matched);
       const rest = groups.reduce((n, g) => n + g.ids.length, 0);
-      const summary = `Godzina z telefonu: ${r.times} · GPS: ${r.gps} · miejsca: ${r.sites}`;
+      const summary = tr('Godzina z telefonu: {times} · GPS: {gps} · miejsca: {sites}', { times: r.times, gps: r.gps, sites: r.sites });
       if (rest) {
-        Alert.alert('Zapisano', `${summary}\n\nZegarek różni się od telefonu (${groups.map((g) => formatOffset(g.offsetMin)).join(', ')}). Poprawić tak samo ${rest} pozostałych nurkowań z tych wyjazdów?`, [
-          { text: 'Nie', style: 'cancel' },
-          { text: 'Popraw', onPress: () => applyTripOffsets(groups) },
+        Alert.alert(tr('Zapisano'), tr('{summary}\n\nZegarek różni się od telefonu ({join}). Poprawić tak samo {rest} pozostałych nurkowań z tych wyjazdów?', { summary, join: groups.map((g) => formatOffset(g.offsetMin)).join(', '), rest }), [
+          { text: tr('Nie'), style: 'cancel' },
+          { text: tr('Popraw'), onPress: () => applyTripOffsets(groups) },
         ]);
-      } else Alert.alert('Zapisano', summary);
+      } else Alert.alert(tr('Zapisano'), summary);
     } finally {
       setBusy(null);
     }
@@ -150,7 +152,7 @@ export default function ImportScreen() {
   const pickFile = async () => {
     const res = await DocumentPicker.getDocumentAsync({ type: '*/*', copyToCacheDirectory: true, multiple: true });
     if (res.canceled || !res.assets?.length) return;
-    setBusy('Czytam plik…');
+    setBusy(tr('Czytam plik…'));
     const dc: DiveCloudDive[] = [];
     for (const a of res.assets.slice(1)) {
       try {
@@ -185,11 +187,11 @@ export default function ImportScreen() {
       await new Promise((r) => setTimeout(r, 50));
       const parsed = parseImport(text, asset.name);
       diag('IMPORT', `${asset.name}: ${parsed.label}, ${parsed.fixes.length} records`);
-      if (!parsed.fixes.length) throw new Error('W pliku nie ma pozycji z datą.');
+      if (!parsed.fixes.length) throw new Error(tr('W pliku nie ma pozycji z datą.'));
       setLoaded({ ...parsed, fileName: asset.name });
     } catch (e) {
       diag('IMPORT', `Failed: ${(e as Error).message}`);
-      Alert.alert('Nie udało się wczytać pliku', (e as Error).message);
+      Alert.alert(tr('Nie udało się wczytać pliku'), (e as Error).message);
     } finally {
       setBusy(null);
     }
@@ -197,11 +199,11 @@ export default function ImportScreen() {
 
   const apply = async () => {
     if (!loaded || !preview) return;
-    setBusy('Zapisuję…');
+    setBusy(tr('Zapisuję…'));
     try {
       const r = await applyMatches(preview.matches, loaded.kind, overwrite);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-      Alert.alert('Gotowe', `GPS: ${r.gps} nurk.${r.sites ? `\nMiejsca: ${r.sites} nurk.` : ''}`);
+      Alert.alert(tr('Gotowe'), tr('GPS: {gps} nurk.{v}', { gps: r.gps, v: r.sites ? tr('\nMiejsca: {sites} nurk.', { sites: r.sites }) : '' }));
       setLoaded(null);
     } finally {
       setBusy(null);
@@ -209,17 +211,17 @@ export default function ImportScreen() {
   };
 
   const saveHere = async () => {
-    setBusy('Ustalam pozycję…');
+    setBusy(tr('Ustalam pozycję…'));
     try {
       const r = await saveBoatPosition();
       if (!r) {
-        Alert.alert('Brak GPS', 'Włącz lokalizację i zezwól aplikacji na dostęp do niej.');
+        Alert.alert(tr('Brak GPS'), tr('Włącz lokalizację i zezwól aplikacji na dostęp do niej.'));
         return;
       }
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       Alert.alert(
-        'Pozycja zapisana',
-        r.matched ? `Przypisana do ${r.matched} nurk.` : 'Nurkowania z ±3 godzin od teraz dostaną tę pozycję przy zgrywaniu z komputera.',
+        tr('Pozycja zapisana'),
+        r.matched ? tr('Przypisana do {matched} nurk.', { matched: r.matched }) : tr('Nurkowania z ±3 godzin od teraz dostaną tę pozycję przy zgrywaniu z komputera.'),
       );
     } finally {
       setBusy(null);
@@ -230,20 +232,15 @@ export default function ImportScreen() {
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       {status.data ? (
         <Card style={{ gap: space.s }}>
-          <Text style={styles.label}>Stan logbooka (to nie jest postęp zapisu)</Text>
-          <Text style={styles.big}>
-            GPS ma {status.data.withGps} z {status.data.total}
-          </Text>
+          <Text style={styles.label}>{tr('Stan logbooka (to nie jest postęp zapisu)')}</Text>
+          <Text style={styles.big}>{tr('GPS ma {withGps} z {total}', { withGps: status.data.withGps, total: status.data.total })}</Text>
           <View style={styles.bar}>
             <View style={[styles.barFill, { width: `${status.data.total ? Math.round((status.data.withGps / status.data.total) * 100) : 0}%` }]} />
           </View>
           {status.data.missing.length ? (
             <>
               <Pressable onPress={() => setShowMissing(!showMissing)} style={styles.row}>
-                <Text style={[styles.text, { flex: 1 }]}>
-                  Bez GPS: {status.data.missing.length} ({status.data.missing.filter((d) => d.siteName).length} z nazwą miejsca,{' '}
-                  {status.data.missing.filter((d) => !d.siteName).length} bez nazwy). Pozycja pochodzi z telefonu, DiverLog+ albo miejsca.
-                </Text>
+                <Text style={[styles.text, { flex: 1 }]}>{tr('Bez GPS: {length} ({length2} z nazwą miejsca,  {length3} bez nazwy). Pozycja pochodzi z telefonu, DiverLog+ albo miejsca.', { length: status.data.missing.length, length2: status.data.missing.filter((d) => d.siteName).length, length3: status.data.missing.filter((d) => !d.siteName).length })}</Text>
                 <Ionicons name={showMissing ? 'chevron-up' : 'chevron-down'} size={18} color={colors.muted} />
               </Pressable>
               {showMissing
@@ -251,7 +248,7 @@ export default function ImportScreen() {
                     <Pressable key={d.id} onPress={() => router.push(`/dive/${d.id}`)} style={styles.row}>
                       <Ionicons name="location-outline" size={16} color={colors.warning} />
                       <Text style={[styles.match, { flex: 1 }]} numberOfLines={1}>
-                        {formatDate(d.datetime)} {formatTime(d.datetime)} · {d.maxDepth?.toFixed(1) ?? '–'} m{d.siteName ? ` · ${d.siteName} (miejsce bez GPS)` : ''}
+                        {formatDate(d.datetime)} {formatTime(d.datetime)} · {d.maxDepth?.toFixed(1) ?? '–'} m{d.siteName ? tr(' · {siteName} (miejsce bez GPS)', { siteName: d.siteName }) : ''}
                       </Text>
                       <Ionicons name="chevron-forward" size={16} color={colors.muted} />
                     </Pressable>
@@ -259,16 +256,20 @@ export default function ImportScreen() {
                 : null}
             </>
           ) : (
-            <Text style={styles.text}>Wszystkie nurkowania mają pozycję.</Text>
+            <Text style={styles.text}>{tr('Wszystkie nurkowania mają pozycję.')}</Text>
           )}
           {namedNoGps.length ? (
             <View style={styles.finder}>
               <Text style={styles.text}>
-                {namedNoGps.length} {namedNoGps.length === 1 ? 'miejsce ma' : 'miejsc ma'} nazwę bez GPS (
-                {namedNoGps.reduce((n, x) => n + x.diveCount, 0)} nurk.): {namedNoGps.map((x) => x.name).join(', ')}
+                {tr('{n} {places} nazwę bez GPS ({dives} nurk.): {names}', {
+                  n: namedNoGps.length,
+                  places: namedNoGps.length === 1 ? tr('miejsce ma') : tr('miejsc ma'),
+                  dives: namedNoGps.reduce((n, x) => n + x.diveCount, 0),
+                  names: namedNoGps.map((x) => x.name).join(', '),
+                })}
               </Text>
               {proposals === null ? (
-                <Button title="Znajdź GPS po nazwie" icon="search" variant="secondary" onPress={findByName} loading={busy === 'Szukam…'} />
+                <Button title={tr('Znajdź GPS po nazwie')} icon="search" variant="secondary" onPress={findByName} loading={busy === tr('Szukam…')} />
               ) : (
                 <>
                   {proposals.map((p) => (
@@ -279,9 +280,9 @@ export default function ImportScreen() {
                           {p.site.name} → {p.label}
                         </Text>
                         <Text style={styles.hint}>
-                          {p.source === 'catalog' ? 'baza miejsc' : 'wyszukiwarka map'}
-                          {p.kmFromTrip !== null ? ` · ${Math.round(p.kmFromTrip)} km od innych nurkowań z wyjazdu` : ''}
-                          {p.confident ? '' : ' · sprawdź'}
+                          {p.source === 'catalog' ? tr('baza miejsc') : tr('wyszukiwarka map')}
+                          {p.kmFromTrip !== null ? tr(' · {round} km od innych nurkowań z wyjazdu', { round: Math.round(p.kmFromTrip) }) : ''}
+                          {p.confident ? '' : tr(' · sprawdź')}
                         </Text>
                       </View>
                     </Pressable>
@@ -295,12 +296,12 @@ export default function ImportScreen() {
                         style={styles.row}
                       >
                         <Ionicons name="help-circle-outline" size={20} color={colors.warning} />
-                        <Text style={[styles.match, { flex: 1 }]}>{x.name}: nie znalazłem, wskaż na mapie</Text>
+                        <Text style={[styles.match, { flex: 1 }]}>{tr('{name}: nie znalazłem, wskaż na mapie', { name: x.name })}</Text>
                         <Ionicons name="chevron-forward" size={16} color={colors.muted} />
                       </Pressable>
                     ))}
                   {proposals.length ? (
-                    <Button title={`Zapisz GPS (${picked.size})`} icon="checkmark" onPress={applyProposals} disabled={!picked.size || !!busy} />
+                    <Button title={tr('Zapisz GPS ({size})', { size: picked.size })} icon="checkmark" onPress={applyProposals} disabled={!picked.size || !!busy} />
                   ) : null}
                 </>
               )}
@@ -309,14 +310,11 @@ export default function ImportScreen() {
         </Card>
       ) : null}
 
-      <SectionTitle>DiverLog+ (DiveCloud)</SectionTitle>
+      <SectionTitle>{tr('DiverLog+ (DiveCloud)')}</SectionTitle>
       <Card style={{ gap: space.s }}>
-        <Text style={styles.text}>
-          DiverLog+ zapisywał godzinę z telefonu, miejsce i GPS w chmurze DiveCloud. Zaloguj się tam tym samym kontem, a aplikacja pobierze wszystkie
-          nurkowania naraz.
-        </Text>
-        <Button title="Zaloguj do DiveCloud i pobierz wszystko" icon="cloud-download" onPress={() => router.push('/divecloud')} />
-        <Text style={styles.hint}>Albo pojedynczo: wklej link z „Udostępnij” w DiverLog+ (można kilka) lub wybierz zapisaną stronę .mht.</Text>
+        <Text style={styles.text}>{tr('DiverLog+ zapisywał godzinę z telefonu, miejsce i GPS w chmurze DiveCloud. Zaloguj się tam tym samym kontem, a aplikacja pobierze wszystkie nurkowania naraz.')}</Text>
+        <Button title={tr('Zaloguj do DiveCloud i pobierz wszystko')} icon="cloud-download" onPress={() => router.push('/divecloud')} />
+        <Text style={styles.hint}>{tr('Albo pojedynczo: wklej link z „Udostępnij” w DiverLog+ (można kilka) lub wybierz zapisaną stronę .mht.')}</Text>
         <TextInput
           value={link}
           onChangeText={setLink}
@@ -327,25 +325,25 @@ export default function ImportScreen() {
           autoCorrect={false}
           multiline
         />
-        <Button title="Pobierz z linku" icon="cloud-download-outline" variant="secondary" onPress={fetchLinks} disabled={!link.trim() || !!busy} />
+        <Button title={tr('Pobierz z linku')} icon="cloud-download-outline" variant="secondary" onPress={fetchLinks} disabled={!link.trim() || !!busy} />
         {dcMatches.length ? (
           <View style={{ gap: 6 }}>
             {dcMatches.map(({ d, m }) => (
               <View key={`${d.at}${d.durationSec}`} style={styles.row}>
                 <Ionicons name={m ? 'checkmark-circle' : 'help-circle-outline'} size={18} color={m ? colors.accent : colors.warning} />
                 <Text style={[styles.match, { flex: 1 }]} numberOfLines={2}>
-                  {d.siteName ?? 'Bez nazwy'} · {formatDate(d.at)} {formatTime(d.at)}
+                  {d.siteName ?? tr('Bez nazwy')} · {formatDate(d.at)} {formatTime(d.at)}
                   {m
                     ? Math.abs(m.offsetMin) > 2
-                      ? ` · zegarek ${formatTime(m.watch)} (${formatOffset(m.offsetMin)})`
-                      : ' · ten sam czas'
-                    : ' · nie znaleziono w logbooku'}
-                  {d.lat !== null ? ' · GPS' : ''}
+                      ? tr(' · zegarek {time} ({offset})', { time: formatTime(m.watch), offset: formatOffset(m.offsetMin) })
+                      : tr(' · ten sam czas')
+                    : tr(' · nie znaleziono w logbooku')}
+                  {d.lat !== null ? tr(' · GPS') : ''}
                 </Text>
               </View>
             ))}
             <Button
-              title={`Zapisz z DiverLog+ (${dcMatches.filter((x) => x.m).length})`}
+              title={tr('Zapisz z DiverLog+ ({length})', { length: dcMatches.filter((x) => x.m).length })}
               icon="checkmark"
               onPress={applyDc}
               disabled={!dcMatches.some((x) => x.m) || !!busy}
@@ -354,26 +352,22 @@ export default function ImportScreen() {
         ) : null}
       </Card>
 
-      <SectionTitle>Oś czasu Google Maps</SectionTitle>
+      <SectionTitle>{tr('Oś czasu Google Maps')}</SectionTitle>
       <Card style={{ gap: space.s }}>
-        <Text style={styles.text}>
-          Jeśli oś czasu była włączona, telefon pamięta, gdzie był w czasie każdego nurkowania. Aplikacja dopasuje pozycje po godzinie.
-        </Text>
-        <Step n={1} text="Ustawienia telefonu → Lokalizacja → Usługi lokalizacji → Oś czasu" />
-        <Step n={2} text="Eksportuj dane osi czasu → zapisz plik Timeline.json" />
-        <Step n={3} text="Wybierz ten plik poniżej" />
-        <Text style={styles.hint}>iPhone: Mapy Google → Ty → Oś czasu → ⋯ → Ustawienia lokalizacji → Eksportuj dane osi czasu.</Text>
+        <Text style={styles.text}>{tr('Jeśli oś czasu była włączona, telefon pamięta, gdzie był w czasie każdego nurkowania. Aplikacja dopasuje pozycje po godzinie.')}</Text>
+        <Step n={1} text={tr('Ustawienia telefonu → Lokalizacja → Usługi lokalizacji → Oś czasu')} />
+        <Step n={2} text={tr('Eksportuj dane osi czasu → zapisz plik Timeline.json')} />
+        <Step n={3} text={tr('Wybierz ten plik poniżej')} />
+        <Text style={styles.hint}>{tr('iPhone: Mapy Google → Ty → Oś czasu → ⋯ → Ustawienia lokalizacji → Eksportuj dane osi czasu.')}</Text>
       </Card>
 
-      <SectionTitle>Plik z innej aplikacji</SectionTitle>
+      <SectionTitle>{tr('Plik z innej aplikacji')}</SectionTitle>
       <Card style={{ gap: space.s }}>
-        <Text style={styles.text}>UDDF (MacDive, Diving Log, Subsurface, konwertery) albo Subsurface XML: dopasowanie po godzinie startu, z nazwą miejsca.</Text>
-        <Text style={styles.hint}>
-          DiverLog na komputerze zapisuje ZXU bez współrzędnych miejsc: dla DiverLog+ użyj linków DiveCloud powyżej.
-        </Text>
+        <Text style={styles.text}>{tr('UDDF (MacDive, Diving Log, Subsurface, konwertery) albo Subsurface XML: dopasowanie po godzinie startu, z nazwą miejsca.')}</Text>
+        <Text style={styles.hint}>{tr('DiverLog na komputerze zapisuje ZXU bez współrzędnych miejsc: dla DiverLog+ użyj linków DiveCloud powyżej.')}</Text>
       </Card>
 
-      <Button title={busy ?? 'Wybierz pliki (.zxu z DiveCloud, .mht, Timeline.json, .uddf)'} icon="document-outline" onPress={pickFile} loading={!!busy} />
+      <Button title={busy ?? tr('Wybierz pliki (.zxu z DiveCloud, .mht, Timeline.json, .uddf)')} icon="document-outline" onPress={pickFile} loading={!!busy} />
 
       {loaded && preview ? (
         <Card style={{ gap: space.s }}>
@@ -384,35 +378,34 @@ export default function ImportScreen() {
             <Badge text={loaded.label} tone="info" />
           </View>
           <Text style={styles.muted}>
-            {loaded.fixes.length} {loaded.kind === 'timeline' ? 'pozycji' : 'nurkowań'} · {formatDate(preview.first)} – {formatDate(preview.last)}
+            {loaded.fixes.length} {loaded.kind === 'timeline' ? tr('pozycji') : tr('nurkowań')} · {formatDate(preview.first)} – {formatDate(preview.last)}
           </Text>
           <Text style={styles.result}>
-            GPS dla {preview.gps.length} nurk.{preview.sites.length ? ` · miejsca dla ${preview.sites.length}` : ''}
+            {tr('GPS dla {n} nurk.', { n: preview.gps.length })}
+            {preview.sites.length ? tr(' · miejsca dla {length}', { length: preview.sites.length }) : ''}
           </Text>
           {preview.matches.slice(0, 8).map((m) => (
             <Text key={m.diveId} style={styles.match} numberOfLines={1}>
               {formatDate(m.datetime)} {formatTime(m.datetime)} → {m.fix.siteName ?? `${m.fix.lat?.toFixed(4)}, ${m.fix.lon?.toFixed(4)}`}
-              {m.minutesOff ? ` (±${m.minutesOff} min)` : ''}
+              {m.minutesOff ? tr(' (±{minutesOff} min)', { minutesOff: m.minutesOff }) : ''}
             </Text>
           ))}
-          {preview.matches.length > 8 ? <Text style={styles.muted}>…i {preview.matches.length - 8} więcej</Text> : null}
+          {preview.matches.length > 8 ? <Text style={styles.muted}>{tr('…i {v} więcej', { v: preview.matches.length - 8 })}</Text> : null}
           {preview.matches.length === 0 ? (
-            <Text style={styles.muted}>Żadne nurkowanie nie pasuje czasowo do pozycji z pliku. Sprawdź, czy plik obejmuje daty nurkowań.</Text>
+            <Text style={styles.muted}>{tr('Żadne nurkowanie nie pasuje czasowo do pozycji z pliku. Sprawdź, czy plik obejmuje daty nurkowań.')}</Text>
           ) : null}
           <Pressable onPress={() => setOverwrite(!overwrite)} style={styles.row}>
             <Ionicons name={overwrite ? 'checkbox' : 'square-outline'} size={20} color={colors.muted} />
-            <Text style={styles.muted}>Nadpisz też GPS, który już jest</Text>
+            <Text style={styles.muted}>{tr('Nadpisz też GPS, który już jest')}</Text>
           </Pressable>
-          <Button title="Zastosuj" icon="checkmark" onPress={apply} disabled={!preview.gps.length && !preview.sites.length} />
+          <Button title={tr('Zastosuj')} icon="checkmark" onPress={apply} disabled={!preview.gps.length && !preview.sites.length} />
         </Card>
       ) : null}
 
-      <SectionTitle>Pozycje zapisane na łodzi</SectionTitle>
+      <SectionTitle>{tr('Pozycje zapisane na łodzi')}</SectionTitle>
       <Card style={{ gap: space.s }}>
-        <Text style={styles.text}>
-          Na łodzi przy miejscu nurkowym stuknij „Zapisz pozycję”. Nurkowania z ±3 godzin dostaną tę pozycję, także te zgrane później.
-        </Text>
-        <Button title="Zapisz pozycję teraz" icon="navigate" variant="secondary" onPress={saveHere} disabled={!!busy} />
+        <Text style={styles.text}>{tr('Na łodzi przy miejscu nurkowym stuknij „Zapisz pozycję”. Nurkowania z ±3 godzin dostaną tę pozycję, także te zgrane później.')}</Text>
+        <Button title={tr('Zapisz pozycję teraz')} icon="navigate" variant="secondary" onPress={saveHere} disabled={!!busy} />
         {(positions.data ?? []).slice(0, 20).map((p) => (
           <View key={p.id} style={styles.row}>
             <Ionicons name="location" size={16} color={colors.accent} />

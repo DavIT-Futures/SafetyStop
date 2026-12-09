@@ -5,6 +5,8 @@ import Svg, { Circle, G, Line, Path, Rect, Text as SvgText } from 'react-native-
 import type { DiveAnalysis } from '@/dive/analysis';
 import { colors } from '@/theme';
 
+import { tr } from '@/i18n';
+
 type Props = {
   analysis: DiveAnalysis;
   height?: number;
@@ -107,7 +109,7 @@ export function ProfileChart({ analysis, height = 220 }: Props) {
           ))}
         </Svg>
       ) : (
-        <Text style={styles.empty}>Brak profilu</Text>
+        <Text style={styles.empty}>{tr('Brak profilu')}</Text>
       )}
     </View>
   );
@@ -116,10 +118,10 @@ export function ProfileChart({ analysis, height = 220 }: Props) {
 export function ProfileLegend({ hasFast, hasAlarms }: { hasFast: boolean; hasAlarms: boolean }) {
   return (
     <View style={styles.legend}>
-      <LegendItem color={colors.depth} label="głębokość (m)" />
-      <LegendItem color="rgba(255,176,32,0.5)" label="strefa 3–6 m" />
-      {hasFast ? <LegendItem color={colors.dive} label="za szybkie wynurzanie" /> : null}
-      {hasAlarms ? <LegendItem color={colors.dive} label="alarm komputera" dot /> : null}
+      <LegendItem color={colors.depth} label={tr('głębokość (m)')} />
+      <LegendItem color="rgba(255,176,32,0.5)" label={tr('strefa 3–6 m')} />
+      {hasFast ? <LegendItem color={colors.dive} label={tr('za szybkie wynurzanie')} /> : null}
+      {hasAlarms ? <LegendItem color={colors.dive} label={tr('alarm komputera')} dot /> : null}
     </View>
   );
 }

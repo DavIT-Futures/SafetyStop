@@ -7,6 +7,8 @@ import { Button } from '@/components/ui';
 import { completeLogin } from '@/cloud/cloud';
 import { colors, space } from '@/theme';
 
+import { tr } from '@/i18n';
+
 /** Opened by the sign-in link from the e-mail (safetystop://auth?code=…). */
 export default function AuthScreen() {
   const params = useLocalSearchParams<{ code?: string; error_description?: string }>();
@@ -35,15 +37,15 @@ export default function AuthScreen() {
     <View style={styles.screen}>
       {error ? (
         <>
-          <Text style={styles.title}>Nie udało się zalogować</Text>
+          <Text style={styles.title}>{tr('Nie udało się zalogować')}</Text>
           <Text style={styles.text}>{error}</Text>
-          <Text style={styles.text}>Link z maila działa raz i przez godzinę. Wyślij nowy w Więcej → Konto i chmura.</Text>
-          <Button title="Konto i chmura" onPress={() => router.replace('/cloud')} />
+          <Text style={styles.text}>{tr('Link z maila działa raz i przez godzinę. Wyślij nowy w Więcej → Konto i chmura.')}</Text>
+          <Button title={tr('Konto i chmura')} onPress={() => router.replace('/cloud')} />
         </>
       ) : (
         <>
           <ActivityIndicator color={colors.accent} size="large" />
-          <Text style={styles.text}>Loguję…</Text>
+          <Text style={styles.text}>{tr('Loguję…')}</Text>
         </>
       )}
     </View>

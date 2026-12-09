@@ -1,5 +1,7 @@
 import data from './computers.json';
 
+import { tr } from '@/i18n';
+
 /** tested: verified on real hardware; expected: same protocol as a tested model. */
 export type SupportStatus = 'tested' | 'expected' | 'experimental' | 'unsupported';
 export type ComputerModel = { name: string; status: SupportStatus };
@@ -10,17 +12,17 @@ export const COMPUTERS = data.vendors as Vendor[];
 export const COMPUTER_COUNT: number = data.count;
 
 export const STATUS: Record<SupportStatus, { label: string; tone: 'accent' | 'info' | 'warning' | 'error'; text: string }> = {
-  tested: { label: 'działa', tone: 'accent', text: 'Sprawdzone na prawdziwym komputerze.' },
-  expected: { label: 'powinien działać', tone: 'info', text: 'Ten sam protokół i Bluetooth co sprawdzony model.' },
+  tested: { label: tr('działa'), tone: 'accent', text: tr('Sprawdzone na prawdziwym komputerze.') },
+  expected: { label: tr('powinien działać'), tone: 'info', text: tr('Ten sam protokół i Bluetooth co sprawdzony model.') },
   experimental: {
     label: 'eksperymentalnie',
     tone: 'warning',
-    text: 'Protokół z libdivecomputer, połączenie Bluetooth jeszcze nie sprawdzone. Jeśli nie zadziała, wyślij log z Diagnostyki.',
+    text: tr('Protokół z libdivecomputer, połączenie Bluetooth jeszcze nie sprawdzone. Jeśli nie zadziała, wyślij log z Diagnostyki.'),
   },
   unsupported: {
-    label: 'jeszcze nie',
+    label: tr('jeszcze nie'),
     tone: 'error',
-    text: 'Ten komputer używa innego rodzaju połączenia Bluetooth (z kredytami), którego aplikacja jeszcze nie obsługuje.',
+    text: tr('Ten komputer używa innego rodzaju połączenia Bluetooth (z kredytami), którego aplikacja jeszcze nie obsługuje.'),
   },
 };
 

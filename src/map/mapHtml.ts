@@ -51,6 +51,11 @@ export function buildMapHtml(): string {
         font-weight: 700; font-size: 12px; display: flex; align-items: center; justify-content: center; }
   .pin { width: 26px; height: 26px; border-radius: 50% 50% 50% 0; background: ${colors.accent}; transform: rotate(-45deg);
          border: 3px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,0.5); }
+  .me { width: 16px; height: 16px; border-radius: 50%; background: ${colors.info}; border: 3px solid #fff; box-sizing: border-box;
+        box-shadow: 0 1px 5px rgba(0,0,0,0.45); position: relative; }
+  .me::after { content: ''; position: absolute; left: -9px; top: -9px; width: 28px; height: 28px; border-radius: 50%;
+               background: ${colors.info}; opacity: 0; animation: mePulse 2s ease-out infinite; }
+  @keyframes mePulse { 0% { transform: scale(0.4); opacity: 0.5; } 100% { transform: scale(1.4); opacity: 0; } }
   .dark-tiles { filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.9) saturate(0.6); }
   .layer-btn { position: absolute; z-index: 1000; right: 10px; bottom: 26px; display: flex; gap: 6px; align-items: center;
                background: ${colors.overlay}; color: ${colors.text}; border: 1px solid ${colors.border}; border-radius: 10px;
@@ -126,7 +131,7 @@ export function buildMapHtml(): string {
   map.addLayer(cluster);
   var mine = L.layerGroup().addTo(map);
   var dives = L.layerGroup().addTo(map);
-  var me = null;
+  var me = null, meAcc = null;
   var pickMarker = null;
   var picking = false;
 
@@ -183,8 +188,15 @@ export function buildMapHtml(): string {
             .bindPopup('<b>' + esc(p.label) + '</b>'));
         });
       } else if (msg.type === 'me') {
-        if (me) map.removeLayer(me);
-        me = L.circleMarker([msg.lat, msg.lon], { radius: 7, color: '#fff', weight: 2, fillColor: '${colors.info}', fillOpacity: 1 }).addTo(map);
+        // Blue "you are here" dot with an accuracy circle; moved, not recreated, on later fixes.
+        var ll = [msg.lat, msg.lon];
+        var acc = msg.accuracy > 0 && msg.accuracy < 20000 ? msg.accuracy : 0;
+        if (!meAcc) meAcc = L.circle(ll, { radius: acc, color: '${colors.info}', weight: 1, opacity: 0.5, fillColor: '${colors.info}', fillOpacity: 0.12, interactive: false }).addTo(map);
+        else meAcc.setLatLng(ll).setRadius(acc);
+        meAcc.setStyle({ opacity: acc ? 0.5 : 0, fillOpacity: acc ? 0.12 : 0 });
+        if (!me) me = L.marker(ll, { icon: L.divIcon({ html: '<div class="me"></div>', className: '', iconSize: [16, 16], iconAnchor: [8, 8] }),
+                                     interactive: false, keyboard: false, zIndexOffset: 1000 }).addTo(map);
+        else me.setLatLng(ll);
       } else if (msg.type === 'view') {
         map.setView([msg.lat, msg.lon], msg.zoom || map.getZoom());
       } else if (msg.type === 'layer') {

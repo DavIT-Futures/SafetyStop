@@ -44,6 +44,16 @@ export default function SitesScreen() {
       .catch(() => {});
   }, []);
 
+  // Centre on the last known fix at once, then refresh it so the blue dot follows me.
+  const locateMe = () => {
+    if (position) map.current?.centerOn(position.lat, position.lon, 13);
+    getPosition({ fresh: true }).then((p) => {
+      if (!p) return;
+      setPosition(p);
+      map.current?.centerOn(p.lat, p.lon, 13);
+    });
+  };
+
   const setScope = (v: Scope) => {
     setScopeState(v);
     Haptics.selectionAsync().catch(() => {});
@@ -135,8 +145,8 @@ export default function SitesScreen() {
       options={{
         headerRight: () => (
           <View style={styles.headerRight}>
-            {mode === 'map' && position ? (
-              <Pressable onPress={() => map.current?.centerOn(position.lat, position.lon, 11)} hitSlop={12}>
+            {mode === 'map' ? (
+              <Pressable onPress={locateMe} hitSlop={12} accessibilityLabel={tr('Moja pozycja')}>
                 <Ionicons name="locate" size={24} color={colors.accent} />
               </Pressable>
             ) : null}
@@ -162,6 +172,7 @@ export default function SitesScreen() {
           catalog={scope === 'all'}
           mySites={sites.data}
           divePoints={points}
+          me={position}
           initial={focus ?? (position ? { lat: position.lat, lon: position.lon, zoom: 9 } : null)}
           onAdopt={adopt}
           onOpenSite={(id) => router.push({ pathname: '/site-edit', params: { id: String(id) } })}

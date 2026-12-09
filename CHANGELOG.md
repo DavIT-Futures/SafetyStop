@@ -7,6 +7,17 @@ https://davit-futures.github.io/SafetyStop/#wersje
 
 Numeracja: `1.1.x` = build APK 1.1.0 + aktualizacje w tle (x). Pierwsze buildy miały domyślny numer 1.0.0 z szablonu, dlatego 0.2.0 jest późniejsza.
 
+## 1.5.0 — Mój świat: mapa i wykresy
+
+_2026-12-09 · aktualizacja w tle_
+
+- Nowy ekran Mój świat (Start → mapa albo Więcej → Mój świat)
+- Mapa świata: kraje, w których nurkowałeś, w odcieniach zależnych od liczby nurkowań, i punkt dla każdego miejsca (także małe kraje jak Malediwy)
+- Stuknięcie kraju albo punktu pokazuje liczbę nurkowań i miejsc; przybliżenie na kontynent jednym stuknięciem
+- Kafelki: kraje, kontynenty, miejsca na mapie, procent świata
+- Wykresy: nurkowania w ostatnich 12 miesiącach albo w latach, maksymalna głębokość, długość nurkowania, temperatura wody; stuknięcie słupka pokazuje liczbę
+- Mała mapa na ekranie Start
+
 ## 1.4.0 — Grupy ze znajomymi
 
 _2026-12-09 · aktualizacja w tle_

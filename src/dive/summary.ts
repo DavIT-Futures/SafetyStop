@@ -27,7 +27,7 @@ export function minTemperature(dive: RawDive): number | undefined {
   return temps.length ? Math.min(...temps) : undefined;
 }
 
-const MONTHS =
+export const MONTHS =
   lang === 'en'
     ? ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
     : ['sty', 'lut', 'mar', 'kwi', 'maj', 'cze', 'lip', 'sie', 'wrz', 'paź', 'lis', 'gru'];

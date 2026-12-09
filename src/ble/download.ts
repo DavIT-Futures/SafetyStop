@@ -6,6 +6,7 @@ import DiveComputer, { LogLevel, RawDive } from '@modules/dive-computer';
 
 import { insertDive, setDiveGps, setMeta, updateDevice, upsertDevice, backupNow } from '@/db/database';
 import { diag } from '@/diagnostics';
+import { parseRawDive } from '@/dive/raw';
 import { applySavedPositions } from '@/import/apply';
 import { getPosition } from '@/location';
 
@@ -229,7 +230,7 @@ export function downloadDives(
           }
         }))),
         DiveComputer.addListener('onDive', mine(guard('onDive', (e) => {
-          const dive = JSON.parse(e.json) as RawDive;
+          const dive = parseRawDive(e.json);
           received++;
           // Dives arrive newest first: the first one is the next stop point.
           if (!newestFingerprint) newestFingerprint = dive.fingerprint;

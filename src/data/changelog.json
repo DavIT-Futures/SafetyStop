@@ -1,6 +1,28 @@
 {
-  "current": "1.6.7",
+  "current": "1.6.8",
   "releases": [
+    {
+      "version": "1.6.8",
+      "date": "2026-12-09",
+      "kind": "update",
+      "title": "Testy i poprawki z nich",
+      "features": [
+        "Ekran nurkowania nie zamyka się, gdy komputer nie zapisał jakiejś wartości (np. temperatury na powierzchni)",
+        "Wyszukiwanie miejsc rozumie „ł” i podobne litery: „Łódź” znajduje „Lodz”, „Łebsko” znajduje „Lebsko”",
+        "Kraj miejsca wpisany małymi literami (np. „eg”) pokazuje się z nazwą i flagą",
+        "Cressi oznaczone na liście komputerów jako „jeszcze nie”: aplikacja nie umie jeszcze odczytać ich danych przez Bluetooth",
+        "Ponad 370 testów automatycznych i test wszystkich 116 modeli komputerów z Bluetooth, uruchamiane przed każdą aktualizacją"
+      ],
+      "title_en": "Tests and the fixes they found",
+      "features_en": [
+        "The dive screen no longer closes when the computer did not record a value (e.g. surface temperature)",
+        "Site search understands “ł” and similar letters: “Łódź” finds “Lodz”, “Łebsko” finds “Lebsko”",
+        "A site country typed in lowercase (e.g. “eg”) is shown with its name and flag",
+        "Cressi is marked “not yet” in the computer list: the app cannot read their data over Bluetooth yet",
+        "Over 370 automated tests and a test of all 116 Bluetooth dive computer models, run before every update"
+      ],
+      "commits": []
+    },
     {
       "version": "1.6.7",
       "date": "2026-12-09",

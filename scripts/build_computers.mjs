@@ -13,7 +13,9 @@ const TESTED = new Set(['Aqualung i330R']);
 // Same protocol and GATT service as the tested i330R.
 const EXPECTED_FAMILIES = new Set(['DC_FAMILY_OCEANIC_ATOM2', 'DC_FAMILY_PELAGIC_I330R']);
 // Heinrichs Weikamp uses a credit-based BLE terminal (Telit TIO) that the app does not speak yet.
-const UNSUPPORTED_FAMILIES = new Set(['DC_FAMILY_HW_OSTC3']);
+// Cressi reads model and firmware from extra GATT characteristics (DC_IOCTL_BLE_CHARACTERISTIC_READ), which the app's
+// Bluetooth bridge does not offer yet: the download stops right away (see test/native/test_computers.c).
+const UNSUPPORTED_FAMILIES = new Set(['DC_FAMILY_HW_OSTC3', 'DC_FAMILY_CRESSI_GOA']);
 
 const re = /\{\s*"([^"]+)",\s*"([^"]+)",\s*(DC_FAMILY_\w+)\s*,[^,]+,\s*([^,]+),/;
 const vendors = new Map();

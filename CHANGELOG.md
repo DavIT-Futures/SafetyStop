@@ -7,6 +7,16 @@ https://davit-futures.github.io/SafetyStop/#wersje
 
 Numeracja: `1.1.x` = build APK 1.1.0 + aktualizacje w tle (x). Pierwsze buildy miały domyślny numer 1.0.0 z szablonu, dlatego 0.2.0 jest późniejsza.
 
+## 1.6.8 — Testy i poprawki z nich
+
+_2026-12-09 · aktualizacja w tle_
+
+- Ekran nurkowania nie zamyka się, gdy komputer nie zapisał jakiejś wartości (np. temperatury na powierzchni)
+- Wyszukiwanie miejsc rozumie „ł” i podobne litery: „Łódź” znajduje „Lodz”, „Łebsko” znajduje „Lebsko”
+- Kraj miejsca wpisany małymi literami (np. „eg”) pokazuje się z nazwą i flagą
+- Cressi oznaczone na liście komputerów jako „jeszcze nie”: aplikacja nie umie jeszcze odczytać ich danych przez Bluetooth
+- Ponad 370 testów automatycznych i test wszystkich 116 modeli komputerów z Bluetooth, uruchamiane przed każdą aktualizacją
+
 ## 1.6.7 — Niebieski znacznik mojej pozycji na mapie
 
 _2026-12-09 · aktualizacja w tle_

@@ -7,4 +7,9 @@ module.exports = defineConfig([
   {
     ignores: ['dist/*', 'build/*', 'modules/dive-computer/native/*', 'src/map/vendor/*'],
   },
+  {
+    // Tests load modules after jest.resetModules() with require().
+    files: ['__tests__/**/*.ts'],
+    rules: { '@typescript-eslint/no-require-imports': 'off' },
+  },
 ]);

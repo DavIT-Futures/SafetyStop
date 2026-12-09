@@ -439,7 +439,7 @@
  "Telefon · {v}": "Phone · {v}",
  "Temperatura na powierzchni": "Surface temperature",
  "Temperatura wody": "Water temperature",
- "Ten komputer używa innego rodzaju połączenia Bluetooth (z kredytami), którego aplikacja jeszcze nie obsługuje.": "This computer uses a different kind of Bluetooth connection (credit-based) that the app doesn't support yet.",
+ "Ten komputer potrzebuje funkcji Bluetooth, których aplikacja jeszcze nie obsługuje (OSTC: transmisja z kredytami, Cressi: odczyt dodatkowych charakterystyk).": "This computer needs Bluetooth features the app does not support yet (OSTC: credit-based transfer, Cressi: reading extra characteristics).",
  "Ten sam protokół i Bluetooth co sprawdzony model.": "Same protocol and Bluetooth as a tested model.",
  "Ten wyjazd": "This trip",
  "To dwa różne nurkowania": "These are two different dives",

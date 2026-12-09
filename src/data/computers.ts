@@ -22,7 +22,7 @@ export const STATUS: Record<SupportStatus, { label: string; tone: 'accent' | 'in
   unsupported: {
     label: tr('jeszcze nie'),
     tone: 'error',
-    text: tr('Ten komputer używa innego rodzaju połączenia Bluetooth (z kredytami), którego aplikacja jeszcze nie obsługuje.'),
+    text: tr('Ten komputer potrzebuje funkcji Bluetooth, których aplikacja jeszcze nie obsługuje (OSTC: transmisja z kredytami, Cressi: odczyt dodatkowych charakterystyk).'),
   },
 };
 

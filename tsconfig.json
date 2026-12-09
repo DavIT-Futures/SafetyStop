@@ -8,5 +8,5 @@
     }
   },
   "include": ["**/*.ts", "**/*.tsx", ".expo/types/**/*.ts", "expo-env.d.ts"],
-  "exclude": ["node_modules", "modules/dive-computer/native"]
+  "exclude": ["node_modules", "build", "modules/dive-computer/native"]
 }

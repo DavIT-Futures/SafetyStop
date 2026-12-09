@@ -113,9 +113,13 @@ export function nearestCatalog(pos: { lat: number; lon: number }, limit = 10, ma
   return out.sort((a, b) => key(a) - key(b)).slice(0, limit);
 }
 
+/** Letters that Unicode does not decompose into a base letter and an accent. */
+const FOLD: Record<string, string> = { ł: 'l', Ł: 'l', ø: 'o', Ø: 'o', đ: 'd', Đ: 'd', ß: 'ss', æ: 'ae', Æ: 'ae', œ: 'oe', Œ: 'oe', ı: 'i' };
+
 /** Lowercase, no diacritics, single spaces. */
 export function normalizeName(s: string): string {
   return s
+    .replace(/[łŁøØđĐßæÆœŒı]/g, (c) => FOLD[c])
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')
     .toLowerCase()

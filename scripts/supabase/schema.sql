@@ -146,6 +146,27 @@ begin
   end loop;
 end $$;
 
+-- Groups: what the app needs on top of the tables above ---------------------------
+alter table public.profiles add column if not exists avatar_url text;
+alter table public.profiles add column if not exists updated_at timestamptz not null default now();
+alter table public.shared_sites add column if not exists local_id text;
+alter table public.shared_sites add column if not exists catalog_id text;
+alter table public.shared_sites add column if not exists dives int;
+-- Sharing the same site again updates it instead of adding a copy.
+create unique index if not exists shared_sites_owner_group_local on public.shared_sites (owner, group_id, local_id);
+
+-- My groups with member and site counts (row-level security applies).
+create or replace function public.my_groups()
+returns table (id uuid, name text, owner uuid, invite_code text, created_at timestamptz, members bigint, sites bigint)
+language sql stable set search_path = public as $$
+  select g.id, g.name, g.owner, g.invite_code, g.created_at,
+    (select count(*) from public.group_members m where m.group_id = g.id),
+    (select count(*) from public.shared_sites s where s.group_id = g.id)
+  from public.groups g
+  where public.is_member(g.id)
+  order by g.created_at
+$$;
+
 -- A friend's account by e-mail, to share with one person.
 create or replace function public.find_user(email text) returns uuid
 language sql security definer stable set search_path = public, auth as $$
@@ -160,8 +181,8 @@ grant select, insert, update, delete on
   public.profiles, public.backups, public.groups, public.group_members, public.shared_sites, public.shared_dives
   to authenticated;
 grant usage, select on all sequences in schema public to authenticated;
-grant execute on function public.is_member(uuid), public.join_group(text), public.find_user(text) to authenticated;
+grant execute on function public.is_member(uuid), public.join_group(text), public.find_user(text), public.my_groups() to authenticated;
 revoke all on
   public.profiles, public.backups, public.groups, public.group_members, public.shared_sites, public.shared_dives
   from anon;
-revoke execute on function public.join_group(text), public.find_user(text) from anon, public;
+revoke execute on function public.join_group(text), public.find_user(text), public.my_groups() from anon, public;

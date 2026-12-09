@@ -143,6 +143,9 @@ export default function SitesScreen() {
                 <Ionicons name="locate" size={24} color={colors.accent} />
               </Pressable>
             ) : null}
+            <Pressable onPress={() => router.push('/groups')} hitSlop={12} accessibilityLabel={tr('Grupy znajomych')}>
+              <Ionicons name="people-outline" size={24} color={colors.accent} />
+            </Pressable>
             <Pressable onPress={() => router.push('/site-edit')} hitSlop={12}>
               <Ionicons name="add" size={26} color={colors.accent} />
             </Pressable>

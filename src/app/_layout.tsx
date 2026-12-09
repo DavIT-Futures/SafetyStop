@@ -55,6 +55,10 @@ export default function RootLayout() {
         <Stack.Screen name="device-name" options={{ title: tr('Nazwa komputera'), presentation: 'modal' }} />
         <Stack.Screen name="cloud" options={{ title: tr('Konto i chmura') }} />
         <Stack.Screen name="auth" options={{ title: tr('Logowanie'), headerShown: false }} />
+        <Stack.Screen name="groups" options={{ title: tr('Grupy znajomych') }} />
+        <Stack.Screen name="group/[id]" options={{ title: tr('Grupa') }} />
+        <Stack.Screen name="group-share" options={{ title: tr('Udostępnij miejsca'), presentation: 'modal' }} />
+        <Stack.Screen name="join" options={{ title: tr('Dołącz do grupy') }} />
       </Stack>
       <LiveUpdateBanner />
     </>

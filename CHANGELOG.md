@@ -7,6 +7,17 @@ https://davit-futures.github.io/SafetyStop/#wersje
 
 Numeracja: `1.1.x` = build APK 1.1.0 + aktualizacje w tle (x). Pierwsze buildy miały domyślny numer 1.0.0 z szablonu, dlatego 0.2.0 jest późniejsza.
 
+## 1.4.0 — Grupy ze znajomymi
+
+_2026-12-09 · aktualizacja w tle_
+
+- Grupy znajomych (Więcej → Grupy znajomych albo ikona osób w Miejscach): tworzenie, dołączanie kodem, opuszczanie
+- Zaproszenie: kod i link; link otwiera aplikację, a bez aplikacji prowadzi do pobrania APK
+- Udostępnianie na żądanie: sam zaznaczasz, które miejsca widzi grupa (nazwa, region, GPS, notatki); nurkowania zostają prywatne
+- Od znajomych: „Uzupełnij GPS” dla Twoich miejsc bez pozycji i „Dodaj nowe miejsca”, także pojedynczo; Twoje GPS nigdy nie jest nadpisywane, a przed zmianą jest kopia
+- Lista osób w grupie, Twoja nazwa widoczna dla znajomych, zmiana nazwy i usuwanie grupy przez założyciela
+- Grupy działają na koncie Google, tym samym co kopia na Dysku
+
 ## 1.3.0 — Polski i angielski, Moje / Wszystkie miejsca
 
 _2026-12-09 · aktualizacja w tle_

@@ -1,6 +1,24 @@
 {
-  "current": "1.6.0",
+  "current": "1.6.1",
   "releases": [
+    {
+      "version": "1.6.1",
+      "date": "2026-12-09",
+      "kind": "update",
+      "title": "Mniejsze „Nie leć przed”, raport zgrywania otwiera nurkowanie",
+      "features": [
+        "„Nie leć przed” to teraz mały pasek na Starcie; stuknięcie pokazuje szczegóły",
+        "Stuknięcie raportu ostatniego zgrywania otwiera nowe nurkowanie (przy kilku nowych: Logbook); Diagnostyka ma osobny link",
+        "Lista nowych nurkowań działa też dla zgrywań sprzed wersji 1.6.0"
+      ],
+      "title_en": "Smaller \"Don't fly before\", download report opens the dive",
+      "features_en": [
+        "\"Don't fly before\" is now a small bar on Home; tap it for details",
+        "Tapping the last download report opens the new dive (several new ones: the Logbook); Diagnostics has its own link",
+        "The list of new dives also works for downloads from before 1.6.0"
+      ],
+      "commits": []
+    },
     {
       "version": "1.6.0",
       "date": "2026-12-09",

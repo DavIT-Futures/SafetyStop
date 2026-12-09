@@ -254,7 +254,14 @@ export default function SyncScreen() {
       {phase === 'idle' && report ? (
         <>
           <SectionTitle>{tr('Ostatnie zgrywanie')}</SectionTitle>
-          <Card onPress={() => router.push('/diagnostics')}>
+          <Card
+            onPress={() => {
+              const only = report.newIds?.length === 1 ? report.newIds[0] : null;
+              if (only !== null) router.push(`/dive/${only}`);
+              else if (report.added) router.push('/logbook');
+              else router.push('/diagnostics');
+            }}
+          >
             <View style={styles.reportHead}>
               <Ionicons name={report.ok ? 'checkmark-circle' : 'alert-circle'} size={22} color={report.ok ? colors.accent : colors.error} />
               <Text style={styles.deviceName}>{report.message}</Text>
@@ -267,9 +274,11 @@ export default function SyncScreen() {
               {report.warnings ? <Badge text={tr('ostrzeżenia {warnings}', { warnings: report.warnings })} tone="warning" /> : null}
               {report.errors ? <Badge text={tr('błędy {errors}', { errors: report.errors })} tone="error" /> : null}
             </View>
-            <Text style={styles.link}>{tr('Diagnostyka →')}</Text>
+            <Pressable onPress={() => router.push('/diagnostics')} hitSlop={8} style={{ alignSelf: 'flex-start' }}>
+              <Text style={styles.link}>{tr('Diagnostyka →')}</Text>
+            </Pressable>
           </Card>
-          {report.newIds?.length ? <NewDives ids={report.newIds} /> : null}
+          {report.added ? <NewDives ids={report.newIds ?? null} count={report.added} /> : null}
         </>
       ) : null}
 
@@ -279,9 +288,10 @@ export default function SyncScreen() {
 }
 
 /** Dives from the last download: tap one to set its site and GPS first. */
-function NewDives({ ids }: { ids: number[] }) {
-  const key = ids.join(',');
-  const dives = useQuery(() => listDives({ ids }), [key]);
+function NewDives({ ids, count }: { ids: number[] | null; count: number }) {
+  const key = ids ? ids.join(',') : `last${count}`;
+  // Reports from before 1.6.0 have no ids: take the newest dives instead.
+  const dives = useQuery(async () => (ids ? listDives({ ids }) : (await listDives()).slice(0, count)), [key]);
   if (!dives.data?.length) return null;
   const missing = dives.data.filter((d) => !d.hasGps).length;
   return (

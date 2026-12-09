@@ -7,6 +7,15 @@ https://davit-futures.github.io/SafetyStop/#wersje
 
 Numeracja: `1.1.x` = build APK 1.1.0 + aktualizacje w tle (x). Pierwsze buildy miały domyślny numer 1.0.0 z szablonu, dlatego 0.2.0 jest późniejsza.
 
+## 1.6.3 — Miniatura profilu i kraj na liście nurkowań
+
+_2026-12-09 · aktualizacja w tle_
+
+- Każde nurkowanie w Logbooku ma małą miniaturę profilu
+- Pod nazwą miejsca widać flagę i kraj nurkowania
+- Numer nurkowania jest mniejszy, obok nazwy miejsca
+- Miniatury są liczone raz i zapisywane, więc długa lista działa płynnie
+
 ## 1.6.2 — Krótsze menu „Więcej”
 
 _2026-12-09 · aktualizacja w tle_

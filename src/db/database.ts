@@ -5,6 +5,7 @@ import type { RawDive } from '@modules/dive-computer';
 
 import { analyzeDive } from '@/dive/analysis';
 import { minTemperature } from '@/dive/summary';
+import { profileThumb } from '@/dive/thumb';
 import { diag } from '@/diagnostics';
 
 import { listBackups, restoreDatabase, snapshotDatabase } from './backup';
@@ -70,6 +71,14 @@ export type DiveSummary = {
   deviceId: number | null;
   /** Set when the dive comes from a computer other than the main one. */
   otherComputer: string | null;
+  /** Profile shape for the list (see dive/thumb), '' when the dive has no samples. */
+  thumb: string | null;
+  siteCountry: string | null;
+  siteRegion: string | null;
+  lat: number | null;
+  lon: number | null;
+  siteLat: number | null;
+  siteLon: number | null;
 };
 
 export type DiveDetail = DiveSummary & {
@@ -207,6 +216,10 @@ const MIGRATIONS: string[] = [
   `
   ALTER TABLE devices ADD COLUMN name TEXT;
   `,
+  // 8: small profile shape for the logbook list (filled in from raw in the background)
+  `
+  ALTER TABLE dives ADD COLUMN thumb TEXT;
+  `,
 ];
 
 /** True if the computer reported a mandatory decompression stop during the dive. */
@@ -225,6 +238,36 @@ async function backfillDeco(conn: SQLite.SQLiteDatabase) {
     } catch {
       // Unreadable raw data: leave it unknown.
     }
+  }
+}
+
+let thumbsRunning = false;
+
+/** Fills in list thumbnails of dives that have none (after the migration or a restore of an old backup). */
+async function backfillThumbs(): Promise<void> {
+  if (thumbsRunning) return;
+  thumbsRunning = true;
+  try {
+    const conn = await getDb();
+    const ids = await conn.getAllAsync<{ id: number }>('SELECT id FROM dives WHERE thumb IS NULL');
+    for (let i = 0; i < ids.length; i += 50) {
+      const chunk = ids.slice(i, i + 50).map((r) => r.id);
+      const rows = await conn.getAllAsync<{ id: number; raw: string }>(`SELECT id, raw FROM dives WHERE id IN (${chunk.map(() => '?').join(',')})`, ...chunk);
+      for (const r of rows) {
+        let thumb = '';
+        try {
+          thumb = profileThumb(JSON.parse(r.raw) as RawDive);
+        } catch {
+          // Unreadable raw data: no thumbnail.
+        }
+        await conn.runAsync('UPDATE dives SET thumb = ? WHERE id = ?', thumb, r.id);
+      }
+    }
+    if (ids.length) notifyDataChanged();
+  } catch (e) {
+    diag('DB', `Thumbnails failed: ${(e as Error).message}`);
+  } finally {
+    thumbsRunning = false;
   }
 }
 
@@ -345,8 +388,8 @@ export async function insertDive(deviceId: number, dive: RawDive): Promise<numbe
   const result = await conn.runAsync(
     `INSERT OR IGNORE INTO dives
       (device_id, fingerprint, datetime, watch_datetime, duration_sec, max_depth, avg_depth, temp_min, o2,
-       ascent_warnings, fast_ascents, max_ascent_rate, had_deco, raw)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       ascent_warnings, fast_ascents, max_ascent_rate, had_deco, thumb, raw)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     deviceId,
     dive.fingerprint,
     dive.datetime ?? null,
@@ -360,6 +403,7 @@ export async function insertDive(deviceId: number, dive: RawDive): Promise<numbe
     analysis.fastAscents.length,
     Number.isFinite(analysis.maxAscentRate) ? analysis.maxAscentRate : null,
     hadDeco(dive) ? 1 : 0,
+    profileThumb(dive),
     JSON.stringify(dive),
   );
   return result.changes > 0 ? result.lastInsertRowId : null;
@@ -449,7 +493,8 @@ const SUMMARY_SELECT = `
          (SELECT COUNT(*) FROM dives d2
            WHERE (COALESCE(d2.datetime, '') < COALESCE(d.datetime, '')
               OR (COALESCE(d2.datetime, '') = COALESCE(d.datetime, '') AND d2.id <= d.id)) AND {{VISIBLE_D2}}) AS number,
-         d.device_id, dv.model AS device_model, dv.serial AS device_serial, dv.name AS device_name
+         d.device_id, dv.model AS device_model, dv.serial AS device_serial, dv.name AS device_name,
+         d.thumb, s.country AS site_country, s.region AS site_region, d.lat, d.lon, s.lat AS site_lat, s.lon AS site_lon
   FROM dives d LEFT JOIN sites s ON s.id = d.site_id LEFT JOIN devices dv ON dv.id = d.device_id`;
 
 const summarySelect = (v: Visibility) => SUMMARY_SELECT.replace('{{VISIBLE_D2}}', visibleSql(v, 'd2'));
@@ -475,6 +520,13 @@ type SummaryRow = {
   device_serial: number | null;
   device_name: string | null;
   rating: number | null;
+  thumb: string | null;
+  site_country: string | null;
+  site_region: string | null;
+  lat: number | null;
+  lon: number | null;
+  site_lat: number | null;
+  site_lon: number | null;
 };
 
 const toSummary = (r: SummaryRow, v?: Visibility): DiveSummary => ({
@@ -499,6 +551,13 @@ const toSummary = (r: SummaryRow, v?: Visibility): DiveSummary => ({
     v && v.mainId !== null && r.device_id !== null && r.device_id !== v.mainId
       ? deviceLabel({ name: r.device_name, model: r.device_model, serial: r.device_serial })
       : null,
+  thumb: r.thumb,
+  siteCountry: r.site_country,
+  siteRegion: r.site_region,
+  lat: r.lat,
+  lon: r.lon,
+  siteLat: r.site_lat,
+  siteLon: r.site_lon,
 });
 
 export async function listDives(filter: { siteId?: number; ids?: number[] } = {}): Promise<DiveSummary[]> {
@@ -517,6 +576,7 @@ export async function listDives(filter: { siteId?: number; ids?: number[] } = {}
     filter.siteId !== undefined
       ? await conn.getAllAsync<SummaryRow>(`${sel} WHERE ${visibleSql(v)} AND d.site_id = ? ORDER BY d.datetime DESC, d.id DESC`, filter.siteId)
       : await conn.getAllAsync<SummaryRow>(`${sel} WHERE ${visibleSql(v)} ORDER BY d.datetime DESC, d.id DESC`);
+  if (rows.some((r) => r.thumb === null)) void backfillThumbs();
   return rows.map((r) => toSummary(r, v));
 }
 

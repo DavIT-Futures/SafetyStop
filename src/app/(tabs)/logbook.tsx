@@ -1,13 +1,16 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { memo, useMemo, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
 
 import { Badge, Button, Empty } from '@/components/ui';
 import { DiveSummary, getVisibility, listDeviceCounts, listDives, setShowOtherComputers } from '@/db/database';
 import { useQuery } from '@/db/store';
 import { countDuplicates } from '@/dive/duplicates';
+import { diveCountry, flag } from '@/dive/stats';
 import { formatDate, formatMinutes, formatTime } from '@/dive/summary';
+import { thumbPath } from '@/dive/thumb';
 import { colors, space } from '@/theme';
 
 import { tr } from '@/i18n';
@@ -90,21 +93,44 @@ export default function LogbookScreen() {
   );
 }
 
-function DiveRow({ dive, showDate }: { dive: DiveSummary; showDate: boolean }) {
+const THUMB_W = 64;
+const THUMB_H = 40;
+
+/** Small profile shape, drawn from the stored thumbnail (no raw samples on the list). */
+const ProfileThumb = memo(function ProfileThumb({ thumb }: { thumb: string | null }) {
+  const path = useMemo(() => (thumb ? thumbPath(thumb, THUMB_W, THUMB_H) : ''), [thumb]);
+  return (
+    <View style={styles.thumb}>
+      {path ? (
+        <Svg width={THUMB_W} height={THUMB_H}>
+          <Path d={path} fill={colors.accent} fillOpacity={0.18} stroke={colors.accent} strokeWidth={1.5} strokeLinejoin="round" />
+        </Svg>
+      ) : (
+        <Ionicons name="water-outline" size={18} color={colors.muted} />
+      )}
+    </View>
+  );
+});
+
+const DiveRow = memo(function DiveRow({ dive, showDate }: { dive: DiveSummary; showDate: boolean }) {
   const warnings = dive.ascentWarnings + dive.fastAscents;
+  const country = useMemo(() => diveCountry(dive), [dive]);
   return (
     <>
       {showDate ? <Text style={styles.day}>{formatDate(dive.datetime)}</Text> : null}
       <Pressable style={({ pressed }) => [styles.row, pressed && { opacity: 0.7 }]} onPress={() => router.push(`/dive/${dive.id}`)}>
-        <View style={styles.number}>
-          <Text style={styles.numberText}>{dive.number}</Text>
-        </View>
+        <ProfileThumb thumb={dive.thumb} />
         <View style={styles.main}>
           <Text style={styles.site} numberOfLines={1}>
+            <Text style={styles.number}>#{dive.number} </Text>
             {dive.siteName ?? tr('Bez miejsca')}
           </Text>
-          <Text style={styles.meta}>
-            {formatTime(dive.datetime)} · {dive.maxDepth?.toFixed(1) ?? '–'} m · {formatMinutes(dive.durationSec)} min
+          <Text style={styles.meta} numberOfLines={1}>
+            {country ? `${flag(country.cc)} ${country.name} · ` : ''}
+            {formatTime(dive.datetime)}
+          </Text>
+          <Text style={styles.meta} numberOfLines={1}>
+            {dive.maxDepth?.toFixed(1) ?? '–'} m · {formatMinutes(dive.durationSec)} min
             {dive.tempMin !== null ? ` · ${Math.round(dive.tempMin)}°C` : ''}
             {dive.o2 && dive.o2 > 21.5 ? tr(' · EAN{round}', { round: Math.round(dive.o2) }) : ''}
           </Text>
@@ -117,7 +143,7 @@ function DiveRow({ dive, showDate }: { dive: DiveSummary; showDate: boolean }) {
       </Pressable>
     </>
   );
-}
+});
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
@@ -173,16 +199,17 @@ const styles = StyleSheet.create({
     padding: space.m,
     marginBottom: space.s,
   },
-  number: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+  thumb: {
+    width: THUMB_W,
+    height: THUMB_H,
+    borderRadius: 6,
     backgroundColor: colors.surfaceAlt,
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
   },
-  numberText: { color: colors.accent, fontWeight: '700', fontSize: 15 },
+  number: { color: colors.muted, fontSize: 12, fontWeight: '600' },
   main: { flex: 1 },
   site: { color: colors.text, fontSize: 16, fontWeight: '600' },
-  meta: { color: colors.muted, fontSize: 13, marginTop: 2 },
+  meta: { color: colors.muted, fontSize: 12, marginTop: 1 },
 });

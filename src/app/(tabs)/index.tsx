@@ -5,12 +5,14 @@ import * as Haptics from 'expo-haptics';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { NoFlyCard } from '@/components/NoFlyCard';
+import { WorldMap } from '@/components/WorldMap';
 import { Button, Card, Empty, SectionTitle } from '@/components/ui';
 import { countTimeConflicts, statsDives } from '@/db/database';
 import { useQuery } from '@/db/store';
 import { getPreviousRun } from '@/diagnostics';
 import { countDuplicates } from '@/dive/duplicates';
 import { computeStats, flag, Stats } from '@/dive/stats';
+import { worldStats } from '@/dive/world';
 import { saveBoatPosition } from '@/import/apply';
 import { formatDate, formatHours, formatMinutes } from '@/dive/summary';
 import { plural, tr } from '@/i18n';
@@ -23,6 +25,7 @@ export default function DashboardScreen() {
   const conflicts = useQuery(countTimeConflicts);
   const duplicates = useQuery(countDuplicates);
   const s = useMemo(() => (dives.data ? computeStats(dives.data) : null), [dives.data]);
+  const world = useMemo(() => (dives.data ? worldStats(dives.data) : null), [dives.data]);
   const crashed = getPreviousRun().crashed;
 
   return (
@@ -40,13 +43,13 @@ export default function DashboardScreen() {
           <Button title={tr('Zgraj nurkowania')} icon="bluetooth" onPress={() => router.push('/sync')} />
         </Empty>
       ) : (
-        <Dashboard s={s} />
+        <Dashboard s={s} world={world} />
       )}
     </ScrollView>
   );
 }
 
-function Dashboard({ s }: { s: Stats }) {
+function Dashboard({ s, world }: { s: Stats; world: ReturnType<typeof worldStats> | null }) {
   const [allCountries, setAllCountries] = useState(false);
   const trip = s.trip;
   const countries = allCountries ? s.countries : s.countries.slice(0, 8);
@@ -102,6 +105,24 @@ function Dashboard({ s }: { s: Stats }) {
                 <Text style={styles.muted}>{formatMinutes(s.last.durationSec)} min</Text>
               </View>
               <Ionicons name="chevron-forward" size={18} color={colors.muted} />
+            </View>
+          </Card>
+        </>
+      ) : null}
+
+      {world && world.points.length + world.visited.size > 0 ? (
+        <>
+          <SectionTitle>{tr('Mój świat')}</SectionTitle>
+          <Card onPress={() => router.push('/world')} style={styles.worldCard}>
+            <View pointerEvents="none">
+              <WorldMap visited={world.visited} points={world.points} />
+            </View>
+            <View style={styles.worldRow}>
+              <Text style={styles.worldText}>
+                {`${world.visited.size} ${plural(world.visited.size, 'kraj', 'kraje', 'krajów')} · ${tr('{n} z 6 kontynentów', { n: world.continents.size })}`}
+              </Text>
+              <Text style={styles.link}>{tr('Mapa i wykresy')}</Text>
+              <Ionicons name="chevron-forward" size={16} color={colors.accent} />
             </View>
           </Card>
         </>
@@ -306,6 +327,9 @@ const styles = StyleSheet.create({
   countryName: { color: colors.text, fontSize: 14, fontWeight: '600' },
   countryMeta: { color: colors.muted, fontSize: 12 },
   link: { color: colors.accent, fontSize: 14, fontWeight: '600' },
+  worldCard: { padding: space.s },
+  worldRow: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: space.xs, paddingTop: space.s },
+  worldText: { flex: 1, color: colors.text, fontSize: 14, fontWeight: '600' },
   hint: { color: colors.muted, fontSize: 12 },
   todo: { borderColor: colors.warning, gap: space.m },
   todoHead: { flexDirection: 'row', alignItems: 'center', gap: space.s },

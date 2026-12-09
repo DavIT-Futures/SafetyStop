@@ -1,6 +1,30 @@
 {
-  "current": "1.4.0",
+  "current": "1.5.0",
   "releases": [
+    {
+      "version": "1.5.0",
+      "date": "2026-12-09",
+      "kind": "update",
+      "title": "Mój świat: mapa i wykresy",
+      "features": [
+        "Nowy ekran Mój świat (Start → mapa albo Więcej → Mój świat)",
+        "Mapa świata: kraje, w których nurkowałeś, w odcieniach zależnych od liczby nurkowań, i punkt dla każdego miejsca (także małe kraje jak Malediwy)",
+        "Stuknięcie kraju albo punktu pokazuje liczbę nurkowań i miejsc; przybliżenie na kontynent jednym stuknięciem",
+        "Kafelki: kraje, kontynenty, miejsca na mapie, procent świata",
+        "Wykresy: nurkowania w ostatnich 12 miesiącach albo w latach, maksymalna głębokość, długość nurkowania, temperatura wody; stuknięcie słupka pokazuje liczbę",
+        "Mała mapa na ekranie Start"
+      ],
+      "title_en": "My world: map and charts",
+      "features_en": [
+        "New My world screen (Home → the map, or More → My world)",
+        "World map: the countries you dived in, shaded by number of dives, and a dot for every place (small countries like the Maldives too)",
+        "Tap a country or a dot to see dives and places; zoom to a continent with one tap",
+        "Tiles: countries, continents, places on the map, share of the world",
+        "Charts: dives in the last 12 months or by year, maximum depth, dive length, water temperature; tap a bar to see the number",
+        "A small map on the Home screen"
+      ],
+      "commits": []
+    },
     {
       "version": "1.4.0",
       "date": "2026-12-09",

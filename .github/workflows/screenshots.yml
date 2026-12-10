@@ -1,0 +1,58 @@
+# Screenshots of the app for the website: the newest released APK (with its
+# background update) on an Android emulator, with a sample logbook
+# (test/screenshots/seed.test.ts). Result: artifact "screenshots" (PL and EN).
+name: Screenshots
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/**']
+    paths: ['test/screenshots/**', '.github/workflows/screenshots.yml']
+
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Sample logbook
+        run: SEED_OUT=build/seed.db npx jest --roots '<rootDir>/test/screenshots'
+
+      - name: Newest APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(gh release list -R "$GITHUB_REPOSITORY" --limit 20 --json tagName -q '[.[] | select(.tagName | startswith("apk-"))][0].tagName')
+          echo "APK: $tag"
+          gh release download "$tag" -R "$GITHUB_REPOSITORY" -p 'SafetyStop.apk' -D build
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Emulator and screenshots
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: bash test/screenshots/shoot.sh
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: build/shots

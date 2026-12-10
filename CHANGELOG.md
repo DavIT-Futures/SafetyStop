@@ -7,6 +7,12 @@ https://davit-futures.github.io/SafetyStop/#wersje
 
 Numeracja: `1.1.x` = build APK 1.1.0 + aktualizacje w tle (x). Pierwsze buildy miały domyślny numer 1.0.0 z szablonu, dlatego 0.2.0 jest późniejsza.
 
+## 1.6.10 — „Nie leć przed” na samej górze Startu
+
+_2026-12-10 · aktualizacja w tle_
+
+- Pasek „Nie leć przed” jest teraz pierwszy na ekranie Start, nad mapą „Mój świat” i krajami, więc widać go od razu po otwarciu aplikacji
+
 ## 1.6.9 — Mapa moich nurkowań z zoomem
 
 _2026-12-09 · aktualizacja w tle_

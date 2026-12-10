@@ -30,6 +30,7 @@ export default function DashboardScreen() {
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+      <NoFlyCard />
       {crashed ? (
         <Card onPress={() => router.push('/diagnostics')} style={styles.crash}>
           <Text style={styles.crashTitle}>{tr('Poprzednie uruchomienie zakończyło się błędem')}</Text>
@@ -37,7 +38,6 @@ export default function DashboardScreen() {
         </Card>
       ) : null}
       {s && s.total > 0 ? <WorldSection s={s} world={world} /> : null}
-      <NoFlyCard />
       <TodoCard conflicts={conflicts.data ?? null} duplicates={duplicates.data ?? 0} />
       {!s ? null : s.total === 0 ? (
         <Empty icon="water-outline" title={tr('Witaj w SafetyStop')} text={tr('Zgraj nurkowania z komputera nurkowego, a tutaj pojawią się Twoje statystyki, kraje i wyjazdy.')}>

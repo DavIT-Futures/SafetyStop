@@ -1,6 +1,28 @@
 {
-  "current": "1.6.12",
+  "current": "1.6.13",
   "releases": [
+    {
+      "version": "1.6.13",
+      "date": "2026-12-10",
+      "kind": "update",
+      "title": "Miejsca od użytkowników dla wszystkich",
+      "features": [
+        "Przy wyborze miejsca nurkowania „Pokaż więcej”: po 4 najbliższych kolejne 50 (Twoje, z bazy świata i od użytkowników)",
+        "Miejsca dodane przez użytkowników są wspólne dla wszystkich i synchronizują się z serwerem, także bez logowania i offline",
+        "Różne ikony: pinezka (Twoje), globus (baza miejsc), ludzie (od użytkowników); na mapie fioletowe kropki",
+        "Nowe miejsce ma przełącznik „Pokaż wszystkim użytkownikom” (wysyłane: nazwa, region i GPS; notatki zostają u Ciebie). Starsze miejsca można pokazać jednym przyciskiem w Ustawieniach",
+        "Moderacja: sprawdzanie nazwy i GPS, limity na konto, zgłaszanie przytrzymaniem miejsca (po 3 zgłoszeniach znika), ekran moderatora"
+      ],
+      "title_en": "Sites from users for everyone",
+      "features_en": [
+        "When choosing a dive site, “Show more”: after the 4 nearest, the next 50 (yours, from the world database and from users)",
+        "Sites added by users are shared with everyone and synced with the server, also without signing in and offline",
+        "Different icons: pin (yours), globe (site database), people (from users); purple dots on the map",
+        "A new site has a “Show to all users” switch (sent: name, region and GPS; notes stay with you). Older sites can be shown with one button in Settings",
+        "Moderation: name and GPS checks, per-account limits, reporting by long-pressing a site (gone after 3 reports), a moderator screen"
+      ],
+      "commits": []
+    },
     {
       "version": "1.6.12",
       "date": "2026-12-10",

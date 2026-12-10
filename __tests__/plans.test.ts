@@ -61,7 +61,7 @@ describe('planDiveCloud', () => {
 
 describe('planMerge (shared sites of friends)', () => {
   const shared = (p: Partial<SharedSite>): SharedSite => ({ id: 's', owner: 'u2', ownerName: 'Ola', isMine: false, localId: null, catalogId: null, name: 'Blue Hole', region: null, country: null, lat: 28.57, lon: 34.54, notes: null, dives: 3, updatedAt: '2024-01-01', ...p });
-  const site = (p: Partial<Site>): Site => ({ id: 1, name: 'Blue Hole', region: null, country: null, catalogId: null, lat: null, lon: null, notes: null, diveCount: 1, lastDive: null, ...p });
+  const site = (p: Partial<Site>): Site => ({ id: 1, name: 'Blue Hole', region: null, country: null, catalogId: null, lat: null, lon: null, notes: null, diveCount: 1, lastDive: null, share: null, communityId: null, ...p });
 
   test('my site without GPS gets it from a friend', () => {
     expect(planMerge([shared({})], [site({})]).map((x) => x.kind)).toEqual(['fillGps']);

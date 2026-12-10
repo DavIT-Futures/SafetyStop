@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
 import { dailyCloudBackup } from '@/cloud/cloud';
+import { syncCommunity } from '@/cloud/community';
 import { dailyDriveBackup, googleAvailable } from '@/cloud/google';
 import { BrandTitle } from '@/components/brand/BrandTitle';
 import { LiveUpdateBanner } from '@/components/LiveUpdateBanner';
@@ -26,7 +27,10 @@ export default function RootLayout() {
       .then(() => dailyBackup())
       .then(() => (googleAvailable() ? dailyDriveBackup() : dailyCloudBackup()))
       .catch((e: Error) => diag('E', `Database: ${e.message}`))
-      .finally(() => SplashScreen.hideAsync().catch(() => {}));
+      .finally(() => {
+        SplashScreen.hideAsync().catch(() => {});
+        syncCommunity();
+      });
   }, []);
 
   return (
@@ -57,6 +61,7 @@ export default function RootLayout() {
         <Stack.Screen name="duplicates" options={{ title: tr('Potencjalne duplikaty') }} />
         <Stack.Screen name="device-name" options={{ title: tr('Nazwa komputera'), presentation: 'modal' }} />
         <Stack.Screen name="cloud" options={{ title: tr('Konto i chmura') }} />
+        <Stack.Screen name="moderation" options={{ title: tr('Moderacja miejsc') }} />
         <Stack.Screen name="auth" options={{ title: tr('Logowanie'), headerShown: false }} />
         <Stack.Screen name="world" options={{ title: tr('Mój świat') }} />
         <Stack.Screen name="dive-map" options={{ title: tr('Mapa nurkowań') }} />

@@ -48,6 +48,9 @@ export type Site = {
   notes: string | null;
   diveCount: number;
   lastDive: string | null;
+  /** Shared with everyone as a community site: 1 yes, 0 no, null not decided. */
+  share: number | null;
+  communityId: string | null;
 };
 
 export type DiveSummary = {
@@ -220,6 +223,24 @@ const MIGRATIONS: string[] = [
   // 8: small profile shape for the logbook list (filled in from raw in the background)
   `
   ALTER TABLE dives ADD COLUMN thumb TEXT;
+  `,
+  // 9: community sites: sharing my sites with everyone, and a local copy of everyone's
+  `
+  ALTER TABLE sites ADD COLUMN share INTEGER;
+  ALTER TABLE sites ADD COLUMN community_key TEXT;
+  ALTER TABLE sites ADD COLUMN community_id TEXT;
+  ALTER TABLE sites ADD COLUMN community_hash TEXT;
+  CREATE TABLE IF NOT EXISTS community_sites (
+    id TEXT PRIMARY KEY NOT NULL,
+    name TEXT NOT NULL,
+    region TEXT,
+    cc TEXT,
+    lat REAL NOT NULL,
+    lon REAL NOT NULL,
+    status TEXT,
+    updated_at TEXT
+  );
+  CREATE TABLE IF NOT EXISTS community_unpublish (community_key TEXT PRIMARY KEY NOT NULL);
   `,
 ];
 
@@ -742,6 +763,8 @@ type SiteRow = {
   notes: string | null;
   dive_count: number;
   last_dive: string | null;
+  share: number | null;
+  community_id: string | null;
 };
 
 const toSite = (r: SiteRow): Site => ({
@@ -755,6 +778,8 @@ const toSite = (r: SiteRow): Site => ({
   notes: r.notes,
   diveCount: r.dive_count,
   lastDive: r.last_dive,
+  share: r.share,
+  communityId: r.community_id,
 });
 
 const SITE_SELECT = `
@@ -782,11 +807,14 @@ export async function saveSite(site: {
   notes: string | null;
   country?: string | null;
   catalogId?: string | null;
+  /** Share with everyone (community sites); undefined keeps the current choice. */
+  share?: boolean;
 }): Promise<number> {
   const conn = await getDb();
+  const share = site.share === undefined ? null : site.share ? 1 : 0;
   if (site.id) {
     await conn.runAsync(
-      'UPDATE sites SET name = ?, region = ?, lat = ?, lon = ?, notes = ?, country = COALESCE(?, country), catalog_id = COALESCE(?, catalog_id) WHERE id = ?',
+      'UPDATE sites SET name = ?, region = ?, lat = ?, lon = ?, notes = ?, country = COALESCE(?, country), catalog_id = COALESCE(?, catalog_id), share = COALESCE(?, share) WHERE id = ?',
       site.name,
       site.region,
       site.lat,
@@ -794,13 +822,14 @@ export async function saveSite(site: {
       site.notes,
       site.country ?? null,
       site.catalogId ?? null,
+      share,
       site.id,
     );
     notifyDataChanged();
     return site.id;
   }
   const result = await conn.runAsync(
-    'INSERT INTO sites (name, region, lat, lon, notes, country, catalog_id) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    'INSERT INTO sites (name, region, lat, lon, notes, country, catalog_id, share) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
     site.name,
     site.region,
     site.lat,
@@ -808,6 +837,7 @@ export async function saveSite(site: {
     site.notes,
     site.country ?? null,
     site.catalogId ?? null,
+    share,
   );
   notifyDataChanged();
   return result.lastInsertRowId;
@@ -831,6 +861,8 @@ export async function adoptCatalogSite(entry: { id: string; name: string; lat: n
 
 export async function deleteSite(id: number): Promise<void> {
   const conn = await getDb();
+  // A site shared with everyone stops being shared at the next sync.
+  await conn.runAsync('INSERT OR IGNORE INTO community_unpublish (community_key) SELECT community_key FROM sites WHERE id = ? AND community_key IS NOT NULL', id);
   await conn.runAsync('DELETE FROM sites WHERE id = ?', id);
   notifyDataChanged();
 }

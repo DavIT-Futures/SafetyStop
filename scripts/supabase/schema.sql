@@ -186,3 +186,177 @@ revoke all on
   public.profiles, public.backups, public.groups, public.group_members, public.shared_sites, public.shared_dives
   from anon;
 revoke execute on function public.join_group(text), public.find_user(text), public.my_groups() from anon, public;
+
+-- Community dive sites -------------------------------------------------------------
+-- Sites that users added themselves and chose to share with everyone. Read by
+-- anyone (also without signing in), written only through the functions below,
+-- which validate the data, limit how much one account can add and hide a site
+-- after reports from several people. An admin (public.admins) can approve,
+-- hide or remove any site.
+create table if not exists public.community_sites (
+  id uuid primary key default gen_random_uuid(),
+  owner uuid not null default auth.uid() references auth.users on delete cascade,
+  local_key text not null,
+  name text not null,
+  region text,
+  cc text,
+  lat double precision not null,
+  lon double precision not null,
+  status text not null default 'visible',
+  reports int not null default 0,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  constraint community_name check (char_length(name) between 3 and 60 and name ~ '[[:alpha:]]{2}' and name !~* '(https?:|www\.|@|\.(com|pl|net|org)\M)'),
+  constraint community_region check (region is null or char_length(region) <= 80),
+  constraint community_cc check (cc is null or cc ~ '^[A-Z]{2}$'),
+  constraint community_pos check (lat between -85 and 85 and lon between -180 and 180 and not (abs(lat) < 0.05 and abs(lon) < 0.05)),
+  constraint community_status check (status in ('visible', 'approved', 'hidden', 'removed'))
+);
+create unique index if not exists community_sites_owner_key on public.community_sites (owner, local_key);
+create index if not exists community_sites_updated on public.community_sites (updated_at);
+create index if not exists community_sites_pos on public.community_sites (lat, lon);
+
+create table if not exists public.community_reports (
+  site_id uuid not null references public.community_sites on delete cascade,
+  user_id uuid not null default auth.uid() references auth.users on delete cascade,
+  reason text check (reason is null or char_length(reason) <= 200),
+  created_at timestamptz not null default now(),
+  primary key (site_id, user_id)
+);
+create table if not exists public.admins (
+  user_id uuid primary key references auth.users on delete cascade,
+  created_at timestamptz not null default now()
+);
+alter table public.community_sites enable row level security;
+alter table public.community_reports enable row level security;
+alter table public.admins enable row level security;
+
+drop policy if exists "community readable" on public.community_sites;
+create policy "community readable" on public.community_sites for select to anon, authenticated
+  using (status in ('visible', 'approved') or owner = auth.uid());
+
+create or replace function public.is_admin() returns boolean
+language sql security definer stable set search_path = public as $$
+  select exists (select 1 from public.admins where user_id = auth.uid())
+$$;
+
+-- Changes since a moment (hidden and removed sites come without name, so the app drops them).
+create or replace function public.community_sites_since(since timestamptz)
+returns table (id uuid, name text, region text, cc text, lat double precision, lon double precision, status text, mine boolean, updated_at timestamptz)
+language sql security definer stable set search_path = public as $$
+  select s.id,
+    case when s.status in ('visible', 'approved') then s.name end,
+    case when s.status in ('visible', 'approved') then s.region end,
+    s.cc,
+    case when s.status in ('visible', 'approved') then s.lat else 0 end,
+    case when s.status in ('visible', 'approved') then s.lon else 0 end,
+    s.status, s.owner = auth.uid(), s.updated_at
+  from public.community_sites s
+  where s.updated_at >= coalesce(since, '-infinity'::timestamptz)
+  order by s.updated_at, s.id
+  limit 2000
+$$;
+
+-- Publishes (or updates) one of my sites; returns its id. Errors are short codes the app translates.
+create or replace function public.publish_community_site(p_key text, p_name text, p_region text, p_cc text, p_lat double precision, p_lon double precision)
+returns uuid
+language plpgsql security definer set search_path = public as $$
+declare
+  me uuid := auth.uid();
+  n text := regexp_replace(btrim(coalesce(p_name, '')), '\s+', ' ', 'g');
+  r text := nullif(left(regexp_replace(btrim(coalesce(p_region, '')), '\s+', ' ', 'g'), 80), '');
+  c text := case when upper(p_cc) ~ '^[A-Z]{2}$' then upper(p_cc) end;
+  existing public.community_sites;
+  twin uuid;
+  result uuid;
+begin
+  if me is null then raise exception 'not_signed_in'; end if;
+  if p_key is null or char_length(p_key) > 64 then raise exception 'bad_key'; end if;
+  if (select count(*) from public.community_sites where owner = me and status = 'hidden') >= 5 then raise exception 'blocked'; end if;
+  select * into existing from public.community_sites where owner = me and local_key = p_key;
+  if found then
+    -- A site hidden by moderation stays hidden, also after editing.
+    update public.community_sites set name = n, region = r, cc = c, lat = p_lat, lon = p_lon,
+      status = case when status = 'removed' then 'visible' else status end, updated_at = now()
+    where id = existing.id;
+    return existing.id;
+  end if;
+  if (select count(*) from public.community_sites where owner = me and created_at > now() - interval '1 day') >= 30 then raise exception 'limit_day'; end if;
+  if (select count(*) from public.community_sites where owner = me) >= 500 then raise exception 'limit_total'; end if;
+  -- The same place under the same name already shared by someone else: no copy.
+  select id into twin from public.community_sites
+  where status in ('visible', 'approved') and lower(name) = lower(n)
+    and abs(lat - p_lat) < 0.002 and abs(lon - p_lon) < 0.003
+  limit 1;
+  if twin is not null then return twin; end if;
+  insert into public.community_sites (owner, local_key, name, region, cc, lat, lon)
+  values (me, p_key, n, r, c, p_lat, p_lon) returning id into result;
+  return result;
+end $$;
+
+-- Stops sharing one of my sites.
+create or replace function public.unpublish_community_site(p_key text) returns void
+language sql security definer set search_path = public as $$
+  update public.community_sites set status = 'removed', updated_at = now()
+  where owner = auth.uid() and local_key = p_key and status in ('visible', 'approved')
+$$;
+
+-- Reports a site as junk. Three reports from different people hide it until an admin looks.
+create or replace function public.report_community_site(p_id uuid, p_reason text) returns int
+language plpgsql security definer set search_path = public as $$
+declare
+  me uuid := auth.uid();
+  total int;
+begin
+  if me is null then raise exception 'not_signed_in'; end if;
+  if exists (select 1 from public.community_sites where id = p_id and owner = me) then raise exception 'own_site'; end if;
+  if (select count(*) from public.community_reports where user_id = me and created_at > now() - interval '1 day') >= 20 then raise exception 'limit_day'; end if;
+  insert into public.community_reports (site_id, user_id, reason) values (p_id, me, left(p_reason, 200)) on conflict do nothing;
+  select count(*) into total from public.community_reports where site_id = p_id;
+  update public.community_sites set reports = total,
+    status = case when status = 'visible' and total >= 3 then 'hidden' else status end,
+    updated_at = case when status = 'visible' and total >= 3 then now() else updated_at end
+  where id = p_id;
+  return total;
+end $$;
+
+-- Admin: sites with reports or hidden, newest first.
+create or replace function public.community_moderation()
+returns table (id uuid, name text, region text, cc text, lat double precision, lon double precision, status text, reports int, reasons text, owner_name text, owner_hidden bigint, created_at timestamptz)
+language plpgsql security definer stable set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'not_admin'; end if;
+  return query
+    select s.id, s.name, s.region, s.cc, s.lat, s.lon, s.status, s.reports,
+      (select string_agg(distinct r.reason, ' · ') from public.community_reports r where r.site_id = s.id and r.reason is not null),
+      (select p.display_name from public.profiles p where p.id = s.owner),
+      (select count(*) from public.community_sites o where o.owner = s.owner and o.status = 'hidden'),
+      s.created_at
+    from public.community_sites s
+    where s.reports > 0 or s.status = 'hidden'
+    order by (s.status = 'hidden') desc, s.reports desc, s.created_at desc
+    limit 200;
+end $$;
+
+-- Admin: approve (no more auto-hiding), hide, show again or remove a site.
+create or replace function public.moderate_community_site(p_id uuid, p_status text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'not_admin'; end if;
+  if p_status not in ('visible', 'approved', 'hidden', 'removed') then raise exception 'bad_status'; end if;
+  if p_status in ('visible', 'approved') then delete from public.community_reports where site_id = p_id; end if;
+  update public.community_sites set status = p_status, updated_at = now(),
+    reports = case when p_status in ('visible', 'approved') then 0 else reports end
+  where id = p_id;
+end $$;
+
+grant usage on schema public to anon;
+revoke all on public.community_sites, public.community_reports, public.admins from anon, authenticated;
+grant select on public.community_sites to anon, authenticated;
+revoke execute on function public.is_admin(), public.community_sites_since(timestamptz),
+  public.publish_community_site(text, text, text, text, double precision, double precision), public.unpublish_community_site(text),
+  public.report_community_site(uuid, text), public.community_moderation(), public.moderate_community_site(uuid, text) from public, anon;
+grant execute on function public.community_sites_since(timestamptz) to anon, authenticated;
+grant execute on function public.is_admin(), public.publish_community_site(text, text, text, text, double precision, double precision),
+  public.unpublish_community_site(text), public.report_community_site(uuid, text), public.community_moderation(),
+  public.moderate_community_site(uuid, text) to authenticated;

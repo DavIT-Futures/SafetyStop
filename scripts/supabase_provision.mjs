@@ -126,6 +126,10 @@ if (ping) {
 await waitHealthy(ref);
 await sql(ref, readFileSync('scripts/supabase/schema.sql', 'utf8'));
 console.log('Schemat bazy: zastosowany.');
+// Moderator of community sites: the project's first account (the author), set once.
+await sql(ref, 'insert into public.admins (user_id) select id from auth.users where not exists (select 1 from public.admins) order by created_at limit 1 on conflict do nothing');
+const admins = await sql(ref, 'select count(*)::int as n from public.admins');
+console.log(`Moderatorzy miejsc społeczności: ${admins?.[0]?.n ?? '?'}`);
 await setupAuth(ref).catch((e) => console.log(`::warning::Ustawienia logowania: ${e.message}`));
 const previous = JSON.parse(readFileSync(CONFIG, 'utf8'));
 const config = { ...previous, url: `https://${ref}.supabase.co`, ref, publishableKey: await publishableKey(ref) };
@@ -141,7 +145,15 @@ const priv = await sql(
   "select has_table_privilege('authenticated','public.backups','INSERT') as backups, has_table_privilege('authenticated','public.shared_sites','SELECT') as sites, has_table_privilege('anon','public.backups','SELECT') as anon_backups",
 );
 console.log(`Uprawnienia: ${JSON.stringify(priv)}`);
-const okPriv = priv?.[0]?.backups === true && priv?.[0]?.sites === true && priv?.[0]?.anon_backups === false;
+const community = await sql(
+  ref,
+  "select has_table_privilege('anon','public.community_sites','SELECT') as read, has_table_privilege('authenticated','public.community_sites','INSERT') as insert, has_table_privilege('authenticated','public.community_reports','SELECT') as reports",
+);
+console.log(`Miejsca społeczności: ${JSON.stringify(community)}`);
+const okCommunity = community?.[0]?.read === true && community?.[0]?.insert === false && community?.[0]?.reports === false;
+const communityRest = await fetch(`${config.url}/rest/v1/rpc/community_sites_since`, { method: 'POST', headers: { ...pub, 'Content-Type': 'application/json' }, body: JSON.stringify({ since: null }) });
+console.log(`Test RPC community_sites_since bez logowania (ma działać): HTTP ${communityRest.status}`);
+const okPriv = priv?.[0]?.backups === true && priv?.[0]?.sites === true && priv?.[0]?.anon_backups === false && okCommunity && communityRest.ok;
 const settings = await fetch(`${config.url}/auth/v1/settings`, { headers: pub }).then((r) => r.json());
 console.log(`Test logowania: e-mail ${settings.external?.email ? 'włączony' : 'WYŁĄCZONY'}, rejestracja ${settings.disable_signup ? 'WYŁĄCZONA' : 'włączona'}`);
 if (!okPriv || rest.status === 200) process.exit(1);

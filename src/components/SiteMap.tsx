@@ -2,7 +2,8 @@ import { ComponentType, forwardRef, Ref, useCallback, useEffect, useImperativeHa
 import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
 import { WebView as RNWebView } from 'react-native-webview';
 
-import { allCatalogSites } from '@/data/catalog';
+import type { CommunitySite } from '@/cloud/community';
+import { allCatalogSites, countryName } from '@/data/catalog';
 import { getMeta, setMeta, type Site } from '@/db/database';
 import { diag } from '@/diagnostics';
 import { buildMapHtml } from '@/map/mapHtml';
@@ -47,6 +48,10 @@ type Props = {
   pickMode?: boolean;
   onPick?: (lat: number, lon: number) => void;
   onAdopt?: (catalogId: string) => void;
+  /** Sites added by other users (their own marker colour). */
+  community?: CommunitySite[];
+  onAdoptCommunity?: (id: string) => void;
+  onReport?: (id: string) => void;
   onOpenSite?: (id: number) => void;
   onOpenDive?: (id: number) => void;
 };
@@ -59,7 +64,7 @@ export const SiteMap = forwardRef<SiteMapHandle, Props>(function SiteMap(props, 
   const web = useRef<WebViewHandle>(null);
   const ready = useRef(false);
   const html = useMemo(() => buildMapHtml(), []);
-  const { catalog, mySites, divePoints, siteDives, fit, initial, me, pick, pickMode, onPick, onAdopt, onOpenSite, onOpenDive } = props;
+  const { catalog, community, mySites, divePoints, siteDives, fit, initial, me, pick, pickMode, onPick, onAdopt, onAdoptCommunity, onReport, onOpenSite, onOpenDive } = props;
   const fitted = useRef(false);
 
   const post = useCallback((msg: object) => {
@@ -80,6 +85,12 @@ export const SiteMap = forwardRef<SiteMapHandle, Props>(function SiteMap(props, 
     });
   }, [mySites, siteDives, post]);
 
+  const sendCommunity = useCallback(() => {
+    post({ type: 'community', sites: (community ?? []).map((c) => ({ id: c.id, name: c.name, region: c.region ?? countryName(c.cc), lat: c.lat, lon: c.lon })) });
+  }, [community, post]);
+
+  useEffect(sendCommunity, [sendCommunity]);
+
   // Fit once, after the first data that has anything to show arrived on a ready map.
   const maybeFit = useCallback(() => {
     if (!fit || initial || fitted.current || !ready.current) return;
@@ -98,6 +109,7 @@ export const SiteMap = forwardRef<SiteMapHandle, Props>(function SiteMap(props, 
       post({ type: 'catalog', sites: catalogRows() });
     }
     sendMine();
+    if (community?.length) sendCommunity();
     if (divePoints?.length) post({ type: 'dives', points: divePoints });
     if (me) post({ type: 'me', lat: me.lat, lon: me.lon, accuracy: me.accuracy });
     if (initial) post({ type: 'view', lat: initial.lat, lon: initial.lon, zoom: initial.zoom });
@@ -141,6 +153,8 @@ export const SiteMap = forwardRef<SiteMapHandle, Props>(function SiteMap(props, 
       sendAll();
     } else if (msg.type === 'picked') onPick?.(msg.lat as number, msg.lon as number);
     else if (msg.type === 'adopt') onAdopt?.(msg.id as string);
+    else if (msg.type === 'adoptUser') onAdoptCommunity?.(msg.id as string);
+    else if (msg.type === 'report') onReport?.(msg.id as string);
     else if (msg.type === 'layer') setMeta('mapLayer', msg.name as string).catch(() => {});
     else if (msg.type === 'tiles') diag('W', `Map tiles unavailable: ${msg.layer} (${msg.err} errors)`);
     else if (msg.type === 'open') onOpenSite?.(msg.id as number);

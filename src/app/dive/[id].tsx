@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { DivePhotos } from '@/components/DivePhotos';
@@ -9,9 +9,10 @@ import { ProfileChart, ProfileLegend } from '@/components/ProfileChart';
 import { Button, Card, Row, SectionTitle, Stat } from '@/components/ui';
 import { adoptCatalogSite, deleteDive, DiveDetail, getDive, getPreviousDive, listSites, updateDive } from '@/db/database';
 import { useQuery } from '@/db/store';
-import { nearestCatalog } from '@/data/catalog';
-import { analyzeDive, distanceKm, surfaceIntervalMin } from '@/dive/analysis';
-import { formatDistance } from '@/location';
+import { adoptCommunitySite, listCommunitySites, syncCommunity } from '@/cloud/community';
+import { CHOICE_ICON, SiteChoiceRow } from '@/components/SiteChoiceRow';
+import { Choice, nearbyChoices } from '@/data/nearby';
+import { analyzeDive, surfaceIntervalMin } from '@/dive/analysis';
 import { formatDepth, formatInterval, formatMinutes } from '@/dive/summary';
 import { colors, space } from '@/theme';
 
@@ -178,66 +179,66 @@ export default function DiveScreen() {
   );
 }
 
-type Suggestion = { key: string; name: string; meta: string; km: number; pick: () => Promise<number> };
-
 /**
- * For a dive with a GPS position but no site: nearest of my sites and of the
- * world catalog, one tap to assign.
+ * For a dive with a GPS position but no site: the nearest of my sites, the
+ * world catalog and sites from other users, one tap to assign. Four at first,
+ * then 50 more on request.
  */
 function SiteSuggestions({ dive }: { dive: DiveDetail }) {
   const sites = useQuery(listSites);
+  const community = useQuery(listCommunitySites);
+  const [more, setMore] = useState(false);
   const pos = dive.lat !== null && dive.lon !== null ? { lat: dive.lat, lon: dive.lon } : null;
 
-  const suggestions = useMemo(() => {
-    if (!pos || dive.siteId) return [];
-    const mine: Suggestion[] = (sites.data ?? [])
-      .filter((s) => s.lat !== null && s.lon !== null)
-      .map((s) => ({ s, km: distanceKm(pos, { lat: s.lat!, lon: s.lon! }) }))
-      .filter((x) => x.km <= 5)
-      .sort((a, b) => a.km - b.km)
-      .slice(0, 3)
-      .map(({ s, km }) => ({
-        key: `m${s.id}`,
-        name: s.name,
-        meta: tr('moje miejsce · {distance}', { distance: formatDistance(km) }),
-        km,
-        pick: async () => s.id,
-      }));
-    const taken = new Set((sites.data ?? []).map((s) => s.catalogId).filter(Boolean));
-    const fromCatalog: Suggestion[] = nearestCatalog(pos, 5, 10)
-      .filter((n) => !taken.has(n.item.id))
-      .map((n) => ({
-        key: n.item.id,
-        name: n.item.name,
-        meta: `${n.item.country ?? tr('baza OSM')} · ${formatDistance(n.km)}`,
-        km: n.km,
-        pick: () => adoptCatalogSite(n.item),
-      }));
-    return [...mine, ...fromCatalog].sort((a, b) => a.km - b.km).slice(0, 4);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sites.data, dive.siteId, dive.lat, dive.lon]);
+  useEffect(() => {
+    if (pos && !dive.siteId) syncCommunity();
+  }, [pos !== null, dive.siteId]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (!suggestions.length) return null;
+  const all = useMemo(() => {
+    if (!pos || dive.siteId) return [];
+    return nearbyChoices(pos, sites.data ?? [], community.data ?? [], { limit: 54, maxKm: 150 });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sites.data, community.data, dive.siteId, dive.lat, dive.lon]);
+
+  const first = all.slice(0, 4).filter((c) => (c.km ?? Infinity) <= (c.kind === 'mine' ? 5 : 10));
+  const shown = more ? all : first;
+  const rest = all.length - first.length;
+  if (!all.length) return null;
+
+  const pick = async (c: Choice) => {
+    const siteId = c.kind === 'mine' ? c.site.id : c.kind === 'catalog' ? await adoptCatalogSite(c.entry) : await adoptCommunitySite(c.entry);
+    await updateDive(dive.id, { siteId });
+  };
 
   return (
     <Card>
       <Text style={styles.suggestTitle}>{tr('Gdzie to było?')}</Text>
       <Text style={styles.hint}>{tr('Na podstawie położenia telefonu przy zgrywaniu.')}</Text>
-      {suggestions.map((s) => (
-        <Pressable
-          key={s.key}
-          style={({ pressed }) => [styles.suggestRow, pressed && { opacity: 0.7 }]}
-          onPress={async () => updateDive(dive.id, { siteId: await s.pick() })}
-        >
-          <Ionicons name="location-outline" size={20} color={colors.accent} />
-          <View style={{ flex: 1 }}>
-            <Text style={styles.suggestName}>{s.name}</Text>
-            <Text style={styles.hint}>{s.meta}</Text>
-          </View>
-          <Ionicons name="add-circle-outline" size={22} color={colors.accent} />
-        </Pressable>
+      {shown.map((c) => (
+        <SiteChoiceRow key={c.key} choice={c} onPress={() => pick(c)} />
       ))}
+      {!more && rest > 0 ? (
+        <Pressable style={({ pressed }) => [styles.expand, styles.more, pressed && { opacity: 0.7 }]} onPress={() => setMore(true)}>
+          <Ionicons name="chevron-down" size={16} color={colors.accent} />
+          <Text style={styles.expandText}>{tr('Pokaż więcej ({n})', { n: rest })}</Text>
+        </Pressable>
+      ) : null}
+      {more ? <ChoiceLegend /> : null}
     </Card>
+  );
+}
+
+/** What the icons mean. */
+function ChoiceLegend() {
+  return (
+    <View style={styles.legend}>
+      {(['mine', 'catalog', 'community'] as const).map((k) => (
+        <View key={k} style={styles.legendItem}>
+          <Ionicons name={CHOICE_ICON[k].name} size={14} color={CHOICE_ICON[k].color} />
+          <Text style={styles.legendText}>{k === 'mine' ? tr('moje') : k === 'catalog' ? tr('baza miejsc') : tr('od użytkowników')}</Text>
+        </View>
+      ))}
+    </View>
   );
 }
 
@@ -289,8 +290,10 @@ const styles = StyleSheet.create({
   stats: { flexDirection: 'row', flexWrap: 'wrap', gap: space.s },
   hint: { color: colors.muted, fontSize: 12, marginTop: space.s },
   suggestTitle: { color: colors.text, fontSize: 16, fontWeight: '700' },
-  suggestRow: { flexDirection: 'row', alignItems: 'center', gap: space.m, paddingVertical: space.s },
-  suggestName: { color: colors.text, fontSize: 15, fontWeight: '600' },
+  more: { marginTop: space.s, paddingVertical: space.xs },
+  legend: { flexDirection: 'row', flexWrap: 'wrap', gap: space.m, marginTop: space.s },
+  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  legendText: { color: colors.muted, fontSize: 12 },
   fastItem: { color: colors.dive, fontSize: 13, marginTop: 4 },
   inputs: { gap: space.s },
   input: {

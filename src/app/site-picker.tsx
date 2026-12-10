@@ -4,18 +4,18 @@ import { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { Alert, Pressable, SectionList, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Button } from '@/components/ui';
-import { CatalogSite, nearestCatalog, searchCatalog, typeLabel } from '@/data/catalog';
+import { adoptCommunitySite, listCommunitySites, syncCommunity } from '@/cloud/community';
+import { SiteChoiceRow } from '@/components/SiteChoiceRow';
+import { Choice, nearbyChoices, searchChoices } from '@/data/nearby';
 import { adoptCatalogSite, countUnassignedOnDay, getDive, listSites, setSiteForDay, Site, updateDive } from '@/db/database';
 import { useQuery } from '@/db/store';
 import { distanceKm } from '@/dive/analysis';
-import { formatDistance, getPosition, Position } from '@/location';
+import { getPosition, Position } from '@/location';
 import { colors, space } from '@/theme';
 
 import { plural, tr } from '@/i18n';
 
-type PickerItem =
-  | { kind: 'mine'; site: Site; km: number | null }
-  | { kind: 'catalog'; entry: CatalogSite; km: number | null };
+type PickerItem = Choice | { kind: 'more'; key: string };
 type PickerSection = { key: string; title: string; data: PickerItem[] };
 
 /** Pick (or create) the site of a dive. Nearest sites first when GPS is available. */
@@ -25,10 +25,13 @@ export default function SitePicker() {
   const sites = useQuery(listSites);
   const dive = useQuery(() => getDive(id), [id]);
   const [query, setQuery] = useState('');
+  const community = useQuery(listCommunitySites);
   const [position, setPosition] = useState<Position | null>(null);
+  const [limit, setLimit] = useState(15);
 
   useEffect(() => {
     getPosition().then(setPosition);
+    syncCommunity();
   }, []);
 
   // The dive's own GPS beats the phone's current position.
@@ -48,16 +51,18 @@ export default function SitePicker() {
   }, [sites.data, query, ref?.lat, ref?.lon]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const deferredQuery = useDeferredValue(query);
-  const catalogItems = useMemo(() => {
-    const taken = new Set((sites.data ?? []).map((s) => s.catalogId).filter(Boolean));
+  // Catalog and other users' sites: nearest first (15, then 50 more per tap), or matching the typed name.
+  const otherItems = useMemo((): PickerItem[] => {
     const q = deferredQuery.trim();
-    const found = q.length >= 2 ? searchCatalog(q, { near: ref, limit: 15 }) : ref ? nearestCatalog(ref, 15, 50) : [];
-    return found.filter((f) => !taken.has(f.item.id));
-  }, [sites.data, deferredQuery, ref?.lat, ref?.lon]); // eslint-disable-line react-hooks/exhaustive-deps
+    const mine = sites.data ?? [];
+    const found = q.length >= 2 ? searchChoices(q, ref, mine, community.data ?? [], limit) : ref ? nearbyChoices(ref, mine, community.data ?? [], { limit: limit + 1, maxKm: limit > 15 ? 300 : 50, withMine: false }) : [];
+    return found.length > limit ? [...found.slice(0, limit), { kind: 'more', key: 'more' }] : found;
+  }, [sites.data, community.data, deferredQuery, ref?.lat, ref?.lon, limit]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const chooseCatalog = async (entry: CatalogSite) => {
-    const siteId = await adoptCatalogSite(entry);
-    await choose({ id: siteId, name: entry.name } as Site);
+  const chooseOther = async (c: Choice) => {
+    if (c.kind === 'mine') return choose(c.site);
+    const siteId = c.kind === 'catalog' ? await adoptCatalogSite(c.entry) : await adoptCommunitySite(c.entry);
+    await choose({ id: siteId, name: c.entry.name } as Site);
   };
 
   const choose = async (site: Pick<Site, 'id' | 'name'> | null) => {
@@ -109,15 +114,15 @@ export default function SitePicker() {
       <SectionList<PickerItem, PickerSection>
         sections={(
           [
-          { key: 'mine', title: tr('Moje miejsca'), data: items.map((i) => ({ kind: 'mine' as const, ...i })) },
+          { key: 'mine', title: tr('Moje miejsca'), data: items.map((i) => ({ kind: 'mine' as const, key: `m${i.site.id}`, ...i })) },
           {
             key: 'catalog',
-            title: query.trim() ? tr('Baza miejsc świata') : ref ? tr('W pobliżu (baza miejsc świata)') : tr('Baza miejsc świata'),
-            data: catalogItems.map((c) => ({ kind: 'catalog' as const, entry: c.item, km: Number.isFinite(c.km) ? c.km : null })),
+            title: query.trim() ? tr('Baza miejsc i miejsca od użytkowników') : tr('W pobliżu: baza miejsc i od użytkowników'),
+            data: otherItems,
           },
           ] as PickerSection[]
         ).filter((sec) => sec.data.length > 0)}
-        keyExtractor={(item) => (item.kind === 'mine' ? `m${item.site.id}` : item.entry.id)}
+        keyExtractor={(item) => item.key}
         keyboardShouldPersistTaps="handled"
         stickySectionHeadersEnabled={false}
         contentContainerStyle={{ paddingVertical: space.m }}
@@ -136,37 +141,19 @@ export default function SitePicker() {
           )
         }
         renderItem={({ item }) => {
-          if (item.kind === 'catalog') {
-            const e = item.entry;
+          if (item.kind === 'more') {
             return (
-              <Pressable style={({ pressed }) => [styles.row, pressed && { opacity: 0.7 }]} onPress={() => chooseCatalog(e)}>
-                <Ionicons name="globe-outline" size={22} color={colors.muted} />
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.name}>{e.name}</Text>
-                  <Text style={styles.meta}>
-                    {[e.country, typeLabel(e.type), e.maxDepth ? tr('do {maxDepth} m', { maxDepth: e.maxDepth }) : null, item.km !== null ? formatDistance(item.km) : null]
-                      .filter(Boolean)
-                      .join(' · ')}
-                  </Text>
-                </View>
-                <Ionicons name="add-circle-outline" size={22} color={colors.accent} />
+              <Pressable style={({ pressed }) => [styles.more, pressed && { opacity: 0.7 }]} onPress={() => setLimit((n) => n + 50)}>
+                <Ionicons name="chevron-down" size={18} color={colors.accent} />
+                <Text style={styles.moreText}>{tr('Pokaż więcej (kolejne 50)')}</Text>
               </Pressable>
             );
           }
-          const selected = item.site.id === dive.data?.siteId;
-          return (
-            <Pressable style={({ pressed }) => [styles.row, pressed && { opacity: 0.7 }]} onPress={() => choose(item.site)}>
-              <Ionicons name={selected ? 'checkmark-circle' : 'location'} size={22} color={selected ? colors.accent : colors.warning} />
-              <View style={{ flex: 1 }}>
-                <Text style={styles.name}>{item.site.name}</Text>
-                <Text style={styles.meta}>
-                  {[item.site.region, item.km !== null ? formatDistance(item.km) : null, tr('{n} nurk.', { n: item.site.diveCount })].filter(Boolean).join(' · ')}
-                </Text>
-              </View>
-            </Pressable>
-          );
+          if (item.kind !== 'mine') return <SiteChoiceRow choice={item} onPress={() => chooseOther(item)} style={styles.row} />;
+          return <SiteChoiceRow choice={item} selected={item.site.id === dive.data?.siteId} onPress={() => choose(item.site)} style={styles.row} />;
         }}
       />
+      <Text style={styles.legend}>{tr('Przytrzymaj miejsce od użytkownika, żeby je zgłosić.')}</Text>
       <Text style={styles.attribution}>{tr('Baza miejsc: © OpenStreetMap contributors (ODbL)')}</Text>
     </View>
   );
@@ -197,5 +184,8 @@ const styles = StyleSheet.create({
   meta: { color: colors.muted, fontSize: 13, marginTop: 2 },
   empty: { color: colors.muted, textAlign: 'center', marginTop: space.xl },
   sectionTitle: { color: colors.muted, fontSize: 13, fontWeight: '700', textTransform: 'uppercase', marginTop: space.m, marginBottom: 4 },
+  more: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: space.m },
+  moreText: { color: colors.accent, fontSize: 15, fontWeight: '600' },
+  legend: { color: colors.muted, fontSize: 11, textAlign: 'center' },
   attribution: { color: colors.muted, fontSize: 10, textAlign: 'center', opacity: 0.7 },
 });

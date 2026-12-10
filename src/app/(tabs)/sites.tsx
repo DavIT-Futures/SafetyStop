@@ -4,6 +4,8 @@ import * as Haptics from 'expo-haptics';
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { adoptCommunitySite, CommunitySite, listCommunitySites, syncCommunity } from '@/cloud/community';
+import { askReport, CHOICE_ICON, choiceMeta } from '@/components/SiteChoiceRow';
 import { SiteMap, SiteMapHandle } from '@/components/SiteMap';
 import { Button, Empty, Segmented } from '@/components/ui';
 import { catalogById, catalogInfo, CatalogSite, nearestCatalog, normalizeName, searchCatalog, typeLabel } from '@/data/catalog';
@@ -21,6 +23,7 @@ type ListItem =
   | { kind: 'mine'; key: string; site: Site; km: number | null }
   | { kind: 'header'; key: string; title: string }
   | { kind: 'catalog'; key: string; entry: CatalogSite; km: number | null }
+  | { kind: 'community'; key: string; entry: CommunitySite; km: number | null }
   | { kind: 'none'; key: string; text: string }
   | { kind: 'searchAll'; key: string; query: string };
 
@@ -29,6 +32,7 @@ type Scope = 'mine' | 'all';
 export default function SitesScreen() {
   const sites = useQuery(listSites);
   const divePoints = useQuery(listDivePoints);
+  const community = useQuery(listCommunitySites);
   const [position, setPosition] = useState<Position | null>(null);
   const [mode, setMode] = useState<'list' | 'map'>('list');
   const [scope, setScopeState] = useState<Scope>('mine');
@@ -39,6 +43,7 @@ export default function SitesScreen() {
 
   useEffect(() => {
     getPosition().then(setPosition);
+    syncCommunity();
     getMeta('sitesScope')
       .then((v) => v === 'all' && setScopeState('all'))
       .catch(() => {});
@@ -69,6 +74,14 @@ export default function SitesScreen() {
     const entry = catalogById(id);
     if (!entry) return;
     await adoptCatalogSite(entry);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    Alert.alert(tr('Dodano do moich miejsc'), entry.name);
+  };
+
+  const adoptCommunity = async (id: string) => {
+    const entry = community.data?.find((c) => c.id === id);
+    if (!entry) return;
+    await adoptCommunitySite(entry);
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     Alert.alert(tr('Dodano do moich miejsc'), entry.name);
   };
@@ -106,6 +119,9 @@ export default function SitesScreen() {
     }
 
     const adopted = new Set(all.map((s) => s.catalogId).filter(Boolean));
+    const own = new Set(all.map((s) => s.communityId).filter(Boolean));
+    const others = (community.data ?? []).filter((c) => !adopted.has(`u:${c.id}`) && !own.has(c.id));
+    const communityItem = (c: CommunitySite): Extract<ListItem, { kind: 'community' }> => ({ kind: 'community', key: `u${c.id}`, entry: c, km: km(c.lat, c.lon) });
     const out: ListItem[] = [];
     if (mine.length) {
       out.push({ kind: 'header', key: 'h-mine', title: tr('Moje miejsca ({length})', { length: mine.length }) });
@@ -113,6 +129,15 @@ export default function SitesScreen() {
     } else if (q) {
       out.push({ kind: 'header', key: 'h-mine', title: tr('Moje miejsca ({length})', { length: 0 }) });
       out.push({ kind: 'none', key: 'n-mine', text: tr('Nie masz jeszcze takiego miejsca.') });
+    }
+    const users = q
+      ? others.filter((c) => normalizeName(`${c.name} ${c.region ?? ''}`).includes(q)).map(communityItem).slice(0, 25)
+      : position
+        ? others.map(communityItem).filter((c) => (c.km ?? Infinity) <= 150).sort((a, b) => (a.km ?? 0) - (b.km ?? 0)).slice(0, 30)
+        : [];
+    if (users.length) {
+      out.push({ kind: 'header', key: 'h-users', title: tr('Od użytkowników ({length})', { length: users.length }) });
+      out.push(...users);
     }
     if (q) {
       const catalog = searchCatalog(deferredQuery, { near: position, limit: 25 }).filter((m) => !adopted.has(m.item.id));
@@ -128,7 +153,7 @@ export default function SitesScreen() {
       out.push({ kind: 'none', key: 'n-pos', text: tr('Wpisz nazwę, żeby przeszukać {count} miejsc na świecie.', { count: catalogInfo().count }) });
     }
     return out;
-  }, [sites.data, divePoints.data, position, deferredQuery, scope]);
+  }, [sites.data, divePoints.data, community.data, position, deferredQuery, scope]);
 
   const scopeBar = (
     <View style={styles.bars}>
@@ -181,6 +206,12 @@ export default function SitesScreen() {
         <SiteMap
           ref={map}
           catalog={scope === 'all'}
+          community={scope === 'all' ? community.data : undefined}
+          onAdoptCommunity={adoptCommunity}
+          onReport={(id) => {
+            const e = community.data?.find((c) => c.id === id);
+            if (e) askReport(e.id, e.name);
+          }}
           mySites={sites.data}
           divePoints={points}
           me={position}
@@ -249,6 +280,25 @@ export default function SitesScreen() {
                   <Ionicons name="globe-outline" size={20} color={colors.accent} />
                   <Text style={styles.searchAllText}>{tr('Szukaj „{query}” w bazie miejsc świata', { query: item.query })}</Text>
                   <Ionicons name="chevron-forward" size={18} color={colors.accent} />
+                </Pressable>
+              );
+            }
+            if (item.kind === 'community') {
+              const e = item.entry;
+              return (
+                <Pressable
+                  style={({ pressed }) => [styles.row, pressed && { opacity: 0.7 }]}
+                  onPress={() => showOnMap(e.lat, e.lon)}
+                  onLongPress={() => askReport(e.id, e.name)}
+                >
+                  <Ionicons name={CHOICE_ICON.community.name} size={22} color={CHOICE_ICON.community.color} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.name}>{e.name}</Text>
+                    <Text style={styles.meta}>{choiceMeta(item)}</Text>
+                  </View>
+                  <Pressable onPress={() => adoptCommunity(e.id)} hitSlop={10} style={styles.addBtn}>
+                    <Ionicons name="add" size={20} color={colors.onAccent} />
+                  </Pressable>
                 </Pressable>
               );
             }

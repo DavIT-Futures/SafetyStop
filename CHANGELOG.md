@@ -7,6 +7,16 @@ https://davit-futures.github.io/SafetyStop/#wersje
 
 Numeracja: `1.1.x` = build APK 1.1.0 + aktualizacje w tle (x). Pierwsze buildy miały domyślny numer 1.0.0 z szablonu, dlatego 0.2.0 jest późniejsza.
 
+## 1.6.13 — Miejsca od użytkowników dla wszystkich
+
+_2026-12-10 · aktualizacja w tle_
+
+- Przy wyborze miejsca nurkowania „Pokaż więcej”: po 4 najbliższych kolejne 50 (Twoje, z bazy świata i od użytkowników)
+- Miejsca dodane przez użytkowników są wspólne dla wszystkich i synchronizują się z serwerem, także bez logowania i offline
+- Różne ikony: pinezka (Twoje), globus (baza miejsc), ludzie (od użytkowników); na mapie fioletowe kropki
+- Nowe miejsce ma przełącznik „Pokaż wszystkim użytkownikom” (wysyłane: nazwa, region i GPS; notatki zostają u Ciebie). Starsze miejsca można pokazać jednym przyciskiem w Ustawieniach
+- Moderacja: sprawdzanie nazwy i GPS, limity na konto, zgłaszanie przytrzymaniem miejsca (po 3 zgłoszeniach znika), ekran moderatora
+
 ## 1.6.12 — Liczby w kafelkach w jednej linii
 
 _2026-12-10 · aktualizacja w tle_

@@ -33,6 +33,8 @@ export function buildMapHtml(): string {
     siteDetails: tr('Szczegóły miejsca'),
     openDive: tr('Otwórz nurkowanie'),
     more: tr('i {n} więcej'),
+    fromUser: tr('dodane przez użytkownika'),
+    report: tr('Zgłoś'),
   };
   return `<!DOCTYPE html>
 <html><head>
@@ -136,6 +138,7 @@ export function buildMapHtml(): string {
   map.addLayer(cluster);
   var mine = L.layerGroup().addTo(map);
   var dives = L.layerGroup().addTo(map);
+  var users = L.layerGroup().addTo(map);
   var me = null, meAcc = null;
   var pickMarker = null;
   var picking = false;
@@ -191,6 +194,16 @@ export function buildMapHtml(): string {
           m.bindPopup('<b>' + esc(s.name) + '</b><div class="meta">' + esc([s.region, T.dives.replace('{n}', s.dives)].filter(Boolean).join(' · ')) + '</div>' + list +
             (picking ? '' : '<button class="btn' + (s.list && s.list.length ? ' secondary' : '') + '" onclick="window.__ssSend({type:\\'open\\',id:' + s.id + '})">' + esc(s.list ? T.siteDetails : T.details) + '</button>'));
           mine.addLayer(m);
+        });
+      } else if (msg.type === 'community') {
+        users.clearLayers();
+        msg.sites.forEach(function (s) {
+          var id = esc(s.id);
+          users.addLayer(L.circleMarker([s.lat, s.lon], { radius: 7, color: '${colors.surface}', weight: 2, fillColor: '${colors.dive}', fillOpacity: 0.95 })
+            .bindPopup('<b>' + esc(s.name) + '</b><div class="meta">' + esc([s.region, T.fromUser].filter(Boolean).join(' · ')) + '</div>' +
+              (picking ? '<button class="btn" onclick="window.__ssPickAt(' + s.lat + ',' + s.lon + ')">' + esc(T.setHere) + '</button>'
+                       : '<button class="btn" onclick="window.__ssSend({type:\\'adoptUser\\',id:\\'' + id + '\\'})">' + esc(T.adopt) + '</button>' +
+                         '<button class="btn secondary" onclick="window.__ssSend({type:\\'report\\',id:\\'' + id + '\\'})">' + esc(T.report) + '</button>')));
         });
       } else if (msg.type === 'dives') {
         dives.clearLayers();

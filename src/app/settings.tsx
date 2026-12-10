@@ -3,6 +3,8 @@ import { router } from 'expo-router';
 import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { forgetPairing } from '@/ble/download';
+import { communityErrorText, communityStats, isCommunityAdmin, shareAllMine, syncCommunity } from '@/cloud/community';
+import { useEffect, useState } from 'react';
 import { Row, SectionTitle, Segmented } from '@/components/ui';
 import { deviceLabel, listDevices, updateDevice } from '@/db/database';
 import { useQuery } from '@/db/store';
@@ -19,6 +21,24 @@ function restart(message: string) {
 /** Language, theme and the paired dive computers. */
 export default function SettingsScreen() {
   const devices = useQuery(listDevices);
+  const community = useQuery(communityStats);
+  const [admin, setAdmin] = useState(false);
+
+  useEffect(() => {
+    isCommunityAdmin().then(setAdmin);
+  }, []);
+
+  const shareAll = () => {
+    const n = community.data?.undecided ?? 0;
+    Alert.alert(
+      tr('Pokazać wszystkim?'),
+      tr('Twoje miejsca z GPS ({n}, bez tych z bazy i od znajomych) trafią do wspólnej bazy: nazwa, region i położenie. Notatki zostają u Ciebie. Możesz to wyłączyć w każdym miejscu.', { n }),
+      [
+        { text: tr('Anuluj'), style: 'cancel' },
+        { text: tr('Pokaż'), onPress: () => shareAllMine() },
+      ],
+    );
+  };
 
   const deviceActions = (id: number, bleName: string, title: string, imported: boolean) =>
     Alert.alert(title, imported ? tr('Nurkowania z plików DiverLog+') : bleName, [
@@ -86,6 +106,20 @@ export default function SettingsScreen() {
         ))}
       </View>
       <Text style={styles.hint}>{tr('Dotknij komputera, żeby zmienić nazwę, zgrać wszystko od nowa albo zapomnieć parowanie.')}</Text>
+
+      <SectionTitle>{tr('Miejsca od użytkowników')}</SectionTitle>
+      <View style={styles.group}>
+        <Row icon="people" label={tr('Moje pokazane wszystkim')} value={String(community.data?.shared ?? 0)} />
+        <Row icon="cloud-download-outline" label={tr('Od innych na tym telefonie')} value={String(community.data?.known ?? 0)} onPress={() => syncCommunity({ force: true })} />
+        {(community.data?.undecided ?? 0) > 0 ? (
+          <Row icon="share-social-outline" label={tr('Pokaż wszystkim moje miejsca z GPS')} value={String(community.data?.undecided)} onPress={shareAll} />
+        ) : null}
+        {admin ? <Row icon="shield-checkmark-outline" label={tr('Moderacja miejsc')} onPress={() => router.push('/moderation')} /> : null}
+      </View>
+      {community.data?.error ? <Text style={[styles.hint, { color: colors.warning }]}>{communityErrorText(community.data.error)}</Text> : null}
+      <Text style={styles.hint}>
+        {tr('Miejsca dodane przez użytkowników mają ikonę ludzi i są wspólne dla wszystkich. Do wysyłania potrzebne jest logowanie Google. Złe miejsce przytrzymaj, żeby je zgłosić: po 3 zgłoszeniach znika.')}
+      </Text>
     </ScrollView>
   );
 }

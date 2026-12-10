@@ -283,7 +283,8 @@ export async function applyMerge(items: MergeItem[]): Promise<{ filled: number; 
         });
         filled++;
       } else if (item.kind === 'new') {
-        await saveSite({ name: s.name, region: s.region, lat: s.lat, lon: s.lon, notes: s.notes, country: s.country, catalogId: s.catalogId });
+        // A friend's site is not mine to share with everyone.
+        await saveSite({ name: s.name, region: s.region, lat: s.lat, lon: s.lon, notes: s.notes, country: s.country, catalogId: s.catalogId, share: false });
         added++;
       }
     }

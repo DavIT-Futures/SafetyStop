@@ -2,7 +2,9 @@ import { Ionicons } from '@expo/vector-icons';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import * as Location from 'expo-location';
 import { useDeferredValue, useEffect, useMemo, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+
+import { communityProblem, syncCommunity } from '@/cloud/community';
 
 import { Button, Card } from '@/components/ui';
 import { searchCatalog, typeLabel } from '@/data/catalog';
@@ -31,6 +33,8 @@ export default function SiteEdit() {
   const [geocoded, setGeocoded] = useState<{ lat: number; lon: number; label: string }[] | null>(null);
   const [geocoding, setGeocoding] = useState(false);
   const [phone, setPhone] = useState<Position | null>(null);
+  // New sites are shared with everyone by default; older ones only after the user says so.
+  const [share, setShare] = useState(!siteId);
 
   useEffect(() => {
     getPosition().then(setPhone);
@@ -111,6 +115,7 @@ export default function SiteEdit() {
       setNotes(s.notes ?? '');
       setCatalogId(s.catalogId);
       setCountry(s.country);
+      setShare(s.share === 1);
       if (s.lat !== null && s.lon !== null) setCoords({ lat: s.lat, lon: s.lon, accuracy: null });
     });
   }, [siteId]);
@@ -130,7 +135,9 @@ export default function SiteEdit() {
       lon: coords?.lon ?? null,
       country,
       catalogId,
+      share: catalogId ? undefined : share,
     });
+    syncCommunity({ force: true });
     if (diveId) {
       await updateDive(diveId, { siteId: id });
       router.dismiss(2); // edit + picker, back to the dive
@@ -147,6 +154,7 @@ export default function SiteEdit() {
         style: 'destructive',
         onPress: async () => {
           await deleteSite(siteId!);
+          syncCommunity({ force: true });
           router.back();
         },
       },
@@ -248,6 +256,22 @@ export default function SiteEdit() {
         multiline
       />
 
+      {catalogId ? null : (
+        <Card style={styles.shareCard}>
+          <View style={styles.shareRow}>
+            <Ionicons name="people" size={20} color={colors.dive} />
+            <Text style={styles.shareTitle}>{tr('Pokaż wszystkim użytkownikom')}</Text>
+            <Switch value={share} onValueChange={setShare} trackColor={{ true: colors.accent, false: colors.border }} />
+          </View>
+          <Text style={styles.suggestMeta}>
+            {share
+              ? (communityProblem({ name, lat: coords?.lat ?? null, lon: coords?.lon ?? null }) ??
+                tr('Nazwa, region i GPS trafią do wspólnej bazy (po zalogowaniu Google). Notatki i nurkowania zostają tylko u Ciebie.'))
+              : tr('Miejsce zostaje tylko w Twoim logbooku.')}
+          </Text>
+        </Card>
+      )}
+
       <View style={styles.actions}>
         <Button title={tr('Zapisz')} icon="checkmark" onPress={save} loading={saving} />
         {siteId ? <Button title={tr('Usuń miejsce')} icon="trash-outline" variant="danger" onPress={remove} /> : null}
@@ -280,4 +304,7 @@ const styles = StyleSheet.create({
   suggestName: { color: colors.text, fontSize: 15, fontWeight: '600' },
   suggestMeta: { color: colors.muted, fontSize: 12 },
   use: { color: colors.accent, fontWeight: '700' },
+  shareCard: { gap: space.s, marginTop: space.m },
+  shareRow: { flexDirection: 'row', alignItems: 'center', gap: space.s },
+  shareTitle: { color: colors.text, fontSize: 15, fontWeight: '600', flex: 1 },
 });

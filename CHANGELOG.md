@@ -7,6 +7,12 @@ https://davit-futures.github.io/SafetyStop/#wersje
 
 Numeracja: `1.1.x` = build APK 1.1.0 + aktualizacje w tle (x). Pierwsze buildy miały domyślny numer 1.0.0 z szablonu, dlatego 0.2.0 jest późniejsza.
 
+## 1.6.31 — Small Maagiri pod lokalną nazwą
+
+_2026-12-10 · aktualizacja w tle_
+
+- Miejsce przy Furanafushi (North Malé) nazywa się teraz „Small Maagiri”, jak mówią lokalni nurkowie; „Maagiri” zostaje jako druga nazwa w wyszukiwaniu
+
 ## 1.6.30 — DiveCloud: zaloguj się raz i czekaj
 
 _2026-12-10 · aktualizacja w tle_

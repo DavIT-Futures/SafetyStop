@@ -1,6 +1,20 @@
 {
-  "current": "1.6.30",
+  "current": "1.6.31",
   "releases": [
+    {
+      "version": "1.6.31",
+      "date": "2026-12-10",
+      "kind": "update",
+      "title": "Small Maagiri pod lokalną nazwą",
+      "features": [
+        "Miejsce przy Furanafushi (North Malé) nazywa się teraz „Small Maagiri”, jak mówią lokalni nurkowie; „Maagiri” zostaje jako druga nazwa w wyszukiwaniu"
+      ],
+      "title_en": "Small Maagiri under its local name",
+      "features_en": [
+        "The site near Furanafushi (North Malé) is now called “Small Maagiri”, as local divers say; “Maagiri” stays as another name for search"
+      ],
+      "commits": []
+    },
     {
       "version": "1.6.30",
       "date": "2026-12-10",

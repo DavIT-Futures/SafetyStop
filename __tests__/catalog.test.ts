@@ -87,10 +87,10 @@ describe('more sources', () => {
       expect(top.item).toMatchObject({ name: 'Shark Tank (Hulhumalé)', cc: 'MV' });
     }
   });
-  test('Maagiri (North Malé) is found, also as Small Maagiri', () => {
+  test('Small Maagiri (North Malé) is found, also as Maagiri', () => {
     for (const q of ['Small Maagiri', 'Maagiri', 'Maa Giri']) {
       const [top] = searchCatalog(q, { near: { lat: 4.22, lon: 73.53 } });
-      expect(top.item).toMatchObject({ name: 'Maagiri', cc: 'MV' });
+      expect(top.item).toMatchObject({ name: 'Small Maagiri', cc: 'MV' });
     }
   });
   test('source label for sites that are not OSM dive sites', () => {

@@ -857,5 +857,13 @@
  "Wyczyść ({n})": "Clear ({n})",
  "Zamienić GPS nurkowania?": "Replace the dive's GPS?",
  "Zegarek": "Watch",
- "Zostaw mój GPS": "Keep my GPS"
+ "Zostaw mój GPS": "Keep my GPS",
+ "Baza świata ({length})": "World database ({length})",
+ "Bez GPS": "No GPS",
+ "Bez nurkowań": "No dives",
+ "Pokazuję {limit} z {length}. Wpisz nazwę, żeby zawęzić.": "Showing {limit} of {length}. Type a name to narrow it down.",
+ "Rodzaj": "Type",
+ "Stan": "Status",
+ "Z moimi nurkowaniami": "With my dives",
+ "Żadne miejsce nie pasuje do filtrów.": "No site matches the filters."
 }

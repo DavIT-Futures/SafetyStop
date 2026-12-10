@@ -6,13 +6,15 @@ import { Alert, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'r
 
 import { adoptCommunitySite, CommunitySite, listCommunitySites, syncCommunity } from '@/cloud/community';
 import { askReport, CHOICE_ICON, choiceMeta } from '@/components/SiteChoiceRow';
+import { countOptions, FilterBar, FilterDef } from '@/components/FilterBar';
 import { SiteMap, SiteMapHandle } from '@/components/SiteMap';
 import { Button, Empty, Segmented } from '@/components/ui';
-import { catalogById, catalogInfo, CatalogSite, nearestCatalog, normalizeName, searchCatalog, sourceLabel, typeLabel } from '@/data/catalog';
+import { allCatalogSites, catalogById, catalogInfo, CatalogSite, countryName, nearestCatalog, normalizeName, searchCatalog, sourceLabel, typeLabel } from '@/data/catalog';
 import { searchWeb, WEB_ATTRIBUTION, WebPlace } from '@/data/web';
 import { adoptCatalogSite, getMeta, listDivePoints, listSites, setMeta, Site } from '@/db/database';
 import { useQuery } from '@/db/store';
 import { distanceKm } from '@/dive/analysis';
+import { gpsCountry, regionCountry } from '@/dive/place';
 import { flag } from '@/dive/stats';
 import { formatDate } from '@/dive/summary';
 import { formatDistance, getPosition, Position } from '@/location';
@@ -34,6 +36,14 @@ type WebState = { query: string; loading: boolean; results: WebPlace[]; error: s
 
 type Scope = 'mine' | 'all';
 
+/** How many catalog sites of one country the list shows. */
+const COUNTRY_LIMIT = 200;
+
+/** Country of my site: its code or region, else its GPS. */
+function siteCountry(s: Site): string | null {
+  return regionCountry(s.region, s.country) ?? (s.lat !== null && s.lon !== null ? gpsCountry(s.lat, s.lon) : null);
+}
+
 export default function SitesScreen() {
   const sites = useQuery(listSites);
   const divePoints = useQuery(listDivePoints);
@@ -46,6 +56,7 @@ export default function SitesScreen() {
   const [focus, setFocus] = useState<{ lat: number; lon: number; zoom: number } | null>(null);
   const map = useRef<SiteMapHandle>(null);
   const [web, setWeb] = useState<WebState | null>(null);
+  const [filter, setFilter] = useState<Record<string, string | undefined>>({});
 
   // Online search on demand: places outside the dive-site databases (Photon / OpenStreetMap).
   const runWebSearch = (q: string) => {
@@ -111,8 +122,66 @@ export default function SitesScreen() {
     setMode('map');
   };
 
-  const items = useMemo((): ListItem[] => {
+  // Filters: country for both lists; „Stan” for my sites, the kind of site (wreck, reef…) for the world catalog.
+  const catalogCountries = useMemo(() => (scope === 'all' ? countOptions(allCatalogSites(), (c) => (c.cc ? { key: c.cc, label: `${flag(c.cc)} ${countryName(c.cc) ?? c.cc}` } : null)) : []), [scope]);
+  const catalogTypes = useMemo(
+    () => (scope === 'all' ? countOptions(allCatalogSites().filter((c) => !filter.country || c.cc === filter.country), (c) => (c.type ? { key: c.type, label: typeLabel(c.type) ?? c.type } : null)) : []),
+    [scope, filter.country],
+  );
+  const filters = useMemo((): FilterDef[] => {
+    const mine = sites.data ?? [];
+    if (scope === 'all') {
+      return [
+        { key: 'country', label: tr('Kraj'), icon: 'flag-outline', options: catalogCountries, total: catalogInfo().count },
+        { key: 'type', label: tr('Rodzaj'), icon: 'shapes-outline', options: catalogTypes, total: catalogTypes.reduce((n, o) => n + o.count, 0) },
+      ];
+    }
+    return [
+      {
+        key: 'country',
+        label: tr('Kraj'),
+        icon: 'flag-outline',
+        options: countOptions(mine, (x) => {
+          const cc = siteCountry(x);
+          return cc ? { key: cc, label: `${flag(cc)} ${countryName(cc) ?? cc}` } : null;
+        }),
+        total: mine.length,
+      },
+      {
+        key: 'state',
+        label: tr('Stan'),
+        icon: 'options-outline',
+        options: [
+          { key: 'dives', label: tr('Z moimi nurkowaniami'), count: mine.filter((x) => x.diveCount > 0).length },
+          { key: 'nodives', label: tr('Bez nurkowań'), count: mine.filter((x) => x.diveCount === 0).length },
+          { key: 'nogps', label: tr('Bez GPS'), count: mine.filter((x) => x.lat === null).length },
+        ].filter((o) => o.count > 0),
+        total: mine.length,
+      },
+    ];
+  }, [scope, sites.data, catalogCountries, catalogTypes]);
+  const changeScope = (v: Scope) => {
+    // The second filter differs between the lists; the country stays.
+    setFilter((f) => ({ country: f.country }));
+    setScope(v);
+  };
+  const mySitesShown = useMemo(() => {
     const all = sites.data ?? [];
+    return all.filter((x) => {
+      if (filter.country && siteCountry(x) !== filter.country) return false;
+      if (scope === 'mine' && filter.state) {
+        if (filter.state === 'dives' && x.diveCount === 0) return false;
+        if (filter.state === 'nodives' && x.diveCount > 0) return false;
+        if (filter.state === 'nogps' && x.lat !== null) return false;
+      }
+      if (scope === 'all' && filter.type && (!x.catalogId || catalogById(x.catalogId)?.type !== filter.type)) return false;
+      return true;
+    });
+  }, [sites.data, filter, scope]);
+  const filtering = scope === 'all' ? !!(filter.country || filter.type) : !!(filter.country || filter.state);
+
+  const items = useMemo((): ListItem[] => {
+    const all = mySitesShown;
     const km = (lat: number | null, lon: number | null) =>
       position && lat !== null && lon !== null ? distanceKm(position, { lat, lon }) : null;
     const mineItem = (s: Site): ListItem => ({ kind: 'mine', key: `m${s.id}`, site: s, km: km(s.lat, s.lon) });
@@ -120,6 +189,7 @@ export default function SitesScreen() {
     const mine = q ? all.filter((s) => normalizeName(`${s.name} ${s.region ?? ''}`).includes(q)) : all;
 
     if (scope === 'mine') {
+      if (!q && filtering) return mine.length ? mine.map(mineItem) : [{ kind: 'none', key: 'n-filter', text: tr('Żadne miejsce nie pasuje do filtrów.') }];
       if (!q) {
         // Explain what "Moje" counts: every site in my logbook, not only the ones I added by hand.
         const withDives = all.filter((s) => s.diveCount > 0).length;
@@ -140,7 +210,8 @@ export default function SitesScreen() {
 
     const adopted = new Set(all.map((s) => s.catalogId).filter(Boolean));
     const own = new Set(all.map((s) => s.communityId).filter(Boolean));
-    const others = (community.data ?? []).filter((c) => !adopted.has(`u:${c.id}`) && !own.has(c.id));
+    const others = (community.data ?? []).filter((c) => !adopted.has(`u:${c.id}`) && !own.has(c.id) && !filter.type && (!filter.country || c.cc === filter.country));
+    const fits = (c: CatalogSite) => (!filter.country || c.cc === filter.country) && (!filter.type || c.type === filter.type);
     const communityItem = (c: CommunitySite): Extract<ListItem, { kind: 'community' }> => ({ kind: 'community', key: `u${c.id}`, entry: c, km: km(c.lat, c.lon) });
     const out: ListItem[] = [];
     if (mine.length) {
@@ -160,7 +231,9 @@ export default function SitesScreen() {
       out.push(...users);
     }
     if (q) {
-      const catalog = searchCatalog(deferredQuery, { near: position, limit: 25 }).filter((m) => !adopted.has(m.item.id));
+      const catalog = searchCatalog(deferredQuery, { near: position, limit: filtering ? 2000 : 25 })
+        .filter((m) => !adopted.has(m.item.id) && fits(m.item))
+        .slice(0, 25);
       out.push({ kind: 'header', key: 'h-cat', title: tr('Baza świata ({length}{v})', { length: catalog.length, v: catalog.length === 25 ? '+' : '' }) });
       if (catalog.length) out.push(...catalog.map((m): ListItem => ({ kind: 'catalog', key: `c${m.item.id}`, entry: m.item, km: km(m.item.lat, m.item.lon) })));
       else out.push({ kind: 'none', key: 'n-cat', text: tr('Brak w bazie. Poszukaj w internecie albo dodaj własne miejsce przyciskiem +.') });
@@ -175,8 +248,20 @@ export default function SitesScreen() {
       } else if (typed.length >= 2) {
         out.push({ kind: 'searchWeb', key: 'search-web', query: typed });
       }
+    } else if (filter.country) {
+      // A whole country from the world catalog: nearest first when I know where I am, else by name.
+      const list = allCatalogSites()
+        .filter((c) => fits(c) && !adopted.has(c.id))
+        .map((c) => ({ c, km: km(c.lat, c.lon) }))
+        .sort((a, b) => (a.km !== null && b.km !== null ? a.km - b.km : a.c.name.localeCompare(b.c.name)));
+      out.push({ kind: 'header', key: 'h-country', title: tr('Baza świata ({length})', { length: list.length }) });
+      if (list.length) out.push(...list.slice(0, COUNTRY_LIMIT).map(({ c, km: d }): ListItem => ({ kind: 'catalog', key: `c${c.id}`, entry: c, km: d })));
+      else out.push({ kind: 'none', key: 'n-country', text: tr('Żadne miejsce nie pasuje do filtrów.') });
+      if (list.length > COUNTRY_LIMIT) out.push({ kind: 'none', key: 'n-more', text: tr('Pokazuję {limit} z {length}. Wpisz nazwę, żeby zawęzić.', { limit: COUNTRY_LIMIT, length: list.length }) });
     } else if (position) {
-      const near = nearestCatalog(position, 30, 150).filter((m) => !adopted.has(m.item.id));
+      const near = nearestCatalog(position, filter.type ? 2000 : 30, 150)
+        .filter((m) => !adopted.has(m.item.id) && fits(m.item))
+        .slice(0, 30);
       out.push({ kind: 'header', key: 'h-near', title: tr('W pobliżu (baza miejsc świata)') });
       if (near.length) out.push(...near.map((m): ListItem => ({ kind: 'catalog', key: `c${m.item.id}`, entry: m.item, km: km(m.item.lat, m.item.lon) })));
       else out.push({ kind: 'none', key: 'n-near', text: tr('Brak miejsc w pobliżu. Wpisz nazwę, żeby przeszukać cały świat.') });
@@ -184,7 +269,7 @@ export default function SitesScreen() {
       out.push({ kind: 'none', key: 'n-pos', text: tr('Wpisz nazwę, żeby przeszukać {count} miejsc na świecie.', { count: catalogInfo().count }) });
     }
     return out;
-  }, [sites.data, divePoints.data, community.data, position, deferredQuery, scope, web]);
+  }, [mySitesShown, divePoints.data, community.data, position, deferredQuery, scope, web, filter, filtering]);
 
   const scopeBar = (
     <View style={styles.bars}>
@@ -198,7 +283,7 @@ export default function SitesScreen() {
       />
       <Segmented
         value={scope}
-        onChange={setScope}
+        onChange={changeScope}
         options={[
           { value: 'mine', label: tr('Moje ({n})', { n: sites.data?.length ?? 0 }), icon: 'bookmark' },
           { value: 'all', label: tr('Wszystkie'), icon: 'globe-outline' },
@@ -233,7 +318,10 @@ export default function SitesScreen() {
     return (
       <>
         {header}
-        <View style={styles.mapScope}>{scopeBar}</View>
+        <View style={styles.mapScope}>
+          {scopeBar}
+          {scope === 'mine' ? <FilterBar filters={filters} value={filter} onChange={setFilter} shown={mySitesShown.length} /> : null}
+        </View>
         <SiteMap
           ref={map}
           catalog={scope === 'all'}
@@ -243,7 +331,7 @@ export default function SitesScreen() {
             const e = community.data?.find((c) => c.id === id);
             if (e) askReport(e.id, e.name);
           }}
-          mySites={sites.data}
+          mySites={mySitesShown}
           divePoints={points}
           me={position}
           initial={focus ?? (position ? { lat: position.lat, lon: position.lon, zoom: 9 } : null)}
@@ -278,6 +366,9 @@ export default function SitesScreen() {
             </Pressable>
           ) : null}
         </View>
+        <View style={styles.filters}>
+          <FilterBar filters={filters} value={filter} onChange={setFilter} shown={scope === 'mine' ? mySitesShown.length : items.filter((i) => i.kind !== 'header' && i.kind !== 'none').length} />
+        </View>
         <FlatList
           style={styles.screen}
           contentContainerStyle={styles.content}
@@ -294,7 +385,7 @@ export default function SitesScreen() {
               >
                 <View style={styles.emptyButtons}>
                   <Button title={tr('Dodaj miejsce')} icon="add" onPress={() => router.push('/site-edit')} />
-                  <Button title={tr('Przeglądaj bazę świata')} icon="globe-outline" variant="secondary" onPress={() => setScope('all')} />
+                  <Button title={tr('Przeglądaj bazę świata')} icon="globe-outline" variant="secondary" onPress={() => changeScope('all')} />
                 </View>
               </Empty>
             )
@@ -307,7 +398,7 @@ export default function SitesScreen() {
             if (item.kind === 'none') return <Text style={styles.none}>{item.text}</Text>;
             if (item.kind === 'searchAll') {
               return (
-                <Pressable style={({ pressed }) => [styles.searchAll, pressed && { opacity: 0.7 }]} onPress={() => setScope('all')}>
+                <Pressable style={({ pressed }) => [styles.searchAll, pressed && { opacity: 0.7 }]} onPress={() => changeScope('all')}>
                   <Ionicons name="globe-outline" size={20} color={colors.accent} />
                   <Text style={styles.searchAllText}>{tr('Szukaj „{query}” w bazie miejsc świata', { query: item.query })}</Text>
                   <Ionicons name="chevron-forward" size={18} color={colors.accent} />
@@ -444,8 +535,9 @@ const styles = StyleSheet.create({
   addBtn: { backgroundColor: colors.accent, borderRadius: 16, width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
   footer: { color: colors.muted, fontSize: 11, textAlign: 'center', marginTop: space.l, opacity: 0.7 },
   bars: { gap: space.s },
+  filters: { paddingHorizontal: space.l, paddingBottom: space.s },
   listScope: { paddingHorizontal: space.l, paddingTop: space.s },
-  mapScope: { paddingHorizontal: space.l, paddingVertical: space.s, backgroundColor: colors.background },
+  mapScope: { paddingHorizontal: space.l, paddingVertical: space.s, backgroundColor: colors.background, gap: space.s },
   emptyButtons: { gap: space.s, alignSelf: 'stretch' },
   searchAll: {
     flexDirection: 'row',

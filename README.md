@@ -4,14 +4,14 @@
 
 Cross-platform (Android + iOS) logbook nurkowy dla komputerów Aqualung, alternatywa dla DiverLog+.
 
-## Stan (wersja 1.6.32)
+## Stan (wersja 1.6.33)
 
 - ✅ Zgrywanie nurkowań z Aqualung i330R przez Bluetooth (przetestowane: 53 nurkowania), parowanie PIN-em
 - ✅ Przyrostowe zgrywanie: tylko nowe nurkowania (fingerprint najnowszego nurkowania per komputer)
 - ✅ Logbook w SQLite: lista z miniaturą profilu i krajem, filtry kraj/rok/zegarek/bez GPS, statystyki, numeracja, szczegóły nurkowania
 - ✅ Profil nurkowania z prędkością wynurzania (limit Pelagic 9/18 m/min), alarmy komputera, przystanek 3–6 m, przerwa powierzchniowa
 - ✅ Pełnoekranowa analiza profilu: celownik z odczytem wszystkich danych z danej chwili, zoom i przesuwanie dwoma palcami, nakładki temperatury, prędkości i ciśnienia
-- ✅ Miejsca nurkowe z GPS: najbliższe pierwsze (5 + „Pokaż kolejne 30”, „Zwiń”), przypisanie do wszystkich nurkowań z dnia
+- ✅ Miejsca nurkowe z GPS (filtry kraj, stan, rodzaj): najbliższe pierwsze (5 + „Pokaż kolejne 30”, „Zwiń”), przypisanie do wszystkich nurkowań z dnia
 - ✅ Miejsca od użytkowników: wspólna baza w Supabase (`community_sites`), synchronizacja dla wszystkich, osobna ikona, moderacja (walidacja, limity, zgłoszenia, moderator)
 - ✅ Notatki, partner, ocena; eksport logbooka do JSON
 - ✅ Kosz na usunięte nurkowania: przywracanie z ostrzeżeniem o duplikacie (porównanie profili), automatyczne usuwanie po roku; kosz nie liczy się do statystyk, map i PDF, a zgrywanie/import go nie wskrzesza

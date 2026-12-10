@@ -7,6 +7,14 @@ https://davit-futures.github.io/SafetyStop/#wersje
 
 Numeracja: `1.1.x` = build APK 1.1.0 + aktualizacje w tle (x). Pierwsze buildy miały domyślny numer 1.0.0 z szablonu, dlatego 0.2.0 jest późniejsza.
 
+## 1.6.33 — Filtry w Miejscach
+
+_2026-12-10 · aktualizacja w tle_
+
+- Miejsca: filtr Kraj na liście „Moje” i „Wszystkie”; w „Wszystkie” pokazuje całą bazę miejsc wybranego kraju (najbliższe pierwsze)
+- Moje miejsca: filtr Stan (z moimi nurkowaniami, bez nurkowań, bez GPS), działa też na mapie
+- Wszystkie miejsca: filtr Rodzaj (wrak, rafa, jaskinia, z brzegu) z liczbą miejsc
+
 ## 1.6.32 — Wybór miejsca ustawia GPS, filtry w Logbooku
 
 _2026-12-10 · aktualizacja w tle_

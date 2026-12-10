@@ -1,6 +1,24 @@
 {
-  "current": "1.6.32",
+  "current": "1.6.33",
   "releases": [
+    {
+      "version": "1.6.33",
+      "date": "2026-12-10",
+      "kind": "update",
+      "title": "Filtry w Miejscach",
+      "features": [
+        "Miejsca: filtr Kraj na liście „Moje” i „Wszystkie”; w „Wszystkie” pokazuje całą bazę miejsc wybranego kraju (najbliższe pierwsze)",
+        "Moje miejsca: filtr Stan (z moimi nurkowaniami, bez nurkowań, bez GPS), działa też na mapie",
+        "Wszystkie miejsca: filtr Rodzaj (wrak, rafa, jaskinia, z brzegu) z liczbą miejsc"
+      ],
+      "title_en": "Filters in Sites",
+      "features_en": [
+        "Sites: Country filter on “Mine” and “All”; in “All” it shows the whole site database of that country (nearest first)",
+        "My sites: Status filter (with my dives, no dives, no GPS), also on the map",
+        "All sites: Type filter (wreck, reef, cave, shore) with site counts"
+      ],
+      "commits": []
+    },
     {
       "version": "1.6.32",
       "date": "2026-12-10",

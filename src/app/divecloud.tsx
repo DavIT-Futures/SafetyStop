@@ -3,9 +3,10 @@ import * as Haptics from 'expo-haptics';
 import * as SecureStore from 'expo-secure-store';
 import { router } from 'expo-router';
 import { ComponentType, Ref, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { WebView as RNWebView } from 'react-native-webview';
 
+import { DiveCloudSteps } from '@/components/DiveCloudSteps';
 import { Button } from '@/components/ui';
 import { listClockDives, listDevices } from '@/db/database';
 import { useQuery } from '@/db/store';
@@ -76,6 +77,7 @@ export default function DiveCloudScreen() {
   /** Any DiveCloud page other than login / sign-up means the user is logged in. */
   const [loggedIn, setLoggedIn] = useState(false);
   const [showSite, setShowSite] = useState(false);
+  const [help, setHelp] = useState(false);
   const [saved, setSaved] = useState<{ email: string; password: string } | null>(() => {
     try {
       const v = SecureStore.getItem(LOGIN_KEY);
@@ -572,6 +574,16 @@ export default function DiveCloudScreen() {
           disabled={crawling || saving}
           loading={crawling || saving}
         />
+        {!loggedIn ? (
+          <Pressable onPress={() => setHelp((h) => !h)} hitSlop={10}>
+            <Text style={[styles.link, { textAlign: 'center' }]}>{help ? tr('Ukryj pomoc') : tr('Jak to zrobić? Krok po kroku')}</Text>
+          </Pressable>
+        ) : null}
+        {help && !loggedIn ? (
+          <ScrollView style={{ maxHeight: 260 }}>
+            <DiveCloudSteps />
+          </ScrollView>
+        ) : null}
         {saved && !loggedIn ? (
           <Pressable
             onPress={() => {

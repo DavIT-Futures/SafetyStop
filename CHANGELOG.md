@@ -7,6 +7,14 @@ https://davit-futures.github.io/SafetyStop/#wersje
 
 Numeracja: `1.1.x` = build APK 1.1.0 + aktualizacje w tle (x). Pierwsze buildy miały domyślny numer 1.0.0 z szablonu, dlatego 0.2.0 jest późniejsza.
 
+## 1.6.35 — Pomoc: import z DiverLog+ krok po kroku
+
+_2026-12-10 · aktualizacja w tle_
+
+- Import nurkowań: przy DiverLog+ (DiveCloud) instrukcja w 5 krokach, od synchronizacji w DiverLog+ do gotowego logbooka
+- Ekran logowania DiveCloud: „Jak to zrobić? Krok po kroku”
+- Te same kroki na stronie projektu (sekcja „Jak działa”)
+
 ## 1.6.34 — Licznik „Pokazano X z Y”
 
 _2026-12-10 · aktualizacja w tle_

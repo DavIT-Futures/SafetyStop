@@ -6,6 +6,7 @@ import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { DiveCloudSteps } from '@/components/DiveCloudSteps';
 import { Badge, Button, Card, SectionTitle } from '@/components/ui';
 import { backupNow, deletePosition, DiveTime, gpsStatus, listClockDives, listDiveTimes, listPositions, listSites, saveSite } from '@/db/database';
 import { useQuery } from '@/db/store';
@@ -234,7 +235,8 @@ export default function ImportScreen() {
 
       <SectionTitle>{tr('DiverLog+ (DiveCloud)')}</SectionTitle>
       <Card style={{ gap: space.s }}>
-        <Text style={styles.text}>{tr('DiverLog+ zapisywał godzinę z telefonu, miejsce i GPS w chmurze DiveCloud. Zaloguj się tam tym samym kontem, a aplikacja pobierze wszystkie nurkowania naraz.')}</Text>
+        <Text style={styles.text}>{tr('Cała historia z DiverLog+, z profilami, godziną z telefonu, GPS i miejscami. Jak to zrobić:')}</Text>
+        <DiveCloudSteps />
         <Button title={tr('Zaloguj do DiveCloud i pobierz wszystko')} icon="cloud-download" onPress={() => router.push('/divecloud')} />
         <Text style={styles.hint}>{tr('Albo pojedynczo: wklej link z „Udostępnij” w DiverLog+ (można kilka) lub wybierz zapisaną stronę .mht.')}</Text>
         <TextInput

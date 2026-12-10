@@ -94,7 +94,6 @@
  "DiverLog na komputerze zapisuje ZXU bez współrzędnych miejsc: dla DiverLog+ użyj linków DiveCloud powyżej.": "DiverLog on a computer saves ZXU without site coordinates: for DiverLog+ use the DiveCloud links above.",
  "DiverLog+ (DiveCloud)": "DiverLog+ (DiveCloud)",
  "DiverLog+ z DiveCloud": "DiverLog+ from DiveCloud",
- "DiverLog+ zapisywał godzinę z telefonu, miejsce i GPS w chmurze DiveCloud. Zaloguj się tam tym samym kontem, a aplikacja pobierze wszystkie nurkowania naraz.": "DiverLog+ saved the phone time, site and GPS in the DiveCloud. Sign in there with the same account and the app will download all dives at once.",
  "Do wzięcia ({n})": "To take ({n})",
  "Do zrobienia": "To do",
  "Dodaj": "Add",
@@ -866,5 +865,13 @@
  "Z moimi nurkowaniami": "With my dives",
  "Żadne miejsce nie pasuje do filtrów.": "No site matches the filters.",
  "Wyczyść": "Clear",
- "Pokazano {shown} z {total} {noun}": "Showing {shown} of {total} {noun}"
+ "Pokazano {shown} z {total} {noun}": "Showing {shown} of {total} {noun}",
+ "Cała historia z DiverLog+, z profilami, godziną z telefonu, GPS i miejscami. Jak to zrobić:": "Your whole DiverLog+ history, with profiles, phone time, GPS and sites. How to:",
+ "W DiverLog+ zgraj nurkowania z komputera, jak zwykle.": "In DiverLog+ download the dives from your computer, as usual.",
+ "W DiverLog+ zaloguj się do DiveCloud (w ustawieniach konta) i zsynchronizuj logbook. Nurkowania trafią do chmury razem z godziną z telefonu, GPS, miejscem i notatkami.": "In DiverLog+ sign in to DiveCloud (in the account settings) and sync the logbook. The dives go to the cloud with the phone time, GPS, site and notes.",
+ "Na divecloud.net, w „Files & folders”, sprawdź, że widać wszystkie nurkowania.": "On divecloud.net, under “Files & folders”, check that all dives are there.",
+ "W SafetyStop: Więcej → Import nurkowań → „Zaloguj do DiveCloud i pobierz wszystko”. Zaloguj się tym samym kontem. Zrobisz to raz, potem aplikacja loguje się sama.": "In SafetyStop: More → Import dives → “Sign in to DiveCloud and download everything”. Sign in with the same account. You do it once, then the app signs in by itself.",
+ "Poczekaj: nurkowania pobiorą się i zapiszą same. Zgrywanie z zegarka nie jest potrzebne, ponowny import doda tylko nowe, a ręcznie wpisane dane zostaną.": "Wait: the dives download and save by themselves. No download from the watch is needed, importing again adds only new dives, and data you typed in stays.",
+ "Ukryj pomoc": "Hide help",
+ "Jak to zrobić? Krok po kroku": "How to? Step by step"
 }

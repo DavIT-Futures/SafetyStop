@@ -42,7 +42,6 @@
  "Azja": "Asia",
  "Baza miejsc i miejsca od użytkowników": "Site database and sites from users",
  "Baza miejsc świata": "World dive site database",
- "Baza miejsc świata: {count} miejsc · © OpenStreetMap contributors (ODbL), GeoNames (CC BY 4.0) · {generated}": "World dive sites: {count} sites · © OpenStreetMap contributors (ODbL), GeoNames (CC BY 4.0) · {generated}",
  "Baza miejsc: © OpenStreetMap contributors (ODbL)": "Sites: © OpenStreetMap contributors (ODbL)",
  "Baza świata ({length}{v})": "World database ({length}{v})",
  "Bez GPS miejsce zostaje tylko u Ciebie.": "Without GPS the site stays only with you.",
@@ -69,7 +68,6 @@
  "Brak profilu": "No profile",
  "Brak uprawnień do Bluetooth. Włącz je w ustawieniach telefonu.": "No Bluetooth permission. Turn it on in the phone settings.",
  "Brak usług Google Play w telefonie.": "Google Play services are missing on this phone.",
- "Brak w bazie. Dodaj własne miejsce przyciskiem +.": "Not in the database. Add your own site with the + button.",
  "Brak zapisanych miejsc": "No saved sites",
  "Brak zgłoszonych i ukrytych miejsc.": "No reported or hidden sites.",
  "Brak — zgraj nurkowania w zakładce Zgraj": "None — download dives in the Sync tab",
@@ -812,5 +810,15 @@
  "Żadne": "None",
  "Żadne nurkowanie nie pasuje czasowo do pozycji z pliku. Sprawdź, czy plik obejmuje daty nurkowań.": "No dive matches the positions in the file by time. Check that the file covers the dive dates.",
  "• {minutes}–{minutes2} min: {fixed} m/min na {fixed2} m": "• {minutes}–{minutes2} min: {fixed} m/min at {fixed2} m",
- "…i {v} więcej": "…and {v} more"
+ "…i {v} więcej": "…and {v} more",
+ "Baza miejsc świata: {count} miejsc · © OpenStreetMap contributors (ODbL), GeoNames (CC BY 4.0), Wikidata (CC0) · {generated}": "World dive sites: {count} sites · © OpenStreetMap contributors (ODbL), GeoNames (CC BY 4.0), Wikidata (CC0) · {generated}",
+ "Brak w bazie. Poszukaj w internecie albo dodaj własne miejsce przyciskiem +.": "Not in the database. Search online or add your own site with +.",
+ "Miejsca z internetu nie są sprawdzone jako miejsca nurkowe. Źródło: {source}": "Places from the internet are not checked as dive sites. Source: {source}",
+ "Nic nie znaleziono. Dodaj własne miejsce przyciskiem +.": "Nothing found. Add your own site with +.",
+ "Nie udało się wyszukać: {error}": "Search failed: {error}",
+ "Szukaj „{query}” w internecie (OpenStreetMap)": "Search “{query}” online (OpenStreetMap)",
+ "Z internetu ({length})": "From the internet ({length})",
+ "Z internetu: szukam…": "From the internet: searching…",
+ "internet (OpenStreetMap)": "internet (OpenStreetMap)",
+ "z internetu": "from the internet"
 }

@@ -8,7 +8,8 @@ import { adoptCommunitySite, CommunitySite, listCommunitySites, syncCommunity } 
 import { askReport, CHOICE_ICON, choiceMeta } from '@/components/SiteChoiceRow';
 import { SiteMap, SiteMapHandle } from '@/components/SiteMap';
 import { Button, Empty, Segmented } from '@/components/ui';
-import { catalogById, catalogInfo, CatalogSite, nearestCatalog, normalizeName, searchCatalog, typeLabel } from '@/data/catalog';
+import { catalogById, catalogInfo, CatalogSite, nearestCatalog, normalizeName, searchCatalog, sourceLabel, typeLabel } from '@/data/catalog';
+import { searchWeb, WEB_ATTRIBUTION, WebPlace } from '@/data/web';
 import { adoptCatalogSite, getMeta, listDivePoints, listSites, setMeta, Site } from '@/db/database';
 import { useQuery } from '@/db/store';
 import { distanceKm } from '@/dive/analysis';
@@ -25,7 +26,11 @@ type ListItem =
   | { kind: 'catalog'; key: string; entry: CatalogSite; km: number | null }
   | { kind: 'community'; key: string; entry: CommunitySite; km: number | null }
   | { kind: 'none'; key: string; text: string }
-  | { kind: 'searchAll'; key: string; query: string };
+  | { kind: 'searchAll'; key: string; query: string }
+  | { kind: 'searchWeb'; key: string; query: string }
+  | { kind: 'web'; key: string; entry: WebPlace; km: number | null };
+
+type WebState = { query: string; loading: boolean; results: WebPlace[]; error: string | null };
 
 type Scope = 'mine' | 'all';
 
@@ -40,6 +45,21 @@ export default function SitesScreen() {
   const deferredQuery = useDeferredValue(query);
   const [focus, setFocus] = useState<{ lat: number; lon: number; zoom: number } | null>(null);
   const map = useRef<SiteMapHandle>(null);
+  const [web, setWeb] = useState<WebState | null>(null);
+
+  // Online search on demand: places outside the dive-site databases (Photon / OpenStreetMap).
+  const runWebSearch = (q: string) => {
+    setWeb({ query: q, loading: true, results: [], error: null });
+    searchWeb(q, position)
+      .then((results) => setWeb((w) => (w?.query === q ? { ...w, loading: false, results } : w)))
+      .catch((e: Error) => setWeb((w) => (w?.query === q ? { ...w, loading: false, error: e.message } : w)));
+  };
+
+  const adoptWeb = async (p: WebPlace) => {
+    await adoptCatalogSite(p);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    Alert.alert(tr('Dodano do moich miejsc'), p.name);
+  };
 
   useEffect(() => {
     getPosition().then(setPosition);
@@ -143,7 +163,18 @@ export default function SitesScreen() {
       const catalog = searchCatalog(deferredQuery, { near: position, limit: 25 }).filter((m) => !adopted.has(m.item.id));
       out.push({ kind: 'header', key: 'h-cat', title: tr('Baza świata ({length}{v})', { length: catalog.length, v: catalog.length === 25 ? '+' : '' }) });
       if (catalog.length) out.push(...catalog.map((m): ListItem => ({ kind: 'catalog', key: `c${m.item.id}`, entry: m.item, km: km(m.item.lat, m.item.lon) })));
-      else out.push({ kind: 'none', key: 'n-cat', text: tr('Brak w bazie. Dodaj własne miejsce przyciskiem +.') });
+      else out.push({ kind: 'none', key: 'n-cat', text: tr('Brak w bazie. Poszukaj w internecie albo dodaj własne miejsce przyciskiem +.') });
+      const typed = deferredQuery.trim();
+      if (web && web.query === typed) {
+        const found = web.results.filter((p) => !adopted.has(p.id));
+        out.push({ kind: 'header', key: 'h-web', title: web.loading ? tr('Z internetu: szukam…') : tr('Z internetu ({length})', { length: found.length }) });
+        if (web.error) out.push({ kind: 'none', key: 'n-web', text: tr('Nie udało się wyszukać: {error}', { error: web.error }) });
+        else if (!web.loading && !found.length) out.push({ kind: 'none', key: 'n-web', text: tr('Nic nie znaleziono. Dodaj własne miejsce przyciskiem +.') });
+        out.push(...found.map((p): ListItem => ({ kind: 'web', key: `w${p.id}`, entry: p, km: km(p.lat, p.lon) })));
+        if (found.length) out.push({ kind: 'none', key: 'n-web-src', text: tr('Miejsca z internetu nie są sprawdzone jako miejsca nurkowe. Źródło: {source}', { source: WEB_ATTRIBUTION }) });
+      } else if (typed.length >= 2) {
+        out.push({ kind: 'searchWeb', key: 'search-web', query: typed });
+      }
     } else if (position) {
       const near = nearestCatalog(position, 30, 150).filter((m) => !adopted.has(m.item.id));
       out.push({ kind: 'header', key: 'h-near', title: tr('W pobliżu (baza miejsc świata)') });
@@ -153,7 +184,7 @@ export default function SitesScreen() {
       out.push({ kind: 'none', key: 'n-pos', text: tr('Wpisz nazwę, żeby przeszukać {count} miejsc na świecie.', { count: catalogInfo().count }) });
     }
     return out;
-  }, [sites.data, divePoints.data, community.data, position, deferredQuery, scope]);
+  }, [sites.data, divePoints.data, community.data, position, deferredQuery, scope, web]);
 
   const scopeBar = (
     <View style={styles.bars}>
@@ -269,7 +300,7 @@ export default function SitesScreen() {
             )
           }
           ListFooterComponent={
-            <Text style={styles.footer}>{tr('Baza miejsc świata: {count} miejsc · © OpenStreetMap contributors (ODbL), GeoNames (CC BY 4.0) · {generated}', { count: catalogInfo().count, generated: catalogInfo().generated })}</Text>
+            <Text style={styles.footer}>{tr('Baza miejsc świata: {count} miejsc · © OpenStreetMap contributors (ODbL), GeoNames (CC BY 4.0), Wikidata (CC0) · {generated}', { count: catalogInfo().count, generated: catalogInfo().generated })}</Text>
           }
           renderItem={({ item }) => {
             if (item.kind === 'header') return <Text style={styles.section}>{item.title}</Text>;
@@ -280,6 +311,32 @@ export default function SitesScreen() {
                   <Ionicons name="globe-outline" size={20} color={colors.accent} />
                   <Text style={styles.searchAllText}>{tr('Szukaj „{query}” w bazie miejsc świata', { query: item.query })}</Text>
                   <Ionicons name="chevron-forward" size={18} color={colors.accent} />
+                </Pressable>
+              );
+            }
+            if (item.kind === 'searchWeb') {
+              return (
+                <Pressable style={({ pressed }) => [styles.searchAll, pressed && { opacity: 0.7 }]} onPress={() => runWebSearch(item.query)}>
+                  <Ionicons name={CHOICE_ICON.web.name} size={20} color={colors.accent} />
+                  <Text style={styles.searchAllText}>{tr('Szukaj „{query}” w internecie (OpenStreetMap)', { query: item.query })}</Text>
+                  <Ionicons name="chevron-forward" size={18} color={colors.accent} />
+                </Pressable>
+              );
+            }
+            if (item.kind === 'web') {
+              const e = item.entry;
+              return (
+                <Pressable style={({ pressed }) => [styles.row, pressed && { opacity: 0.7 }]} onPress={() => showOnMap(e.lat, e.lon)}>
+                  <Ionicons name={CHOICE_ICON.web.name} size={22} color={CHOICE_ICON.web.color} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.name}>{e.name}</Text>
+                    <Text style={styles.meta}>
+                      {[tr('z internetu'), e.area, e.country, e.what, item.km !== null ? formatDistance(item.km) : null].filter(Boolean).join(' · ')}
+                    </Text>
+                  </View>
+                  <Pressable onPress={() => adoptWeb(e)} hitSlop={10} style={styles.addBtn}>
+                    <Ionicons name="add" size={20} color={colors.onAccent} />
+                  </Pressable>
                 </Pressable>
               );
             }
@@ -310,7 +367,7 @@ export default function SitesScreen() {
                   <View style={{ flex: 1 }}>
                     <Text style={styles.name}>{e.name}</Text>
                     <Text style={styles.meta}>
-                      {[e.country, typeLabel(e.type), e.maxDepth ? tr('do {maxDepth} m', { maxDepth: e.maxDepth }) : null, item.km !== null ? formatDistance(item.km) : null]
+                      {[e.country, typeLabel(e.type), e.maxDepth ? tr('do {maxDepth} m', { maxDepth: e.maxDepth }) : null, sourceLabel(e), item.km !== null ? formatDistance(item.km) : null]
                         .filter(Boolean)
                         .join(' · ')}
                     </Text>

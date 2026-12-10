@@ -4,7 +4,7 @@
 
 Cross-platform (Android + iOS) logbook nurkowy dla komputerów Aqualung, alternatywa dla DiverLog+.
 
-## Stan (wersja 1.6.16)
+## Stan (wersja 1.6.17)
 
 - ✅ Zgrywanie nurkowań z Aqualung i330R przez Bluetooth (przetestowane: 53 nurkowania), parowanie PIN-em
 - ✅ Przyrostowe zgrywanie: tylko nowe nurkowania (fingerprint najnowszego nurkowania per komputer)
@@ -16,7 +16,8 @@ Cross-platform (Android + iOS) logbook nurkowy dla komputerów Aqualung, alterna
 - ✅ Notatki, partner, ocena; eksport logbooka do JSON
 - ✅ Diagnostyka: pogrupowane komunikaty z opisami, log odporny na crash, szczegółowy log BLE na żądanie
 - ✅ Aktualizacje OTA (EAS Update), splash, ikona
-- ✅ Baza ~20 tys. miejsc nurkowych świata: OpenStreetMap + GeoNames + ręcznie sprawdzone (`scripts/extra_sites.json`, z aliasami nazw); `scripts/build_dive_sites.py`, workflow „Dive sites dataset”, commit z `[sites]`
+- ✅ Baza ~22,5 tys. miejsc nurkowych świata: OpenStreetMap (też wraki z map morskich, cenoty) + GeoNames + Wikidata (znane wraki i rafy) + ręcznie sprawdzone (`scripts/extra_sites.json`, z aliasami nazw); `scripts/build_dive_sites.py`, workflow „Dive sites dataset”, commit z `[sites]`
+- ✅ Szukanie miejsc w internecie na żądanie (Photon/OpenStreetMap, `src/data/web.ts`): w Miejscach → Wszystkie i jako fallback „Znajdź GPS po nazwie”; osobna pomarańczowa ikonka
 - ✅ GPS nurkowań z telefonu przy zgrywaniu, podpowiedzi miejsc po GPS i po nazwie (baza + geokodowanie)
 - ✅ Mapa (Leaflet w WebView, OpenStreetMap + satelita Esri, bez klucza API): baza świata, moje miejsca, wybór punktu, niebieska kropka mojej pozycji z kołem dokładności
 - ✅ 115 komputerów z Bluetooth (libdivecomputer), sprawdzony Aqualung i330R; lista w aplikacji i na stronie

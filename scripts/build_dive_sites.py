@@ -6,6 +6,8 @@ Sources (all open data):
 - OpenStreetMap (© OpenStreetMap contributors, ODbL): sites tagged as dive
   sites, plus named reefs and wrecks as candidates
 - GeoNames (CC BY 4.0): named reefs and wrecks as candidates
+- Wikidata (CC0): dive sites, shipwrecks, reefs, cenotes and blue holes with
+  coordinates (ids "q…")
 - scripts/extra_sites.json: hand-checked sites missing from both, with aliases
 - Natural Earth (public domain): country of each site
 
@@ -41,6 +43,8 @@ QUERY = """
   nwr["sport"="free_diving"]["natural"];
   nwr["natural"="reef"]["name"];
   nwr["historic"="wreck"]["name"];
+  nwr["seamark:type"="wreck"]["name"];
+  nwr["natural"~"^(sinkhole|cave_entrance|spring)$"]["name"~"cenote|blue hole|blauloch|dive|diving|scuba",i];
 );
 out center tags;
 """
@@ -81,6 +85,80 @@ def fetch_overpass():
     raise SystemExit(f"Overpass failed: {last}")
 
 
+WIKIDATA = "https://query.wikidata.org/sparql"
+# Wikidata classes by English label (labels are stabler than remembering ids);
+# value 1 = a dive site for sure, 0 = a candidate (a reef or wreck may be too deep or on land).
+WIKIDATA_CLASSES = {
+    "dive site": 1,
+    "shipwreck": 0,
+    "wreck": 0,
+    "coral reef": 0,
+    "reef": 0,
+    "artificial reef": 0,
+    "underwater cave": 1,
+    "cenote": 0,
+    "blue hole": 1,
+}
+# One query for all classes: the public endpoint may rate-limit to 1 request a minute.
+WIKIDATA_QUERY = """
+SELECT ?i ?clsName ?label ?coord ?cc ?links WHERE {
+  VALUES ?clsName { %s }
+  ?cls rdfs:label ?clsName .
+  ?i wdt:P31 ?cls ; wdt:P625 ?coord ; wikibase:sitelinks ?links .
+  OPTIONAL { ?i wdt:P17 ?country . ?country wdt:P297 ?cc . }
+  ?i rdfs:label ?label .
+  FILTER(LANG(?label) IN ("en", "mul"))
+}
+"""
+
+
+UNNAMED = re.compile(r"\b(unnamed|unknown|unidentified|no name)\b|^wreck$|^IMO \d+$", re.I)
+
+
+def fetch_wikidata():
+    """Items of the classes above: (qid, name, lat, lon, cc, kind, diveSite)."""
+    query = WIKIDATA_QUERY % " ".join(f'"{c}"@en' for c in WIKIDATA_CLASSES)
+    data = None
+    for attempt in range(4):
+        try:
+            body = urllib.parse.urlencode({"query": query, "format": "json"}).encode()
+            req = urllib.request.Request(WIKIDATA, data=body, headers={"User-Agent": "SafetyStop dive log dataset builder (github.com/DavIT-Futures/SafetyStop)", "Accept": "application/sparql-results+json"})
+            with urllib.request.urlopen(req, timeout=300) as r:
+                data = json.load(r)
+            break
+        except Exception as e:  # noqa: BLE001
+            log(f"  Wikidata failed: {e}")
+            time.sleep(70)
+    if data is None:
+        log("Wikidata: skipped")
+        return []
+    best = {}
+    for b in data["results"]["bindings"]:
+        qid = b["i"]["value"].rsplit("/", 1)[-1]
+        m = re.match(r"Point\(([-\d.eE]+) ([-\d.eE]+)\)", b["coord"]["value"])
+        if not m:
+            continue
+        label = b["clsName"]["value"]
+        dive = WIKIDATA_CLASSES.get(label, 0)
+        name = re.sub(r"\s+-\s+(Canmore|Coflein)\b.*$", "", b["label"]["value"]).strip()
+        # Only notable items (with a Wikipedia article) unless tagged as a dive site: Wikidata also
+        # holds tens of thousands of historic wreck records (Canmore, Coflein) that are not dive sites.
+        if (dive == 0 and int(b["links"]["value"]) == 0) or not name or UNNAMED.search(name):
+            continue
+        kind = "w" if "wreck" in label else "c" if "cave" in label or "cenote" in label or "hole" in label else "r" if "reef" in label else ""
+        lang = b["label"].get("xml:lang")
+        prev = best.get(qid)
+        # Prefer the English name, and "dive site" over the other classes.
+        if prev and (prev[6] > dive or (prev[6] == dive and prev[7] == "en")):
+            continue
+        best[qid] = (qid, name, float(m.group(2)), float(m.group(1)), (b.get("cc") or {}).get("value", ""), kind if not prev or not prev[5] else prev[5], dive, lang)
+    counts = {}
+    for v in best.values():
+        counts[v[5] or "?"] = counts.get(v[5] or "?", 0) + 1
+    log(f"Wikidata items: {len(best)} {counts}")
+    return [v[:7] for v in best.values()]
+
+
 def fetch_json(url):
     with urllib.request.urlopen(url, timeout=300) as r:
         return json.load(r)
@@ -104,21 +182,25 @@ def is_dive_site(tags):
     return True
 
 
+# Names that say nothing ("Wreck", "Obstruction"): typical of nautical chart data.
+GENERIC_NAMES = re.compile(r"^(wreck|wrecks|wrak|wrack|epave|épave|relitto|pecio|obstruction|foul|foul ground|unknown|reef|rock|rocks|wk|pa|ed|\d+)$", re.I)
+
+
 def pick_name(tags):
     for key in ("name:en", "int_name", "name", "name:pl"):
         value = (tags.get(key) or "").strip()
-        if value:
+        if value and not GENERIC_NAMES.match(value):
             return value
     return None
 
 
 def site_type(tags):
     t = (tags.get("scuba_diving:type") or "").lower()
-    if tags.get("historic") == "wreck" or "wreck" in t or "wreck" in tags:
+    if tags.get("historic") == "wreck" or tags.get("seamark:type") == "wreck" or "wreck" in t or "wreck" in tags:
         return "w"
     if tags.get("natural") == "reef" or "reef" in t:
         return "r"
-    if tags.get("natural") == "cave_entrance" or "cave" in t:
+    if tags.get("natural") in ("cave_entrance", "sinkhole") or "cave" in t or "cenote" in t:
         return "c"
     if "shore" in t or tags.get("scuba_diving:entry") == "shore":
         return "s"
@@ -164,7 +246,7 @@ def fetch_geonames(path=None):
     return out
 
 
-def build(osm, countries_geojson, geonames=(), extra=()):
+def build(osm, countries_geojson, geonames=(), extra=(), wikidata=()):
     from shapely.geometry import Point, shape
     from shapely.strtree import STRtree
 
@@ -246,6 +328,21 @@ def build(osm, countries_geojson, geonames=(), extra=()):
         added_gn += 1
     log(f"added from GeoNames: {added_gn}")
 
+    osm_qids = {(el.get("tags") or {}).get("wikidata") for el in osm.get("elements", [])}
+    added_wd = 0
+    for qid, name, lat, lon, cc, kind, dive in wikidata:
+        if qid in osm_qids or re.fullmatch(r"Q\d+", name) or not (-90 <= lat <= 90 and -180 <= lon <= 180):
+            skipped["dupe"] += 1
+            continue
+        if near_same(name, lat, lon, 3):
+            skipped["dupe"] += 1
+            continue
+        cc = cc if cc and cc in names else country(lat, lon)
+        sites.append([f"q{qid[1:]}", name, round(lat, 5), round(lon, 5), cc, kind, None, dive])
+        byname.setdefault((round(lat, 1), round(lon, 1)), []).append((norm(name), lat, lon))
+        added_wd += 1
+    log(f"added from Wikidata: {added_wd}")
+
     for i, e in enumerate(extra):
         sites.append([f"x{i + 1}", e["name"], round(e["lat"], 5), round(e["lon"], 5), e.get("country") or country(e["lat"], e["lon"]),
                       e.get("type", ""), e.get("maxDepth"), 1, "|".join(e.get("aliases", []))])
@@ -263,7 +360,7 @@ def build(osm, countries_geojson, geonames=(), extra=()):
     return {
         "v": 3,
         "generated": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d"),
-        "source": "© OpenStreetMap contributors (ODbL), GeoNames (CC BY 4.0), kraje: Natural Earth",
+        "source": "© OpenStreetMap contributors (ODbL), GeoNames (CC BY 4.0), Wikidata (CC0), kraje: Natural Earth",
         "fields": ["id", "name", "lat", "lon", "country", "type", "maxDepth", "diveSite", "aliases"],
         "countries": {cc: names[cc] for cc in sorted(used)},
         "sites": sites,
@@ -276,6 +373,7 @@ def main():
     ap.add_argument("--countries", help="Natural Earth admin-0 GeoJSON (default: fetch)")
     ap.add_argument("--out", required=True)
     ap.add_argument("--geonames", help="GeoNames allCountries.zip (default: download; 'none' to skip)")
+    ap.add_argument("--wikidata", help="'none' to skip Wikidata")
     ap.add_argument("--extra", default="scripts/extra_sites.json", help="hand-checked sites")
     ap.add_argument("--min", type=int, default=0, help="fail if fewer sites")
     args = ap.parse_args()
@@ -285,7 +383,8 @@ def main():
     ne = json.load(open(args.countries)) if args.countries else fetch_json(NATURAL_EARTH)
     geonames = [] if args.geonames == "none" else fetch_geonames(args.geonames)
     extra = json.load(open(args.extra)) if args.extra and args.extra != "none" else []
-    result = build(osm, ne, geonames, extra)
+    wikidata = [] if args.wikidata == "none" else fetch_wikidata()
+    result = build(osm, ne, geonames, extra, wikidata)
     if len(result["sites"]) < args.min:
         raise SystemExit(f"Only {len(result['sites'])} sites, expected at least {args.min}")
     with open(args.out, "w", encoding="utf-8") as f:

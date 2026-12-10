@@ -1,4 +1,5 @@
-import { catalogById, catalogInfo, countryCodeByName, countryName, nameScore, nearestCatalog, normalizeName, searchCatalog, typeLabel } from '@/data/catalog';
+import { catalogById, catalogInfo, countryCodeByName, countryName, nameScore, nearestCatalog, normalizeName, searchCatalog, sourceLabel, typeLabel } from '@/data/catalog';
+import { searchWeb } from '@/data/web';
 
 describe('normalizeName', () => {
   test.each([
@@ -76,5 +77,55 @@ describe('the bundled world catalog', () => {
       (s) => !s.id || !(Math.abs(s.lat) <= 90) || !(Math.abs(s.lon) <= 180) || (s.cc !== '' && !/^[A-Z]{2}$/.test(s.cc)),
     );
     expect(bad.slice(0, 5)).toEqual([]);
+  });
+});
+
+describe('more sources', () => {
+  test('Shark Tank (Hulhumalé) is found by its common names', () => {
+    for (const q of ['Shark Tank', 'shark tank maldives', 'Tiger Port']) {
+      const [top] = searchCatalog(q, { near: { lat: 4.17, lon: 73.5 } });
+      expect(top.item).toMatchObject({ name: 'Shark Tank (Hulhumalé)', cc: 'MV' });
+    }
+  });
+  test('source label for sites that are not OSM dive sites', () => {
+    expect(sourceLabel({ id: 'q123', diveSite: true })).toBe('Wikidata');
+    expect(sourceLabel({ id: 'g123', diveSite: false })).toBe('GeoNames');
+    expect(sourceLabel({ id: 'n123', diveSite: false })).toBe('OSM');
+    expect(sourceLabel({ id: 'n123', diveSite: true })).toBeNull();
+    expect(sourceLabel({ id: 'x1', diveSite: true })).toBeNull();
+  });
+  test('ids are unique', () => {
+    const { allCatalogSites } = require('@/data/catalog');
+    const ids = (allCatalogSites() as { id: string }[]).map((s) => s.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+});
+
+describe('online search (Photon)', () => {
+  const realFetch = global.fetch;
+  afterEach(() => {
+    global.fetch = realFetch;
+  });
+  test('parses places, drops duplicates and unnamed ones, passes the position', async () => {
+    const feature = (id: number, name: string | undefined, lon: number, lat: number) => ({
+      geometry: { coordinates: [lon, lat] },
+      properties: { osm_type: 'N', osm_id: id, osm_key: 'natural', osm_value: 'reef', name, countrycode: 'mv', city: 'Hulhumalé' },
+    });
+    const calls: string[] = [];
+    global.fetch = jest.fn(async (url: string) => {
+      calls.push(url);
+      return { ok: true, json: async () => ({ features: [feature(1, 'Shark Tank', 73.53, 4.22), feature(1, 'Shark Tank', 73.53, 4.22), feature(2, undefined, 0, 0)] }) };
+    }) as unknown as typeof fetch;
+    const found = await searchWeb('shark tank', { lat: 4.1, lon: 73.5 });
+    expect(found).toEqual([
+      { id: 'web:N1', name: 'Shark Tank', lat: 4.22, lon: 73.53, cc: 'MV', country: 'Malediwy', what: 'natural=reef', area: 'Hulhumalé' },
+    ]);
+    expect(calls[0]).toContain('q=shark+tank');
+    expect(calls[0]).toContain('lat=4.1');
+    expect(await searchWeb(' ')).toEqual([]);
+  });
+  test('HTTP errors are thrown', async () => {
+    global.fetch = jest.fn(async () => ({ ok: false, status: 429 })) as unknown as typeof fetch;
+    await expect(searchWeb('x y')).rejects.toThrow('429');
   });
 });

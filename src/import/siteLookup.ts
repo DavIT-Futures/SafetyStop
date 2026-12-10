@@ -1,6 +1,7 @@
 import * as Location from 'expo-location';
 
 import { normalizeName, searchCatalog } from '@/data/catalog';
+import { searchWeb } from '@/data/web';
 import type { DiveTime, Site } from '@/db/database';
 import { distanceKm } from '@/dive/analysis';
 
@@ -10,7 +11,7 @@ export type SiteProposal = {
   lat: number;
   lon: number;
   label: string;
-  source: 'catalog' | 'maps';
+  source: 'catalog' | 'maps' | 'web';
   catalogId: string | null;
   cc: string | null;
   /** Distance from where the same trip's other dives were, if known. */
@@ -67,6 +68,7 @@ export async function proposeSitePositions(sites: Site[], dives: DiveTime[]): Pr
       });
       continue;
     }
+    let placed = false;
     try {
       const results = await Location.geocodeAsync([site.name, site.region].filter(Boolean).join(', '));
       const r = results
@@ -84,9 +86,32 @@ export async function proposeSitePositions(sites: Site[], dives: DiveTime[]): Pr
           kmFromTrip: r.km,
           confident: false,
         });
+        placed = true;
       }
     } catch {
-      // Offline or no geocoder: leave it for manual placement.
+      // Offline or no geocoder: try the online search below.
+    }
+    if (placed) continue;
+    try {
+      // Fallback: OpenStreetMap search online (Photon), for places outside the dive-site databases.
+      const r = (await searchWeb([site.name, site.region].filter(Boolean).join(', '), hint, 5))
+        .map((x) => ({ x, km: hint ? distanceKm(hint, x) : null }))
+        .sort((a, b) => (a.km ?? 0) - (b.km ?? 0))[0];
+      if (r && (r.km === null || r.km < 500)) {
+        out.push({
+          site,
+          lat: r.x.lat,
+          lon: r.x.lon,
+          label: [r.x.name, r.x.area, r.x.country].filter(Boolean).join(', '),
+          source: 'web',
+          catalogId: null,
+          cc: r.x.cc || null,
+          kmFromTrip: r.km,
+          confident: false,
+        });
+      }
+    } catch {
+      // Offline: leave it for manual placement.
     }
   }
   return out;

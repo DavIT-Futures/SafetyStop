@@ -1,4 +1,4 @@
-# Rebuilds src/data/diveSites.json (dive sites of the world from OpenStreetMap)
+# Rebuilds src/data/diveSites.json (dive sites of the world from OSM, GeoNames, Wikidata)
 # and commits it. Run by hand or push to main with "[sites]" in the message.
 name: Dive sites dataset
 
@@ -34,5 +34,5 @@ jobs:
           git add src/data/diveSites.json
           if git diff --cached --quiet; then echo "No changes"; exit 0; fi
           COUNT=$(python -c "import json;print(len(json.load(open('src/data/diveSites.json'))['sites']))")
-          git commit -m "Baza miejsc nurkowych z OpenStreetMap: $COUNT miejsc"
+          git commit -m "Baza miejsc nurkowych (OSM, GeoNames, Wikidata): $COUNT miejsc"
           for i in 1 2 3; do git pull --rebase origin main && git push origin HEAD:main && break; sleep 5; done

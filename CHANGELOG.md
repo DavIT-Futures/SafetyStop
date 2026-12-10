@@ -7,6 +7,17 @@ https://davit-futures.github.io/SafetyStop/#wersje
 
 Numeracja: `1.1.x` = build APK 1.1.0 + aktualizacje w tle (x). Pierwsze buildy miały domyślny numer 1.0.0 z szablonu, dlatego 0.2.0 jest późniejsza.
 
+## 1.6.17 — Większa baza miejsc i szukanie w internecie
+
+_2026-12-10 · aktualizacja w tle_
+
+- Baza świata: 22 499 miejsc (było 19 771): doszły znane wraki, rafy i cenoty z Wikidata (CC0) oraz nazwane wraki z map morskich OpenStreetMap
+- Shark Tank (Hulhumalé, Malediwy) w bazie; znajdziesz go też jako „Tiger Port” albo „Foah Male”
+- Miejsca → Wszystkie: gdy czegoś nie ma w bazie, „Szukaj w internecie (OpenStreetMap)” pokazuje miejsca spoza baz nurkowych z osobną pomarańczową ikonką; „+” dodaje je do moich miejsc
+- Przy miejscach spoza oznaczonych miejsc nurkowych widać źródło (Wikidata, GeoNames, OSM)
+- „Znajdź GPS po nazwie” przy imporcie: gdy baza i mapy telefonu nic nie znajdą, pyta wyszukiwarkę OpenStreetMap
+- Atrybucja licencji: Wikidata (CC0), Photon (komoot) / © OpenStreetMap contributors
+
 ## 1.6.16 — Poprawka tłumaczenia listy komputerów
 
 _2026-12-10 · aktualizacja w tle_

@@ -280,7 +280,7 @@ export default function ImportScreen() {
                           {p.site.name} → {p.label}
                         </Text>
                         <Text style={styles.hint}>
-                          {p.source === 'catalog' ? tr('baza miejsc') : tr('wyszukiwarka map')}
+                          {p.source === 'catalog' ? tr('baza miejsc') : p.source === 'web' ? tr('internet (OpenStreetMap)') : tr('wyszukiwarka map')}
                           {p.kmFromTrip !== null ? tr(' · {round} km od innych nurkowań z wyjazdu', { round: Math.round(p.kmFromTrip) }) : ''}
                           {p.confident ? '' : tr(' · sprawdź')}
                         </Text>

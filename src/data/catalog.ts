@@ -88,6 +88,18 @@ export function countryCodeByName(name: string | null | undefined): string | nul
   return byName.get(normalizeName(name)) ?? null;
 }
 
+/**
+ * Where a catalog site comes from, shown when it is not an OpenStreetMap dive
+ * site (named reefs and wrecks that may be one, Wikidata, GeoNames).
+ */
+export function sourceLabel(site: Pick<CatalogSite, 'id' | 'diveSite'>): string | null {
+  const p = site.id[0];
+  if (p === 'q') return 'Wikidata';
+  if (p === 'g') return 'GeoNames';
+  if (p === 'x') return null;
+  return site.diveSite ? null : 'OSM';
+}
+
 export function typeLabel(type: string): string | null {
   return { w: tr('wrak'), r: tr('rafa'), c: tr('jaskinia'), s: tr('z brzegu') }[type] ?? null;
 }

@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { reportCommunitySite } from '@/cloud/community';
-import { countryName, typeLabel } from '@/data/catalog';
+import { countryName, sourceLabel, typeLabel } from '@/data/catalog';
 import type { Choice } from '@/data/nearby';
 import { formatDistance } from '@/location';
 import { colors, space } from '@/theme';
@@ -14,6 +14,8 @@ export const CHOICE_ICON = {
   mine: { name: 'location', color: colors.warning },
   catalog: { name: 'globe-outline', color: colors.info },
   community: { name: 'people', color: colors.dive },
+  /** Found online (OpenStreetMap search), outside the dive-site databases. */
+  web: { name: 'search-circle-outline', color: colors.temp },
 } as const;
 
 export function choiceMeta(c: Choice): string {
@@ -21,7 +23,7 @@ export function choiceMeta(c: Choice): string {
   if (c.kind === 'mine') return [tr('moje miejsce'), c.site.region, km].filter(Boolean).join(' · ');
   if (c.kind === 'catalog') {
     const e = c.entry;
-    return [e.country ?? tr('baza OSM'), typeLabel(e.type), e.maxDepth ? tr('do {maxDepth} m', { maxDepth: e.maxDepth }) : null, km].filter(Boolean).join(' · ');
+    return [e.country ?? tr('baza OSM'), typeLabel(e.type), e.maxDepth ? tr('do {maxDepth} m', { maxDepth: e.maxDepth }) : null, sourceLabel(e), km].filter(Boolean).join(' · ');
   }
   return [tr('od użytkownika'), c.entry.region ?? countryName(c.entry.cc), km].filter(Boolean).join(' · ');
 }

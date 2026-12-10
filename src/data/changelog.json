@@ -1,6 +1,30 @@
 {
-  "current": "1.6.16",
+  "current": "1.6.17",
   "releases": [
+    {
+      "version": "1.6.17",
+      "date": "2026-12-10",
+      "kind": "update",
+      "title": "Większa baza miejsc i szukanie w internecie",
+      "features": [
+        "Baza świata: 22 499 miejsc (było 19 771): doszły znane wraki, rafy i cenoty z Wikidata (CC0) oraz nazwane wraki z map morskich OpenStreetMap",
+        "Shark Tank (Hulhumalé, Malediwy) w bazie; znajdziesz go też jako „Tiger Port” albo „Foah Male”",
+        "Miejsca → Wszystkie: gdy czegoś nie ma w bazie, „Szukaj w internecie (OpenStreetMap)” pokazuje miejsca spoza baz nurkowych z osobną pomarańczową ikonką; „+” dodaje je do moich miejsc",
+        "Przy miejscach spoza oznaczonych miejsc nurkowych widać źródło (Wikidata, GeoNames, OSM)",
+        "„Znajdź GPS po nazwie” przy imporcie: gdy baza i mapy telefonu nic nie znajdą, pyta wyszukiwarkę OpenStreetMap",
+        "Atrybucja licencji: Wikidata (CC0), Photon (komoot) / © OpenStreetMap contributors"
+      ],
+      "title_en": "Bigger site database and online search",
+      "features_en": [
+        "World database: 22,499 sites (was 19,771): notable wrecks, reefs and cenotes from Wikidata (CC0) and named wrecks from OpenStreetMap nautical charts",
+        "Shark Tank (Hulhumalé, Maldives) is in the database; also found as “Tiger Port” or “Foah Male”",
+        "Sites → All: when something is not in the database, “Search online (OpenStreetMap)” shows places outside dive-site databases with their own orange icon; “+” adds them to my sites",
+        "Sites that are not tagged dive sites show their source (Wikidata, GeoNames, OSM)",
+        "“Find GPS by name” when importing: if the database and the phone's maps find nothing, it asks the OpenStreetMap search",
+        "License attribution: Wikidata (CC0), Photon (komoot) / © OpenStreetMap contributors"
+      ],
+      "commits": []
+    },
     {
       "version": "1.6.16",
       "date": "2026-12-10",

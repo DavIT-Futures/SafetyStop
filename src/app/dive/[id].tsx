@@ -1,19 +1,19 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { DivePhotos } from '@/components/DivePhotos';
 import { DiveTimeCard } from '@/components/DiveTimeCard';
 import { ProfileChart, ProfileLegend } from '@/components/ProfileChart';
 import { Button, Card, Row, SectionTitle, Stat } from '@/components/ui';
-import { adoptCatalogSite, DiveDetail, getDive, getPreviousDive, listSites, TRASH_KEEP_DAYS, trashDive, updateDive } from '@/db/database';
+import { adoptCatalogSite, DiveDetail, getDive, getPreviousDive, listSites, TRASH_KEEP_DAYS, updateDive } from '@/db/database';
 import { useQuery } from '@/db/store';
 import { adoptCommunitySite, listCommunitySites, syncCommunity } from '@/cloud/community';
 import { CHOICE_ICON, SiteChoiceRow } from '@/components/SiteChoiceRow';
 import { Choice, nearbyChoices } from '@/data/nearby';
 import { analyzeDive, surfaceIntervalMin } from '@/dive/analysis';
-import { confirmRestore } from '@/dive/restore';
+import { confirmRestore, confirmTrash } from '@/dive/restore';
 import { formatDate, formatDepth, formatInterval, formatMinutes } from '@/dive/summary';
 import { colors, space } from '@/theme';
 
@@ -45,18 +45,7 @@ export default function DiveScreen() {
 
   const openProfile = () => router.push({ pathname: '/profile', params: { id: String(dive.id) } });
 
-  const confirmDelete = () =>
-    Alert.alert(tr('Przenieść do kosza?'), tr('Nurkowanie zniknie z logbooka, statystyk i map. Przez {days} dni przywrócisz je w Więcej → Kosz, potem zostanie usunięte na zawsze.', { days: TRASH_KEEP_DAYS }), [
-      { text: tr('Anuluj'), style: 'cancel' },
-      {
-        text: tr('Do kosza'),
-        style: 'destructive',
-        onPress: async () => {
-          await trashDive(dive.id);
-          router.back();
-        },
-      },
-    ]);
+  const confirmDelete = () => confirmTrash(dive.id, () => router.back());
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">

@@ -2,11 +2,27 @@ import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { Alert } from 'react-native';
 
-import { getTrashProfile, listProfiles, restoreDive } from '@/db/database';
+import { getTrashProfile, listProfiles, restoreDive, TRASH_KEEP_DAYS, trashDive } from '@/db/database';
 import { duplicatesOf } from '@/dive/duplicates';
 import { formatDate, formatMinutes, formatTime } from '@/dive/summary';
 
 import { tr } from '@/i18n';
+
+/** Asks, then moves a dive to the trash (backup first, see trashDive). */
+export function confirmTrash(id: number, onDone?: () => void): void {
+  Alert.alert(tr('Przenieść do kosza?'), tr('Nurkowanie zniknie z logbooka, statystyk i map. Przez {days} dni przywrócisz je w Więcej → Kosz, potem zostanie usunięte na zawsze.', { days: TRASH_KEEP_DAYS }), [
+    { text: tr('Anuluj'), style: 'cancel' },
+    {
+      text: tr('Do kosza'),
+      style: 'destructive',
+      onPress: async () => {
+        await trashDive(id);
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+        onDone?.();
+      },
+    },
+  ]);
+}
 
 /**
  * Restores a dive from the trash. If the logbook already has a dive with the

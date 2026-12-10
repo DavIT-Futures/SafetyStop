@@ -10,6 +10,7 @@ import { useQuery } from '@/db/store';
 import { countDuplicates } from '@/dive/duplicates';
 import { diveCountry, flag } from '@/dive/stats';
 import { formatDate, formatMinutes, formatTime } from '@/dive/summary';
+import { confirmTrash } from '@/dive/restore';
 import { thumbPath } from '@/dive/thumb';
 import { colors, space } from '@/theme';
 
@@ -118,7 +119,10 @@ const DiveRow = memo(function DiveRow({ dive, showDate }: { dive: DiveSummary; s
   return (
     <>
       {showDate ? <Text style={styles.day}>{formatDate(dive.datetime)}</Text> : null}
-      <Pressable style={({ pressed }) => [styles.row, pressed && { opacity: 0.7 }]} onPress={() => router.push(`/dive/${dive.id}`)}>
+      <Pressable style={({ pressed }) => [styles.row, pressed && { opacity: 0.7 }]} onPress={() => router.push(`/dive/${dive.id}`)}
+        onLongPress={() => confirmTrash(dive.id)}
+        delayLongPress={500}
+      >
         <ProfileThumb thumb={dive.thumb} />
         <View style={styles.main}>
           <Text style={styles.site} numberOfLines={1}>

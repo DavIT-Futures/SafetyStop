@@ -1,6 +1,22 @@
 {
-  "current": "1.6.18",
+  "current": "1.6.19",
   "releases": [
+    {
+      "version": "1.6.19",
+      "date": "2026-12-10",
+      "kind": "update",
+      "title": "Usuwanie nurkowania z analizy i z listy",
+      "features": [
+        "Ikona kosza także w pełnoekranowej analizie profilu (dla nurkowania w koszu: przycisk Przywróć)",
+        "Logbook: przytrzymaj nurkowanie na liście, żeby przenieść je do kosza"
+      ],
+      "title_en": "Delete a dive from the analysis and the list",
+      "features_en": [
+        "Trash icon also in the full-screen profile analysis (for a dive in the trash: a Restore button)",
+        "Logbook: long-press a dive in the list to move it to the trash"
+      ],
+      "commits": []
+    },
     {
       "version": "1.6.18",
       "date": "2026-12-10",

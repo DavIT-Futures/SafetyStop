@@ -1,5 +1,5 @@
 import * as Haptics from 'expo-haptics';
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
 import { GestureResponderEvent, LayoutChangeEvent, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, G, Line, Path, Rect, Text as SvgText } from 'react-native-svg';
@@ -8,6 +8,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { getDive } from '@/db/database';
 import { useQuery } from '@/db/store';
 import { analyzeDive, ascentLimit } from '@/dive/analysis';
+import { confirmRestore, confirmTrash } from '@/dive/restore';
 import { colors, radius, space } from '@/theme';
 import type { RawDive, RawEvent } from '@modules/dive-computer';
 
@@ -119,7 +120,21 @@ export default function ProfileAnalysisScreen() {
 
   return (
     <View style={styles.screen}>
-      <Stack.Screen options={{ title: dive ? tr('Profil #{number}', { number: dive.number }) : tr('Analiza profilu') }} />
+      <Stack.Screen
+        options={{
+          title: dive ? (dive.deletedAt ? tr('Nurkowanie w koszu') : tr('Profil #{number}', { number: dive.number })) : tr('Analiza profilu'),
+          headerRight: () =>
+            !dive ? null : dive.deletedAt ? (
+              <Pressable onPress={() => void confirmRestore(dive.id)} hitSlop={12} accessibilityLabel={tr('Przywróć')}>
+                <Ionicons name="arrow-undo-outline" size={22} color={colors.accent} />
+              </Pressable>
+            ) : (
+              <Pressable onPress={() => confirmTrash(dive.id, () => router.back())} hitSlop={12} accessibilityLabel={tr('Przenieś do kosza')}>
+                <Ionicons name="trash-outline" size={22} color={colors.muted} />
+              </Pressable>
+            ),
+        }}
+      />
       {data ? (
         <Analysis key={dive!.id} data={data} datetime={dive!.datetime} gasmixes={dive!.raw.gasmixes} />
       ) : (

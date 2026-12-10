@@ -7,6 +7,13 @@ https://davit-futures.github.io/SafetyStop/#wersje
 
 Numeracja: `1.1.x` = build APK 1.1.0 + aktualizacje w tle (x). Pierwsze buildy miały domyślny numer 1.0.0 z szablonu, dlatego 0.2.0 jest późniejsza.
 
+## 1.6.19 — Usuwanie nurkowania z analizy i z listy
+
+_2026-12-10 · aktualizacja w tle_
+
+- Ikona kosza także w pełnoekranowej analizie profilu (dla nurkowania w koszu: przycisk Przywróć)
+- Logbook: przytrzymaj nurkowanie na liście, żeby przenieść je do kosza
+
 ## 1.6.18 — Kosz na usunięte nurkowania
 
 _2026-12-10 · aktualizacja w tle_

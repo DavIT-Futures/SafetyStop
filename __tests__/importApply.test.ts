@@ -191,7 +191,7 @@ describe('DiveCloud / DiverLog+ import plan', () => {
     const { parseZxu } = require('@/import/zxu') as typeof import('@/import/zxu');
     const { planDiveCloud } = require('@/import/divecloudPlan') as typeof import('@/import/divecloudPlan');
     const p = (n: number) => String(n).padStart(2, '0');
-    // Step 1, "Download all": 60 files of my watch over two years, 4 of a buddy's.
+    // Step 1, "Download all": 60 files of my main watch over two years, 4 of my older one.
     const texts = new Map<import('@/import/zxu').ZxuDive, string>();
     for (let i = 0; i < 64; i++) {
       const stamp = `${2023 + (i % 2)}${p(1 + (i % 12))}${p(1 + (i % 28))}${p(8 + (i % 10))}${p(i % 60)}00`;
@@ -204,16 +204,16 @@ describe('DiveCloud / DiverLog+ import plan', () => {
     expect(plan.ownSerial).toBe('209786');
     const r = await apply.applyDiveCloudPlan(plan, texts);
     expect(snapshot).toHaveBeenCalledWith(expect.anything(), 'before-import-diverlog');
-    expect(r).toMatchObject({ addedOwn: 60, addedOther: 4 });
-    // The logbook shows the whole history of my watch, each dive with its profile.
-    expect((await db.getStats()).dives).toBe(60);
+    // A new logbook: every watch of the account is mine (e.g. an old and a new one), all shown.
+    expect(r).toMatchObject({ addedOwn: 64, addedOther: 0 });
+    expect((await db.getStats()).dives).toBe(64);
     const raws = sqlite.rawDatabase().prepare("SELECT raw FROM dives WHERE device_id = (SELECT id FROM devices WHERE serial = 209786)").all() as { raw: string }[];
     expect(raws).toHaveLength(60);
     for (const x of raws) expect(JSON.parse(x.raw).samples.length).toBeGreaterThan(5);
     // Importing again adds nothing.
     const again = await apply.applyDiveCloudPlan(planDiveCloud([...texts.keys()], await db.listClockDives(), await db.listDevices()), texts);
     expect(again.addedOwn + again.addedOther).toBe(0);
-    expect((await db.getStats()).dives).toBe(60);
+    expect((await db.getStats()).dives).toBe(64);
   });
 
   test('one button from an empty logbook: map points seen first do not hide the files, files without a serial are saved too', async () => {

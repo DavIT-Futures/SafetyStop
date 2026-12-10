@@ -43,4 +43,5 @@ const say = (s: string) => {
   const withProfile = (await db.listDives()).length;
   say(`SAVE TEST: files ${readdirSync(dir).length}, unreadable ${bad}, dives ${dives.length}, own serial ${plan.ownSerial}, added own ${r.addedOwn}, other ${r.addedOther}, logbook shows ${stats.dives} (list ${withProfile}), with GPS ${r.gps}`);
   expect(r.addedOwn + r.addedOther).toBe(dives.length);
+  expect(stats.dives).toBe(dives.length);
 });

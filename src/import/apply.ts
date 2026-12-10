@@ -14,6 +14,7 @@ import {
   listSites,
   localNow,
   saveSite,
+  setShowOtherComputers,
   setDiveGps,
   setPhoneTime,
   updateDevice,
@@ -229,12 +230,14 @@ async function runPlan(plan: DiveCloudPlan, texts: Map<ZxuDive, string>, report?
     // A computer without a known serial: one "DiveCloud" computer for those files.
     const deviceId = serial ? await importedDevice(serial, dives[0]?.model ?? null) : (await upsertDevice('DiveCloud', `Aqualung ${dives[0]?.model ?? 'komputer'}`)).id;
     await inChunks(dives, async (z) => {
-      onProgress?.(done++, total, serial === plan.ownSerial ? tr('Dodaję nurkowania z Twojego zegarka') : tr('Dodaję nurkowania z innego zegarka ({serial})', { serial: serial || '?' }));
+      onProgress?.(done++, total, serial === plan.ownSerial || plan.allOwn ? tr('Dodaję nurkowania z Twojego zegarka') : tr('Dodaję nurkowania z innego zegarka ({serial})', { serial: serial || '?' }));
       if (!(await add(deviceId, z))) return;
-      if (serial === plan.ownSerial) addedOwn++;
+      if (serial === plan.ownSerial || plan.allOwn) addedOwn++;
       else addedOther++;
     });
   }
+  // A new logbook from an account with several watches: show all of them, not only the main one.
+  if (plan.allOwn && plan.other.size > 1) await setShowOtherComputers(true);
   // Sites that came with a name but no GPS: take the position from the world catalog when the match is sure.
   onProgress?.(total, total, tr('Szukam GPS po nazwach miejsc'));
   const named = (await listSites()).filter((x) => x.lat === null && x.diveCount > 0 && x.name.trim());

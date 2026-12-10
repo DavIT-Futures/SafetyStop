@@ -1,0 +1,576 @@
+n585093944 4.58973 73.41463 | Massage |  | tourism=attraction
+n663869941 4.12502 73.43355 | Velassaru Caves |  | natural=reef;sport=scuba_diving;tourism=attraction
+n663869942 4.12874 73.45512 | Vaadho Caves |  | natural=reef;sport=scuba_diving;tourism=attraction
+n663869943 4.09911 73.40047 | Bolifushi |  | seamark:type=wreck;sport=scuba_diving;tourism=attraction
+n663869950 4.0874 73.53389 | Embudu Channel / Embudu Express |  | natural=reef;sport=scuba_diving;tourism=attraction
+n663869951 4.08549 73.52958 | Embudu Kandu |  | natural=reef;sport=scuba_diving;tourism=attraction
+n672632385 4.59029 73.41297 | house reef |  | natural=reef;sport=scuba_diving;tourism=attraction
+n672632386 4.63823 73.39717 | Akirifushi |  | natural=reef;sport=scuba_diving;tourism=attraction
+n682245357 4.08648 73.51018 | Exit |  | sport=scuba_diving
+n682245383 4.08457 73.51328 | Main jetty exit |  | sport=scuba_diving
+n682245388 4.08283 73.51395 | Bungalow 78 exit |  | sport=scuba_diving
+n682245469 4.0837 73.51257 | Embudu Village |  | tourism=hotel
+n773451744 4.28685 73.55361 | Villa Nautica |  | tourism=hotel
+n786623654 4.59131 73.41347 | Entrence 155 |  | sport=scuba_diving
+n786623659 4.58942 73.41641 | Entrence 110 |  | sport=scuba_diving
+n786623671 4.59077 73.41552 | Entrence 128 |  | sport=scuba_diving
+n786623714 4.58915 73.4133 | Entrence base |  | natural=reef;sport=scuba_diving;tourism=attraction
+n959194306 4.35042 73.61692 | Watersports Center |  | tourism=information
+n1028555272 4.31152 73.48741 | Thulhagiri |  | tourism=hotel
+n1247058232 4.17801 73.51096 | November 3rd Memorial | November 3rd Memorial | 
+n1247058236 4.17009 73.50718 | Ekuveni |  | leisure=sports_centre
+n1658427163 4.21688 73.54549 | Fuana Inn |  | tourism=hotel
+n2148946355 4.18992 73.52664 | Ferry to Male |  | 
+n2149570348 4.29523 73.55795 | Gili Lankanfushi |  | tourism=hotel
+n2334944290 4.21394 73.53851 | ހުޅުމާލެ | Hulhumalé | place=town
+n2457795615 4.5428 73.40556 | Makunudu Island Resort |  | tourism=hotel
+n3314137175 4.08308 73.51049 | Coral garden |  | natural=reef;sport=scuba_diving;tourism=attraction
+n3383949149 4.17779 73.51152 | Tourist Submarine Maldives Private Limited. |  | tourism=information
+n3385374395 4.17799 73.51074 | މާލެ | Malé | place=city
+n3848614960 4.20868 73.54234 | UI Hotel |  | tourism=hotel
+n3909276657 4.17661 73.51353 | Sala Boutique Hotel |  | tourism=hotel
+n4195771774 4.17619 73.50567 | Lvis Boutique |  | tourism=guest_house
+n4584554104 4.1086 73.53251 | Embudu Finolhu Outside |  | natural=reef;sport=scuba_diving;tourism=attraction
+n4670997289 4.17683 73.51118 | Embassy of Pakistan |  | 
+n4678136191 4.17845 73.51175 | Ministry of defence |  | 
+n4706406659 4.21692 73.54551 | Maldives Boat Club |  | 
+n4735485521 4.2106 73.53627 | MSO |  | 
+n4735491844 4.20774 73.53558 | MNDF |  | 
+n4868156311 4.37485 73.65191 | ތުލުސްދޫ | Thulusdhoo | place=town
+n5135495424 4.17708 73.51085 | spider web |  | 
+n5135495425 4.17742 73.51036 | Maldivian Police Museum |  | tourism=museum
+n5135495426 4.17744 73.51021 | Maldives Philatelic Museum |  | tourism=museum
+n5135518957 4.21765 73.54519 | Sunset Royal |  | tourism=hotel
+n5257707516 4.17479 73.50796 | Glowfit |  | leisure=fitness_centre;sport=fitness
+n5357363724 4.22025 73.54646 | Hulhumale water sports club |  | sport=water_sports
+n5724073222 4.17156 73.50109 | Tsunami Monument |  | 
+n5779962395 4.53364 73.37235 | Summer Island Maldives |  | tourism=hotel
+n5780125753 4.21013 73.54328 | Dhon Manik Beach View Hotel |  | tourism=hotel
+n6083399518 4.17786 73.50935 | Novina |  | tourism=hotel
+n6117495918 4.21182 73.5438 | Express Inn |  | tourism=guest_house
+n6117495920 4.21431 73.54481 | Relax Beach Inn |  | tourism=guest_house
+n6117496028 4.21488 73.54496 | Season Holidays |  | tourism=guest_house
+n6117496031 4.21193 73.54343 | Beach Place |  | tourism=guest_house
+n6165684808 4.17302 73.50488 | Bis Buru Park |  | leisure=playground
+n6237786559 4.17824 73.51003 | Mettle Maldives Pvt. Ltd. |  | 
+n6291024583 4.28503 73.42694 | Baros Maldives |  | tourism=hotel
+n6292959096 4.17482 73.51644 | The Melrose |  | tourism=hotel
+n6294957785 4.17229 73.51759 | Bridge View |  | tourism=viewpoint
+n6294957797 4.17092 73.51371 | State Electric Company Limited |  | 
+n6302008443 4.17227 73.51659 | Avas Ride |  | 
+n6360764045 4.17324 73.5176 | Rage Hiit Gym |  | leisure=fitness_centre
+n6362744589 4.33283 73.60151 | The Sunrise 2 |  | tourism=guest_house
+n6362746246 4.33339 73.5998 | Dhigga Guesthouse |  | tourism=guest_house
+n6362746931 4.33119 73.59915 | Kanbo Rani |  | tourism=hotel
+n6362747369 4.33114 73.59968 | Flower Garden |  | tourism=guest_house
+n6362747443 4.331 73.60046 | Beach Heaven |  | tourism=guest_house
+n6363961707 4.33204 73.59847 | Maldives Seashine Guest House |  | tourism=guest_house
+n6367296615 4.33312 73.60073 | Nalaveshi Inn |  | tourism=guest_house
+n6369661908 4.33164 73.59956 | Sunset |  | tourism=guest_house
+n6398078446 4.31136 73.56809 | Sunset View Point |  | tourism=viewpoint
+n6434597675 4.37314 73.65235 | Keyla Inn |  | tourism=guest_house
+n6510530772 4.1205 73.46838 | SAii Lagoon Maldives, Curio Collection by Hilton |  | leisure=beach_resort
+n6786431904 4.73662 73.49988 | Old Town Inn |  | tourism=hotel
+n7850468035 4.44542 73.71483 | Bibee Maldives |  | tourism=guest_house
+n7850468036 4.4453 73.7147 | The Home Maldives |  | tourism=guest_house
+n7850468038 4.44468 73.71487 | Rashu Hiyaa |  | tourism=hotel
+n7850468041 4.4457 73.71415 | Infinity Dhiffushi |  | tourism=guest_house
+n7850468042 4.4458 73.71446 | The Crown Beach Hotel Lodges |  | tourism=hotel
+n7850468043 4.44584 73.71433 | Portia Hotel & Spa |  | tourism=hotel
+n7850468044 4.44588 73.71419 | The Beach House Hotel |  | tourism=hotel
+n7850468045 4.44577 73.71401 | Club Kaafu |  | tourism=guest_house
+n7850468051 4.44533 73.71378 | The Crown Beach Hotel Maldives |  | tourism=hotel
+n7850468053 4.43975 73.71249 | Dhiffushi Inn |  | tourism=guest_house
+n7850468055 4.44071 73.71249 | Veli Vilaa |  | tourism=guest_house
+n7850468056 4.4406 73.71374 | Araamu Holidays & Spa |  | tourism=hotel
+n7850468061 4.44154 73.7147 | Dhiffushi Artificial Football Pitch |  | sport=soccer
+n7850468062 4.43907 73.71262 | Dhiffushi Stadium |  | leisure=stadium
+n7850468065 4.44079 73.71413 | Ameera Maldives |  | tourism=guest_house
+n7850468066 4.44542 73.71505 | Sting ray feeding point |  | natural=beach
+n7850559773 4.44081 73.71327 | Crystal Dhiffushi |  | tourism=guest_house
+n7850559774 4.44221 73.71359 | Ohana Maldives |  | tourism=guest_house
+n7850559777 4.44322 73.7149 | Ranauraa Inn |  | tourism=guest_house
+n8284491717 4.17581 73.5176 | Samann Grand |  | tourism=hotel
+n8293691867 4.60426 73.58058 | The Ritz-Carlton Maldives, Fari Islands |  | tourism=hotel
+n8515728825 4.24998 73.54464 | Sheraton Maldives Full Moon Resort & Spa |  | tourism=hotel
+n8517246083 4.3484 73.61724 | First Aid Centre |  | 
+n8517246084 4.34914 73.61703 | Giant Tree with a bench |  | tourism=attraction
+n8671661661 4.20839 73.53579 | STELCO Power House |  | 
+n8671661662 4.17018 73.51423 | Male' Powerplant |  | 
+n8671661663 4.17031 73.48668 | Vilimale' Power plant |  | 
+n8935561369 4.17314 73.51098 | Loopcraft |  | 
+n8935561371 4.17186 73.51553 | Aiccet |  | 
+n8980958406 4.12531 73.47295 | Rock Spa Maldives |  | 
+n8980958407 4.12496 73.4729 | Hard Rock Roxity Kids Club™ & Teen Spirit® Club |  | leisure=playground
+n9028271645 4.3093 73.56908 | Moodhu Surf House |  | tourism=hotel
+n9028271646 4.30751 73.57513 | Jail Break City |  | tourism=hotel
+n9037619456 4.17225 73.50967 | Inma Maldives |  | 
+n9077299311 4.43759 73.5308 | Lux Residences Maldives |  | leisure=resort
+n9254145336 4.17035 73.51704 | Sinamale |  | 
+n9559425949 4.12252 73.46345 | Crossroads Superyacht Marina |  | leisure=marina;seamark:type=harbour
+n9930449333 4.17648 73.51444 | Jenin Residences |  | tourism=apartment
+n9971012546 4.21891 73.54508 | Shen Boutique |  | 
+n10300135473 4.17589 73.5094 | Silverline Hotel Supplies |  | 
+n10910869688 4.22572 73.5204 | Reception |  | tourism=hotel
+n10910881373 4.22613 73.51935 | Majaa Kids Club |  | 
+n10910881385 4.22591 73.5192 | Majaa Recreation |  | leisure=sports_centre;sport=swimming
+n10936239073 4.18895 73.52694 | TMA Departure Terminal |  | 
+n10936239096 4.1914 73.53509 | Arrival Terminal |  | 
+n11173392668 4.18824 73.53276 | Checkpost |  | 
+n11173506134 4.28618 73.55732 | My Lady |  | 
+n11173538145 4.19673 73.52695 | Maldives inflight catering |  | 
+n11173690321 4.28893 73.55405 | Crow's Nest |  | tourism=viewpoint
+n11173691843 4.28727 73.5532 | Stingray Feeding |  | tourism=attraction
+n11173691848 4.28713 73.55164 | Snorkeling Point |  | tourism=attraction
+n11174733596 4.28599 73.55967 | Sharks Feeding |  | tourism=attraction
+n11177367842 4.28673 73.55398 | Steam Sauna |  | leisure=sauna
+n11182077737 4.17802 73.51359 | JEN |  | tourism=hotel
+n11182440738 4.17778 73.51725 | OneGov Support | OneGov Support | 
+n11182440938 4.17743 73.51709 | Maagiri Hotel |  | tourism=hotel
+n11182545938 4.17686 73.51134 | Xenon General Trading |  | 
+n11182546047 4.17818 73.51342 | Solarelle Insurance |  | 
+n11182549343 4.17815 73.51343 | Honorary Consulate of the Kingdom of Morocco |  | 
+n11182577537 4.17712 73.51701 | Mookai Hotel |  | tourism=hotel
+n11183603946 4.21354 73.54454 | aina residency |  | tourism=hotel
+n11185404244 4.17691 73.5152 | ސިއްހަތާއި އާއިލާއާއި އިޖުތިމާއީ އެހީއާ ބެހޭ ވުޒާރާ | Ministry of Health, Family, and Welfare | 
+n11185404245 4.17689 73.5152 | Maldives Food & Drug Authority |  | 
+n11185404546 4.17573 73.51773 | Unima Grand |  | tourism=hotel
+n11185404557 4.17583 73.51476 | HDFC | HDFC | 
+n11185405138 4.17688 73.51523 | WHO Country Office for the Maldives |  | 
+n11190860737 4.18859 73.52699 | Four Seasons | Four Seasons Resorts Maldives | 
+n11190860738 4.18852 73.52699 | Anantara | Anantara Hotels | 
+n11300291678 4.1799 73.52538 | Victory Wreck |  | seamark:type=wreck;sport=scuba_diving
+n11300299755 4.30553 73.41666 | Rannamaari Wreck |  | seamark:type=wreck;sport=scuba_diving
+n11304265065 4.22662 73.543 | Blue Ridge Residence |  | landuse=residential
+n11463850369 4.23408 73.54758 | hiyaa 16 |  | tourism=apartment
+n12042079640 4.21261 73.53597 | Maldives Ports Limited (MPL) |  | 
+n12087060726 4.2695 73.49168 | Bandos Island Resort |  | tourism=hotel
+n12110821088 4.09807 73.39791 | Ice Ice |  | leisure=ice_rink
+n12120281214 4.09954 73.39828 | ELE|NA Fitness |  | leisure=fitness_centre
+n12139232712 4.09903 73.39781 | Kids Club "Kuda Koli" |  | 
+n12189691114 4.17147 73.50799 | MIRA | Maldives Inland Revenue Authority | 
+n12215596633 4.17513 73.51526 | The Wellness Club |  | leisure=fitness_centre;sport=fitness
+n12215633491 4.17176 73.5079 | Parcel Delivery Union |  | 
+n12270869145 4.17545 73.5149 | Fahi Legal Solutions LLP |  | 
+n12270915837 4.17532 73.5149 | beOnd |  | 
+n12278806554 4.20027 73.41283 | Centara Ras Fushi Resort & Spa |  | leisure=resort
+n12285381080 4.1701 73.50996 | Edhuru Hiyaa |  | tourism=hostel
+n12317219672 4.1745 73.51576 | Royal Thai Honorary Consulate |  | 
+n12317226624 4.1745 73.51572 | Consulate of South Africa |  | 
+n12416533303 4.32804 73.59736 | Four Seasons Resort Maldives |  | tourism=hotel
+n12416562701 4.31893 73.59154 | Cinnamon Dhonveli Maldives |  | tourism=hotel
+n12462668203 4.37411 73.65342 | Silk retreat |  | tourism=guest_house
+n12541007735 4.1829 73.4376 | 1.022 Density |  | 
+n12541007736 4.18269 73.43885 | Density 1.000 |  | 
+n12553385970 4.18388 73.43773 | SeaWater Density below 1.022 ~ by Rainwater |  | 
+n12553385971 4.18384 73.43756 | SeaWater Density below 1.022 ~ by Rainwater |  | 
+n12589719760 4.37366 73.65275 | Twin Palms Surfhouse |  | tourism=guest_house
+n12849075901 4.26884 73.49336 | Sharks and rays viewpoint |  | tourism=attraction
+n12860284401 4.21827 73.54553 | Coconut tree Hulhuvilla Beach |  | tourism=hotel
+n13071025439 4.37415 73.64364 | Dream beach |  | natural=beach
+n13121222652 4.17628 73.51096 | Consulate of Georgia |  | 
+n13135538117 4.17286 73.5143 | Repair zone |  | 
+n13429037198 4.17425 73.51773 | Super Fitness |  | leisure=fitness_centre
+n13430027369 4.21398 73.54409 | silver lining |  | tourism=apartment
+n13430567837 4.21119 73.54386 | hathaa beach maldives |  | tourism=hotel
+n13430567838 4.21096 73.54376 | blue crystal view |  | tourism=hotel
+n13430590901 4.21272 73.54432 | acacra beach hoted |  | tourism=hotel
+n13432538151 4.20967 73.54293 | qubit technologies pvt ltd |  | 
+n13432927102 4.21306 73.54382 | newtown inn |  | tourism=hotel
+n13611578598 4.21074 73.53972 | MNDF Flat |  | 
+n13611578599 4.2143 73.54028 | Amin Avenue |  | 
+n13611624401 4.21631 73.54262 | Centro Mall |  | 
+n13611624402 4.21321 73.54373 | Flat No. 147 |  | 
+n13611624403 4.21085 73.54177 | Flat No. 120 |  | 
+n13611624404 4.20743 73.53994 | Hulhumalé Cemetery |  | 
+n13611624405 4.17235 73.51671 | Senahiya |  | 
+n13611624407 4.17416 73.51785 | Artificial Beach (West Side) |  | 
+n13611624408 4.17695 73.51794 | Carnival |  | 
+n13611911861 4.732 73.47667 | #GAAFARU Underwater Swing |  | leisure=swing;tourism=attraction
+n13614240104 4.2168 73.54203 | Hulhumalé Police Station |  | 
+n13614240105 4.21986 73.54575 | Dhiraagu |  | 
+n13614240106 4.21614 73.54466 | Ruhgandu 1 |  | 
+n13614240107 4.21151 73.54317 | Fedhires Park |  | 
+n13614240108 4.20993 73.54265 | Flat No. 137 |  | 
+n13614240109 4.2074 73.54183 | Skate Park |  | 
+n13651846501 4.20756 73.54207 | Terminal 27 Hotel |  | tourism=hotel
+n13760584592 4.17486 73.51192 | Tropical Game Centre |  | leisure=amusement_arcade
+n13818862660 4.1724 73.50464 | Maldives Ports Limited |  | 
+n13818862661 4.17251 73.50465 | FENAKA Corporation |  | 
+n13846123402 4.22614 73.54396 | PORT RESIDENCE TOWER M |  | 
+n13846123503 4.22578 73.54403 | PORT RESIDENCE TOWER P |  | 
+n13846123602 4.22545 73.54422 | PORT RESIDENCE TOWER L |  | 
+n13923858532 4.17577 73.51495 | Solarelle |  | 
+n13923858533 4.1758 73.51476 | KPMG |  | 
+n13923858534 4.1759 73.51009 | EY |  | 
+n13923890476 4.17055 73.51675 | China-Maldives Friendship Monument |  | 
+n13923890477 4.17706 73.52788 | Velaanaa International Airport Monument |  | 
+n13955344526 4.19019 73.53833 | Hulhumale' Monument |  | 
+n14002278195 4.22606 73.52096 | Niva Kurumba Maldives |  | tourism=hotel
+n14019271501 4.21288 73.48461 | Dusit2 |  | tourism=hotel
+n14081772853 4.17875 73.51306 | Ministry of Defence and National Service |  | 
+n14081772855 4.1782 73.51298 | Ministry of Education, Higher Education, and Skills Development |  | 
+n14081772856 4.17819 73.51295 | Ministry of Tourism and Civil Aviation |  | 
+n14081772857 4.17819 73.51301 | Department of National Registration |  | 
+n14081772858 4.17817 73.51293 | Maldives Immigration |  | 
+n14081829185 4.17146 73.50793 | Ministry of Finance and Public Enterprises |  | 
+n14097635849 4.1744 73.51782 | People's National Congress |  | 
+n14099312593 4.17742 73.51494 | Majeediyya 100th Anniversary Monument |  | 
+n14099362420 4.17301 73.50488 | Republic Monument |  | 
+n14107228092 4.17128 73.50836 | MWSC Showroom |  | 
+n14107232096 4.17137 73.50836 | Island Beverages Maldives |  | 
+n14107261163 4.17144 73.50801 | Privatisation and Corporatization Board |  | 
+n14107268101 4.1715 73.50797 | National Pay Commission |  | 
+n14118140283 4.1735 73.51453 | Handy Water |  | 
+n14118147464 4.17347 73.51452 | Esite |  | 
+n14136518392 4.1746 73.50501 | Metroflex Gym |  | leisure=fitness_centre
+n14142306301 4.17772 73.51648 | Barceló Nasandhura Hotel |  | tourism=hotel
+n14202124601 4.22201 73.54182 | The Creek View |  | 
+n14290550902 4.22254 73.53921 | Manhattan Grand Hotel |  | tourism=hotel
+n14290760601 4.22312 73.53929 | WAMCO Hulhumalé |  | 
+n14354625401 4.08308 73.51242 | 97 |  | tourism=apartment
+n14361375001 4.08352 73.51227 | Gym |  | leisure=fitness_centre
+n14371882601 4.1807 73.50986 | Stingray Watching |  | tourism=attraction
+n14442807392 4.51602 73.66346 | Jetty point |  | 
+n14442814399 4.5191 73.66208 | division point |  | 
+w3990127 4.08401 73.51201 | Embudu |  | natural=coastline;place=islet
+w19881900 4.33377 73.60132 | ހުރާ | Huraa | natural=coastline;place=islet
+w19881901 4.63764 73.40186 | Akirifushi |  | natural=coastline;place=islet
+w19881911 4.39461 73.35157 | Rasfari |  | natural=coastline
+w19881914 4.3097 73.42389 | Vabbinfaru |  | natural=coastline;place=islet
+w19881927 4.69004 73.45066 | Olhahali |  | natural=coastline;place=islet
+w19881935 4.31164 73.48749 | Thulhagiri |  | natural=coastline;place=islet
+w19881936 4.41742 73.38034 | Kudahithi |  | natural=coastline;place=islet
+w19881944 4.10269 73.52536 | Embudhu Finolhu |  | natural=coastline;place=islet
+w19881946 4.54259 73.40572 | Makunudu | Makunudu Island | natural=coastline;place=islet
+w19881957 4.44204 73.71441 | ދިއްފުށި | Dhiffushi | natural=coastline;place=islet
+w19881975 4.30856 73.57104 | ހިއްމަފުށި | Himmafushi | natural=coastline;place=island
+w19881976 4.28293 73.55394 | Lankanfinolhu |  | natural=coastline;place=islet
+w19881978 4.12408 73.45732 | Adaaran Prestige Vadoo |  | natural=coastline;place=islet
+w19881980 4.43102 73.38475 | Boduhuthi |  | natural=coastline;place=islet
+w19881981 4.33064 73.5965 | Spa Island |  | natural=coastline;place=islet
+w19881986 4.25947 73.37988 | Kodhipparu |  | natural=coastline;place=islet
+w19881990 4.48171 73.39322 | Hembadhu |  | natural=coastline;place=islet
+w19881992 4.36138 73.6263 | Gasfinolhu |  | natural=coastline;place=islet
+w19881993 4.22637 73.51968 | Vihamanaafushi |  | natural=coastline;place=islet;tourism=hotel
+w19881994 4.6346 73.56359 | Helengeli Island |  | leisure=beach_resort;natural=coastline;place=islet
+w19882007 4.46644 73.66097 | Asdhu |  | natural=coastline;place=islet
+w19882022 4.73648 73.49955 | ގާފަރު | Gaafaru | natural=coastline;place=islet
+w19882024 4.25788 73.54056 | Kandu Oiy Giri |  | natural=coastline;place=islet
+w19882025 4.31835 73.57828 | Girifushi |  | natural=coastline;place=islet
+w19882027 4.45424 73.71676 | Meeru Island Resort |  | natural=coastline;place=islet
+w19882032 4.53271 73.37252 | Ziyaraifushi |  | natural=coastline;place=islet
+w19882034 4.58971 73.5898 | Thumbafushi |  | natural=coastline;place=islet
+w19882039 4.0972 73.39981 | Bolifushi |  | natural=coastline;place=islet
+w19882044 4.05577 73.411 | Maniya Fushi |  | natural=coastline;place=islet
+w19882051 4.36844 73.37005 | Nakachcchaafushi |  | natural=coastline;place=islet
+w19882060 4.30673 73.41604 | Ihuru |  | natural=coastline;place=islet
+w19882080 4.31922 73.59203 | Kanuhuraa |  | natural=coastline;place=islet
+w19882107 4.31953 73.59631 | Vabboahuraa |  | natural=coastline;place=islet
+w19882113 4.22996 73.49463 | Aarah |  | natural=coastline;place=islet
+w19882115 4.26386 73.49991 | Kuda Bandos |  | natural=coastline;place=islet
+w19882118 4.51457 73.36931 | Reethi Rah |  | natural=coastline;place=island
+w19882124 4.63011 73.57114 | Bird Island |  | natural=grassland
+w19882138 4.50059 73.36843 | Madivaru |  | natural=coastline;place=islet
+w19882143 4.24971 73.54457 | Furanafushi |  | natural=coastline;place=islet
+w19882147 4.34357 73.60771 | Kanifinolhu |  | natural=coastline;place=islet
+w19882148 4.2004 73.41283 | Giraavaru Falhu |  | natural=coastline;place=islet
+w19882150 4.73049 73.48633 | Velifaru |  | natural=coastline;place=islet
+w19882152 4.37743 73.66378 | Villingilimathidhahuraa |  | natural=coastline;place=islet
+w19882154 4.67699 73.50091 | Kagi Maldives Spa Island |  | leisure=resort;natural=coastline;place=islet
+w19882166 4.29516 73.55814 | Lankanfushi |  | natural=coastline;place=islet
+w19882171 4.32821 73.59738 | Kuda Huraa |  | natural=coastline;place=islet
+w19882184 4.31597 73.58411 | Thanburudhoo |  | natural=coastline;place=islet
+w19882189 4.21299 73.48447 | Feydoofinolu |  | natural=coastline;place=islet
+w19882190 4.1735 73.48535 | Vilimale' |  | natural=coastline;place=island
+w19882192 4.37334 73.64733 | ތުލުސްދޫ | Thulusdhoo | natural=coastline;place=islet
+w19882199 4.12137 73.4369 | Velassaru |  | natural=coastline;place=islet
+w45896183 4.59015 73.4146 | Garden |  | leisure=garden
+w45896184 4.58965 73.41503 | Soccer |  | leisure=pitch;sport=soccer
+w45896189 4.58986 73.41482 | Badminton |  | leisure=pitch;sport=badminton
+w51316626 4.17973 73.46685 | Gulhifalhu Reef |  | natural=reef
+w51317810 4.09584 73.4166 | Bolifushi |  | natural=reef
+w51828966 4.23407 73.53313 | Banana Reef |  | natural=reef
+w54106350 4.08435 73.51327 | Embudu main jetty |  | 
+w61881622 4.17756 73.50261 | West Park |  | leisure=park
+w91986090 4.1714 73.50501 | Turf 2 |  | leisure=pitch;sport=soccer
+w91986115 4.17071 73.5144 | Kudakudhinge Bageecha |  | leisure=park
+w91986238 4.17133 73.5057 | Turf 1 |  | leisure=pitch;sport=soccer
+w91986255 4.17286 73.50761 | Machangoalhi Cemetry |  | landuse=cemetery
+w108650591 4.17426 73.51859 | Artificial beach |  | leisure=swimming_area;tourism=attraction
+w108650593 4.17498 73.5169 | Henveiru Stadium |  | leisure=pitch;sport=soccer
+w108650597 4.17037 73.50815 | Aa Sahara |  | landuse=cemetery
+w116704220 4.28472 73.42708 | Baros |  | natural=coastline;place=islet
+w133846422 4.19409 73.52551 | Artificial Beach |  | natural=beach;tourism=attraction
+w151261633 4.37167 73.65463 | Huraagandu |  | landuse=forest;natural=coastline;place=islet
+w153106606 4.1988 73.52629 | Malé – Hulhumalé Ferry Terminal |  | 
+w170652389 4.29272 73.55909 | Jetty 2 |  | 
+w170652392 4.29714 73.558 | Arrival / Depature Jetty |  | 
+w170652411 4.29654 73.56066 | Jetty 1 |  | 
+w170652461 4.29381 73.55521 | Jetty 3 |  | 
+w170652489 4.2918 73.55999 | Jetty 2 |  | 
+w186667274 4.17408 73.513 | ގަލޮޅު ފުޓްބޯޅަ ދަނޑު | National Football Stadium | leisure=stadium
+w204916160 4.19042 73.52669 | Jetty № 10 |  | 
+w204916167 4.19025 73.52671 | Jetty № 9 |  | 
+w204916168 4.18992 73.52672 | Jetty № 7 |  | 
+w204916170 4.19009 73.52672 | Jetty № 8 |  | 
+w204977633 4.29508 73.55823 | Organic Garden |  | landuse=farmland
+w204977640 4.29423 73.55772 | Tennis Court |  | leisure=pitch;sport=tennis
+w204977642 4.29459 73.55754 | Main Pool |  | leisure=swimming_pool
+w234993294 4.26938 73.49145 | Bandos |  | natural=coastline;place=islet
+w238171090 4.1715 73.50619 | Lagoons Turf |  | leisure=pitch;sport=futsal
+w266731271 4.188 73.51872 | Hotel Shuttle |  | 
+w270847401 4.17912 73.5111 | Jumhooree Maidan | Republic Square | place=square
+w274240559 4.43102 73.38475 | Coco Bodu Hithi |  | tourism=hotel
+w276199954 4.45179 73.71735 | Golf Driving Range |  | leisure=pitch;sport=golf
+w302137566 4.1837 73.51771 | ފުނަދޫ | Funadhoo | natural=coastline;place=islet
+w306746178 4.17738 73.5125 | މުލިއާގެ | Muliaage | 
+w306746570 4.17758 73.51264 | Medhu Ziyaaraiy |  | 
+w312084926 4.28583 73.55411 | Lankanfinolhu |  | natural=coastline;place=islet
+w328834947 4.17358 73.48483 | Vilingili Football Ground |  | leisure=pitch;sport=soccer
+w328835042 4.1707 73.50182 | Male SW Harbor |  | leisure=marina;seamark:type=harbour
+w328835047 4.16912 73.5092 | Male South Harbour |  | leisure=marina;seamark:type=harbour
+w328835069 4.18042 73.52965 | Closed |  | 
+w381164672 4.08121 73.48298 | Malé-Gulhi no311 |  | 
+w381697771 4.21089 73.54373 | Hulumale Beach |  | natural=beach;tourism=attraction
+w381736362 4.21565 73.54489 | ރުއްގަނޑު 1 | Ruhgandu 1 | leisure=park
+w382649132 4.21161 73.54501 | Hulhumale Swimming Track Area |  | leisure=swimming_area;tourism=attraction
+w383750838 4.21692 73.54065 | Central Park |  | leisure=park
+w416791479 4.19015 73.12488 | Mathiveri–Malé |  | 
+w432939138 4.23781 73.18639 | Rasdhoo–Malé |  | 
+w436340588 4.21221 73.54385 | ރުއްގަނޑު 2 | Ruhgandu 2 | leisure=park
+w437135029 4.21387 73.54187 | Tree Tower Park |  | leisure=park
+w443269763 4.17532 73.50146 | Ransfannu Beach |  | natural=beach
+w449272436 4.17306 73.49451 | Malé to Villimalé Ferry |  | 
+w469326066 4.17015 73.50897 | Dhanaal Park |  | leisure=park
+w477465308 4.21062 73.5417 | Miskiy | Masjid Waguthee Miskiy | 
+w479383532 4.26985 73.49029 | Volleyball Court |  | leisure=pitch;sport=volleyball
+w479383534 4.2692 73.4903 | Tennis Court |  | leisure=pitch;sport=tennis
+w481154057 4.22645 73.51925 | Multipurpose Field |  | leisure=pitch
+w490471027 4.17219 73.51709 | Henveiru Park |  | leisure=common
+w490471029 4.17839 73.51566 | Masveringe Park | Masveringe Park | leisure=park
+w491140218 4.26385 73.49999 | Malahini Kuda Bandos |  | tourism=hotel
+w514369124 4.17427 73.5035 | Big Fish |  | landuse=residential
+w514370669 4.17653 73.51779 | MTCC Saw Mill |  | landuse=commercial
+w553482537 4.17937 73.50501 | Male Commercial Harbor |  | landuse=industrial
+w602721894 4.21339 73.53625 | Hulhumale International Terminal |  | landuse=industrial
+w602727293 4.17214 73.51788 | Raalhugandu |  | natural=beach;sport=surfing
+w602727296 4.17421 73.51852 | Male' Artificial Beach |  | natural=beach;tourism=attraction
+w602727313 4.17149 73.5011 | Thin Ruh Park |  | leisure=park
+w602730308 4.18337 73.43177 | ތިލަފުށި | Thilafushi | landuse=industrial;natural=coastline;place=island
+w615236743 4.35093 73.61799 | Hudhuranfushi |  | natural=coastline;place=islet
+w615288797 4.28484 73.55401 | Worker's Football Field |  | leisure=pitch;sport=soccer
+w649440523 4.17438 73.51148 | Galolhu Park |  | leisure=park
+w649540159 4.17555 73.50498 | Fini Park |  | leisure=park
+w651013587 4.17314 73.51498 | Henveiru Saharaa |  | landuse=cemetery
+w663521098 4.16943 73.51323 | Male' Swimming Track |  | leisure=swimming_area
+w671807044 4.43631 73.53247 | North Malé Atoll | North Malé Atoll | natural=atoll;place=archipelago
+w671807056 3.96806 73.44656 | South Malé Atoll | South Malé Atoll | natural=atoll;place=archipelago
+w671807125 4.75026 73.44047 | ގާފަރު Gaafaru | Gaafaru | natural=atoll;place=archipelago
+w672520565 4.31427 73.24433 | Thoddoo – Malé Airport |  | 
+w679199429 4.25781 73.55621 | Malé–Huraa public speedboat |  | 
+w679554110 4.33377 73.59915 | K. Huraa Mini Stadium |  | leisure=pitch;sport=soccer
+w682602930 4.24591 73.5392 | Malé–Himmafushi public ferryboat |  | 
+w683081947 4.30709 73.57006 | Rubbish dump |  | landuse=landfill
+w683081964 4.31128 73.5723 | Public beach |  | natural=beach
+w683081968 4.31194 73.5701 | Bikini Beach |  | natural=beach
+w693469837 4.12416 73.46286 | The Marina at Crossroads Maldives |  | natural=coastline;place=islet
+w717074278 4.17571 73.50588 | Maaveyo Maixan |  | leisure=park
+w744474366 4.24995 73.36676 | Amingiri Resort |  | natural=coastline;place=islet
+w747440857 4.19623 73.53044 | ވެލާނާ ބައިނަލްއަޤުވާމީ ވައިގެ ބަނދަރު | Velana International Airport | 
+w747491683 4.12382 73.47204 | Hard Rock Hotel Maldives |  | natural=coastline;place=islet
+w753169615 4.29182 73.55976 | Jetty 2 |  | 
+w773624304 4.17123 73.51723 | ލޮނުޒިޔާރަތް ޕާކް | Lonuziyaaraiy Park | leisure=park
+w832890322 4.53134 73.37314 | SeaPlane Harbour |  | 
+w870478342 4.19827 73.53673 | Waterdrome |  | seamark:type=seaplane_landing_area
+w891874859 4.69095 73.45052 | LUX* North Malé Atoll |  | leisure=beach_resort
+w892318079 4.59474 73.58392 | Fari Campus |  | natural=coastline;place=islet
+w892343309 4.60429 73.58057 | The Ritz Carlton Maldives Fari Islands |  | natural=coastline;place=islet
+w892462425 4.6139 73.57044 | Capella Maldives |  | natural=coastline;place=islet
+w892604641 4.23772 73.53527 | Villa Nautica – Velana International Airport (private hotel speedboat) |  | 
+w897444516 4.20671 73.54207 | Redbull Park |  | leisure=park
+w901003947 4.12034 73.4684 | SAii Lagoon Maldives, Curio Collection by Hilton |  | natural=coastline;place=islet
+w975616576 4.37557 73.64566 | K. Thulusdhoo |  | leisure=marina;seamark:type=harbour
+w997082890 4.31988 73.59112 | Anlegesteg Cinnamon Hotel Resort |  | 
+w1001573644 4.23192 73.54747 | Hiyaa Flats |  | landuse=residential
+w1001575118 4.2157 73.5372 | Hulhumalé Phase II Cable |  | 
+w1001663723 4.44152 73.7147 | Dhiffushi Artificial Football Pitch |  | leisure=pitch;sport=soccer
+w1007829484 4.31386 73.61499 | Malé–Dhiffushi public speedboat |  | 
+w1036771860 3.89829 73.24187 | Airport to Dhigurah via Dhangethi (Endheri Express speed boat) |  | 
+w1038227609 4.17814 73.51642 | Male Airport Jetty |  | leisure=marina;seamark:type=harbour
+w1061615628 4.1803 73.50848 | Male North Harbour |  | leisure=marina;seamark:type=harbour
+w1061617190 4.18036 73.50671 | MPL Dock |  | leisure=marina;seamark:type=harbour
+w1061856118 4.17911 73.50404 | Male Customs Dock |  | leisure=marina;seamark:type=harbour
+w1061975009 4.30801 73.5011 | OBLU SELECT LOBIGILI |  | natural=coastline;place=islet
+w1061977111 4.30643 73.50549 | OBLU XPERIENCE AILAFUSHI |  | natural=coastline;place=islet
+w1064105852 4.19721 73.53323 | Hulhulé |  | 
+w1067643669 4.17991 73.46653 | ގުޅިފަޅު | Gulhifalhu | natural=coastline;place=island
+w1070677946 4.20103 73.41252 | Waves Beach Pool |  | leisure=swimming_pool
+w1070677953 4.20017 73.41351 | Arrival Jetty |  | 
+w1090801488 4.29705 73.55921 | Palm Beach |  | natural=beach
+w1090811121 4.29687 73.55553 | Coral Nursery |  | 
+w1174227624 4.22586 73.52092 | Main Pool |  | leisure=swimming_pool
+w1174228872 4.22615 73.51909 | Recreation Pool |  | leisure=swimming_pool
+w1174567327 4.22691 73.52012 | Staff Area |  | place=quarter
+w1174885726 4.20718 73.52364 | Hulhule–Kurumba |  | 
+w1205706066 4.28978 73.55536 | Shipshape |  | leisure=fitness_station;sport=fitness
+w1205910048 4.29315 73.55747 | Host Village |  | landuse=residential
+w1207747214 4.20474 73.53834 | Tow Yard |  | landuse=industrial
+w1207747215 4.20613 73.53888 | Nursery |  | landuse=industrial
+w1207772255 4.22143 73.54396 | Platinum Residences |  | landuse=residential
+w1210924913 4.20671 73.54195 | Hulhumalé Skatepark |  | leisure=pitch;sport=skateboard
+w1210925011 4.21504 73.54393 | Corel Ville |  | landuse=residential
+w1210925074 4.20315 73.54 | Malé Water and Sewerage Company |  | landuse=industrial
+w1211931512 4.17236 73.503 | warehouse 2 |  | landuse=industrial
+w1211931513 4.17268 73.5034 | warehouse 1 |  | landuse=industrial
+w1301697249 4.31362 73.34821 | Kodhipparu Falhu |  | natural=coastline;place=islet
+w1307667605 4.09879 73.39587 | Water slide of Villa 801 |  | 
+w1307667607 4.09887 73.39557 | Water slide of Villa 802 |  | 
+w1307667608 4.09898 73.39526 | Water slide of Villa 803 |  | 
+w1307667609 4.0991 73.39499 | Water slide of Villa 804 |  | 
+w1307667610 4.09927 73.39474 | Water slide of Villa 805 |  | 
+w1307667611 4.09948 73.3945 | Water slide of Villa 806 |  | 
+w1307667612 4.09968 73.39427 | Water slide of Villa 807 |  | 
+w1312946812 4.51843 73.66108 | Joy Island |  | natural=coastline;place=island
+w1317093493 4.17249 73.50157 | BG Futsal Ground |  | leisure=pitch;sport=futsal
+w1317103158 4.17616 73.51483 | rehendhi maizaan |  | leisure=park
+w1317948863 4.17015 73.50391 | Kalhuthukkalaa Koshi |  | landuse=military
+w1317950562 4.17389 73.48561 | Vilingili Futsal Ground |  | leisure=pitch;sport=futsal
+w1320121590 4.17173 73.50621 | Lagoons mini turf |  | leisure=pitch;sport=futsal
+w1320132884 4.17328 73.51278 | ގަލޮޅު ސަހަރާ |  | landuse=cemetery
+w1321775679 4.17832 73.51149 | MNDF Headquarters |  | landuse=military
+w1322998657 4.17785 73.50269 | West Park Bus Stop |  | 
+w1327249492 4.19892 73.40231 | Giraavaru Falhu |  | natural=coastline;place=island
+w1327249495 4.19969 73.41306 | Silent Beach Pool |  | leisure=swimming_pool
+w1329883000 4.05304 73.53031 | Ras Male |  | natural=coastline
+w1333475009 4.17032 73.51194 | National Handball Court |  | leisure=pitch;sport=handball
+w1355104628 4.18232 73.43765 | SeaWaterPond |  | natural=water;water=pond
+w1355104629 4.18218 73.43844 | Hygienic_Utility_Water_Pond |  | natural=water;water=pond
+w1428282471 4.3189 73.577 | Firing Range |  | sport=shooting
+w1428282622 4.31854 73.57851 | Futsal Court |  | leisure=pitch;sport=futsal
+w1428283574 4.31836 73.57897 | Drill Square |  | 
+w1428778494 4.3189 73.577 | Firing Range |  | leisure=pitch;sport=shooting
+w1428778852 4.31872 73.57874 | Forest |  | natural=wood
+w1428780738 4.31916 73.57775 | Forest |  | natural=wood
+w1428781315 4.3186 73.57717 | Forest |  | natural=wood
+w1428781598 4.31896 73.57647 | Forest |  | natural=wood
+w1428781780 4.31853 73.57794 | Forest |  | natural=wood
+w1428781820 4.31921 73.57711 | Forest |  | natural=wood
+w1428781967 4.31862 73.57806 | Forest |  | natural=wood
+w1428782028 4.31836 73.57812 | Forest |  | natural=wood
+w1428782034 4.31838 73.57832 | Forest |  | natural=wood
+w1428782045 4.31827 73.57826 | Forest |  | natural=wood
+w1428782232 4.31803 73.57875 | Forest |  | natural=wood
+w1428782453 4.31822 73.57854 | Forest |  | natural=wood
+w1428782801 4.31761 73.57967 | Forest |  | natural=wood
+w1428782887 4.31764 73.57922 | Forest |  | natural=wood
+w1428783034 4.31795 73.58003 | Forest |  | natural=wood
+w1428783370 4.31894 73.57949 | Forest |  | natural=wood
+w1428783421 4.31897 73.5793 | Forest |  | natural=wood
+w1428783504 4.31805 73.57913 | Forest |  | natural=wood
+w1428783621 4.31801 73.57941 | Forest |  | natural=wood
+w1428783902 4.31823 73.57995 | Forest |  | natural=wood
+w1428783953 4.31858 73.58 | Forest |  | natural=wood
+w1428784830 4.31848 73.57768 | Forest |  | natural=wood
+w1428784908 4.31848 73.57759 | Forest |  | natural=wood
+w1428784938 4.31848 73.5775 | Forest |  | natural=wood
+w1428785038 4.31847 73.57726 | Forest |  | natural=wood
+w1428785062 4.31847 73.57735 | Forest |  | natural=wood
+w1428785126 4.31848 73.57742 | Forest |  | natural=wood
+w1428785135 4.31848 73.57706 | Forest |  | natural=wood
+w1428785167 4.3184 73.57667 | Forest |  | natural=wood
+w1428787842 4.31926 73.57679 | Forest |  | natural=wood
+w1428788090 4.31899 73.57627 | Forest |  | natural=wood
+w1428788163 4.31852 73.57638 | Forest |  | natural=wood
+w1428788207 4.31844 73.5769 | Forest |  | natural=wood
+w1428789084 4.31845 73.5778 | Ramp |  | landuse=harbour
+w1428789248 4.31823 73.57814 | Pier |  | 
+w1428790062 4.3191 73.57922 | Forest |  | natural=wood
+w1428790577 4.31797 73.57779 | Harbour |  | landuse=harbour
+w1428790843 4.31742 73.57721 | harbour |  | landuse=harbour
+w1428790938 4.31906 73.57977 | Habour 2 |  | landuse=harbour
+w1466963366 4.37097 73.64269 | Thulusdhoo Water Supply |  | 
+w1475206991 4.12124 73.46563 | SAii Beach Club |  | leisure=beach_resort
+w1484024987 4.31144 73.48783 | Football pitch of the Thulhagiri Island Resort |  | leisure=pitch;sport=soccer
+w1547305506 4.22033 73.54166 | CHSE Hulhumale' Turf |  | leisure=pitch;sport=futsal
+w1548839589 4.16946 73.51346 | Male' Swimming Track |  | leisure=swimming_area
+w1549038342 4.19633 73.51509 | Male-Dhoonidhoo |  | 
+w1551682093 4.18466 73.5354 | MNDF Hulhule Post |  | landuse=military
+w1553100191 4.53328 73.37255 | Badminton Court |  | leisure=pitch;sport=multi
+w1588300497 4.52001 73.66057 | Orchid garden |  | leisure=garden
+w1588300500 4.52022 73.6601 | Joy badminton court |  | leisure=pitch;sport=badminton
+w1588300501 4.52049 73.6593 | Joy futsal court |  | leisure=pitch;sport=futsal
+w1588535294 4.5166 73.66279 | Palm beach sunbed |  | leisure=beach_resort
+r418396 4.03745 73.5272 | Fushidhiggaru |  | natural=reef
+r536773 3.20157 73.16276 | ދިވެހިރާއްޖެ | Maldives | 
+r6599336 4.20481 73.50325 | މާލެ | Malé | 
+r6599423 4.42777 73.58342 | މާލެ އަތޮޅު | Malé Atoll | 
+r6615241 4.19721 73.53323 | ހުޅުލެ | Hulhulé | place=island
+r6615242 4.22091 73.54199 | ހުޅުމާލެ | Hulhumalé | place=island
+r7113657 4.61192 73.57684 | Patina Maldives |  | natural=reef
+r9328390 7.02491 76.14392 | Laccadive Sea | Laccadive Sea | place=sea
+r9350043 4.30947 73.24522 | Thoddoo - Airport - Male |  | 
+r9350044 4.18441 73.51867 | Airport - Male |  | 
+r9350045 4.18441 73.51867 | Male - Airport |  | 
+r9350046 4.30947 73.24522 | Male - Airport - Thoddoo |  | 
+r9350049 4.18324 73.52132 | Airport Shuttle |  | 
+r9350050 4.18324 73.52132 | Airport Shuttle |  | 
+r9438021 4.38739 73.64285 | Thin Ghiri |  | natural=reef
+r9637303 4.12311 73.46757 | Eh`mafushi |  | place=islet
+r10484153 4.17325 73.486 | Villingili Reef |  | natural=reef
+r10484933 4.19696 73.51399 | Dhoonidhoo Reef |  | natural=reef
+r10484965 4.2125 73.48467 | Feydoofinolu Reef |  | natural=reef
+r12137583 4.61153 73.57687 | Fari Islands | Fari Islands | place=archipelago
+r13897575 4.20829 73.53848 | ހުޅުމާލެ | Hulhumalé | 
+r13897576 4.17877 73.4716 | ވިލިމާލެ | Vilimalé | 
+r13897577 4.17324 73.51165 | ގަލޮޅު | Galolhu | 
+r13897578 4.1746 73.51474 | ހެންވޭރު | Henveiru | 
+r13897579 4.17468 73.5058 | މާފަންނު | Maafannu | 
+r13897580 4.17317 73.50794 | މައްޗަންގޮޅި | Machchangolhi | 
+r14391899 4.17468 73.50995 | މާލެ | Malé | place=island
+r17641395 4.17337 73.50935 | Ameenee Route |  | 
+r17946016 4.09618 73.40167 | SPA ELENA |  | 
+r18072649 4.17576 73.50943 | Orchid Route |  | 
+r18134493 4.17699 73.51423 | Sosun Route |  | 
+r18237479 4.50834 73.66835 | Kassan Faru |  | natural=reef
+r19926694 4.19617 73.53055 | Carnival to HM Phase 1 |  | 
+r19930588 4.19515 73.52338 | West Park to HM Phase 1 |  | 
+r19930619 4.17394 73.48531 | Villimale Internal |  | 
+r20278158 4.21072 73.53977 | MNDF Flat |  | 
+r20278159 4.2143 73.54032 | Amin Avenue |  | 
+r20278160 4.2211 73.54148 | CHSE |  | 
+r20278161 4.21627 73.54261 | Centro Mall |  | 
+r20278162 4.21322 73.54369 | Flat No. 147 |  | 
+r20278163 4.21087 73.54178 | Flat No. 120 |  | 
+r20278164 4.20747 73.53995 | Hulhumalé Cemetery |  | 
+r20278165 4.17236 73.5167 | Senahiya |  | 
+r20278166 4.17314 73.51781 | Raalhugandu |  | 
+r20278167 4.17417 73.51782 | Artificial Beach (West Side) |  | 
+r20278168 4.17696 73.51796 | Carnival |  | 
+r20281531 4.21135 73.54022 | Tree Top Hospital |  | 
+r20281532 4.21679 73.54207 | Hulhumalé Police Station |  | 
+r20281533 4.21986 73.54572 | Dhiraagu |  | 
+r20281534 4.21614 73.54463 | Ruhgandu 1 |  | 
+r20281535 4.21152 73.54314 | Fedhires Park |  | 
+r20281536 4.20994 73.54263 | Flat No. 137 |  | 
+r20281537 4.20741 73.5418 | Skate Park |  | 
+r20956727 4.17306 73.49451 | Vilimale Ferry |  | 
+== photon Maagiri
+Maagiri building house ދިވެހިރާއްޖެ [73.4610207, 4.9574937]
+Maagiri man_made lighthouse ދިވެހިރާއްޖެ [72.7648093, 4.194651]
+Maagiri Hotel tourism hotel ދިވެހިރާއްޖެ [73.5170919, 4.1774304]
+Maagiri building residential ދިވެހިރާއްޖެ [72.9978598, 0.5279668]
+H. Maagiri place house ދިވެހިރާއްޖެ [73.5171842, 4.177486]
+== photon Maa Giri
+Maa Girija Complex building yes India [79.4997148, 29.2217734]
+M/S MAA GIRIBALA HARDWARE shop hardware India [91.7917621, 26.1357398]
+== photon Kuda Maagiri
+Maastricht-ko itunaren kalea highway residential España [-2.7737543, 42.8252029]
+== photon Small Maagiri
+== photon Maagiri Thila
+Managiri place suburb India [78.7216602, 10.0674577]
+Maafarivaage building yes ދިވެހިރާއްޖެ [72.955126, 6.5520172]
+Maaniru building yes ދިވެހިރާއްޖެ [72.9492737, 6.5504208]
+Dindigul Thalappakatti Restaurant amenity restaurant India [78.1486145, 9.9181381]
+== photon Shark Tank Hulhumale
+None tourism attraction ދިވެހިރާއްޖެ [73.5307719, 4.2277675]

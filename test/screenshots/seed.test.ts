@@ -38,11 +38,10 @@ function profile(p: Plan): RawSample[] {
       target = levels[k];
     }
     // Fast ascent warning on one dive: straight from the bottom to the stop.
-    const up = p.fast && t > stopStart * 0.35 && t < stopStart * 0.45 ? 16 : 6;
+    const up = p.fast ? 13 : 6;
     const rate = target > d ? 18 : up;
     const delta = (rate * step) / 60;
     d = target > d ? Math.min(target, d + delta) : Math.max(target, d - delta);
-    if (p.fast && t >= stopStart * 0.45 && t < stopStart) d = Math.min(d, 6 + rnd());
     const depth = d > 1 ? Math.max(0, d + (rnd() - 0.5) * 0.2) : d;
     pressure -= (depth / 10 + 1) * 0.28 * (0.9 + rnd() * 0.2);
     out.push({
@@ -82,17 +81,17 @@ function dive(start: Date, plan: Plan, water: 'salt' | 'fresh'): RawDive {
 
 type SiteDef = { name: string; region: string; cc: string; lat: number; lon: number; temp: number; water: 'salt' | 'fresh'; depth: [number, number] };
 const SITES: Record<string, SiteDef> = {
-  richelieu: { name: 'Richelieu Rock', region: 'Similan, Tajlandia', cc: 'TH', lat: 9.3622, lon: 98.0217, temp: 28, water: 'salt', depth: [18, 30] },
-  koh: { name: 'Koh Bon', region: 'Similan, Tajlandia', cc: 'TH', lat: 8.8063, lon: 97.7997, temp: 28, water: 'salt', depth: [15, 26] },
+  richelieu: { name: 'Richelieu Rock', region: 'Similan', cc: 'TH', lat: 9.3622, lon: 98.0217, temp: 28, water: 'salt', depth: [18, 30] },
+  koh: { name: 'Koh Bon', region: 'Similan', cc: 'TH', lat: 8.8063, lon: 97.7997, temp: 28, water: 'salt', depth: [15, 26] },
   koparki: { name: 'Koparki', region: 'Jaworzno', cc: 'PL', lat: 50.2163, lon: 19.2697, temp: 9, water: 'fresh', depth: [12, 22] },
   zakrzowek: { name: 'Zakrzówek', region: 'Kraków', cc: 'PL', lat: 50.0378, lon: 19.9133, temp: 11, water: 'fresh', depth: [10, 25] },
   hancza: { name: 'Jezioro Hańcza', region: 'Suwalszczyzna', cc: 'PL', lat: 54.2615, lon: 22.812, temp: 7, water: 'fresh', depth: [15, 35] },
-  bluehole: { name: 'Blue Hole', region: 'Gozo, Malta', cc: 'MT', lat: 36.0533, lon: 14.1887, temp: 22, water: 'salt', depth: [15, 28] },
+  bluehole: { name: 'Blue Hole', region: 'Gozo', cc: 'MT', lat: 36.0533, lon: 14.1887, temp: 22, water: 'salt', depth: [15, 28] },
   faroud: { name: 'Um El Faroud', region: 'Malta', cc: 'MT', lat: 35.8191, lon: 14.4544, temp: 22, water: 'salt', depth: [20, 34] },
-  gautsch: { name: 'Baron Gautsch', region: 'Istria, Chorwacja', cc: 'HR', lat: 44.9356, lon: 13.7203, temp: 19, water: 'salt', depth: [28, 39] },
-  elphinstone: { name: 'Elphinstone', region: 'Marsa Alam, Egipt', cc: 'EG', lat: 25.3108, lon: 34.8606, temp: 25, water: 'salt', depth: [22, 34] },
-  abudabab: { name: 'Abu Dabab', region: 'Marsa Alam, Egipt', cc: 'EG', lat: 25.336, lon: 34.735, temp: 25, water: 'salt', depth: [8, 16] },
-  shaab: { name: 'Shaab Samadai', region: 'Marsa Alam, Egipt', cc: 'EG', lat: 24.9886, lon: 34.9906, temp: 25, water: 'salt', depth: [10, 20] },
+  gautsch: { name: 'Baron Gautsch', region: 'Istria', cc: 'HR', lat: 44.9356, lon: 13.7203, temp: 19, water: 'salt', depth: [28, 39] },
+  elphinstone: { name: 'Elphinstone', region: 'Marsa Alam', cc: 'EG', lat: 25.3108, lon: 34.8606, temp: 25, water: 'salt', depth: [22, 34] },
+  abudabab: { name: 'Abu Dabab', region: 'Marsa Alam', cc: 'EG', lat: 25.336, lon: 34.735, temp: 25, water: 'salt', depth: [8, 16] },
+  shaab: { name: 'Shaab Samadai', region: 'Marsa Alam', cc: 'EG', lat: 24.9886, lon: 34.9906, temp: 25, water: 'salt', depth: [10, 20] },
 };
 
 const NOTES: Record<string, string> = {

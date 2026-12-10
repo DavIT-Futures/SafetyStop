@@ -10,6 +10,10 @@ log() { echo "::group::$*"; }
 endlog() { echo "::endgroup::"; }
 
 adb root; sleep 3; adb wait-for-device
+# No "isn't responding" dialogs from the slow emulator over the screenshots.
+adb shell settings put global hide_error_dialogs 1
+adb shell settings put global anr_show_background 0
+adb shell settings put secure anr_show_background 0
 adb shell settings put global window_animation_scale 0
 adb shell settings put global transition_animation_scale 0
 adb shell settings put global animator_duration_scale 0
@@ -28,10 +32,13 @@ demo network -e wifi show -e level 4
 demo network -e mobile show -e datatype none -e level 4
 demo notifications -e visible false
 
-snap() { adb exec-out screencap -p > "$OUT/$1.png"; adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 && adb pull /sdcard/ui.xml "$OUT/$1.xml" >/dev/null 2>&1; }
+calm() { adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1; }
+snap() { calm; sleep 1; adb exec-out screencap -p > "$OUT/$1.png"; adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 && adb pull /sdcard/ui.xml "$OUT/$1.xml" >/dev/null 2>&1; }
 launch() { adb shell am start -W -n $PKG/.MainActivity >/dev/null; }
 stop() { adb shell am force-stop $PKG; }
 
+# Let the system settle after boot (the launcher is slow at first).
+sleep 60
 log "First launches (background update)"
 launch; sleep 25; snap boot-1; stop
 launch; sleep 15; snap boot-2; stop

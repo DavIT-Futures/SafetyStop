@@ -35,6 +35,8 @@ try {
   if (!email || !password) throw new Error('Secrets DIVECLOUD_EMAIL / DIVECLOUD_PASSWORD are not set');
   const form = pw.locator('xpath=ancestor::form[1]');
   const user = ((await form.count()) ? form : page).locator('input:visible:not([type=password]):not([type=hidden]):not([type=submit]):not([type=checkbox]):not([type=button])').first();
+  log('Login form: ' + scrub(cut(await page.evaluate(() => { const p = document.getElementById('PASS'); const f = (p && (p.form || p.closest('div,table'))); return f ? f.outerHTML.replace(/value="[^"]*"/g, 'value=""') : ''; }), 3000)));
+  log('Login scripts: ' + scrub(cut(await page.evaluate(() => { const t = [...document.querySelectorAll('script:not([src])')].map((x) => x.textContent).join('\n'); const out = []; for (const m of t.matchAll(/PASS|keypress|keyup|keydown|login\s*\(|doLogin|function\s+\w*[Ll]ogin/g)) { out.push(t.slice(Math.max(0, m.index - 200), m.index + 600)); if (out.length > 6) break; } return out.join(' ;; '); }), 4000)));
   // Typing reports the login to the app (cred), then the app's own auto login submits it.
   await user.fill(email);
   await pw.fill(password);

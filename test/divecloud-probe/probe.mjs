@@ -76,7 +76,7 @@ try {
 
   // How the site downloads: the code around opt_download / #download in its scripts.
   const code = await page.evaluate(async () => {
-    const parts = [...document.querySelectorAll('script')].map((s) => s.src ? fetch(s.src).then((r) => r.text()).then((t) => ['// ' + s.src, t]) : Promise.resolve(['// inline', s.textContent]));
+    const parts = [...document.querySelectorAll('script')].map((s) => s.src ? fetch(s.src).then((r) => r.text()).then((t) => ['// ' + s.src, t]).catch(() => ['// ' + s.src, '']) : Promise.resolve(['// inline', s.textContent]));
     const out = [];
     for (const [name, t] of await Promise.all(parts)) {
       for (const m of t.matchAll(/opt_download|#download|download(File|Dive|Zip|Selected)?\s*[:=(]|\.zxu|dl7download|getfile/gi)) {

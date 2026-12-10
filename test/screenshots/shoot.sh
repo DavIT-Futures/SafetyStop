@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs inside the Android emulator job (workflow "Screenshots"): installs the
-# released APK, lets it fetch the newest background update, loads the sample
+# app, starts it once (database and migrations), loads the sample
 # logbook (build/seed.db) and takes screenshots of the main screens in PL and EN.
 set -uo pipefail
 PKG=com.davitfutures.safetystop
@@ -33,9 +33,8 @@ launch() { adb shell am start -W -n $PKG/.MainActivity >/dev/null; }
 stop() { adb shell am force-stop $PKG; }
 
 log "First launches (background update)"
-launch; sleep 45; snap boot-1; stop
-launch; sleep 30; snap boot-2; stop
-launch; sleep 20; snap boot-3; stop
+launch; sleep 25; snap boot-1; stop
+launch; sleep 15; snap boot-2; stop
 endlog
 
 log "Sample logbook"

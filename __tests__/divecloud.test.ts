@@ -193,7 +193,7 @@ describe('DiveCloud account sync helpers', () => {
 
 describe('in-page "Download all" (HOOK_JS)', () => {
   /** Runs HOOK_JS against a fake page: file rows, and a server where only the direct link without ALL/ works. */
-  function page(rowNames: string[]) {
+  function page(rowNames: string[], serve: (url: string) => string | null = (url) => (/\/dir\/[^/]+\.zxu$/.test(url) ? 'FSH|x' : null)) {
     const { HOOK_JS } = require('@/import/divecloudSync') as typeof import('@/import/divecloudSync');
     const posts: { type: string; [k: string]: unknown }[] = [];
     const net = { active: 0, peak: 0, calls: 0 };
@@ -204,8 +204,8 @@ describe('in-page "Download all" (HOOK_JS)', () => {
       return new Promise((resolve) =>
         setTimeout(() => {
           net.active--;
-          const ok = /\/dir\/[^/]+\.zxu$/.test(url);
-          resolve({ ok, status: ok ? 200 : 404, arrayBuffer: async () => new TextEncoder().encode('FSH|x').buffer });
+          const body = serve(url);
+          resolve({ ok: body !== null, status: body !== null ? 200 : 404, arrayBuffer: async () => new TextEncoder().encode(body ?? '').buffer });
         }, 2),
       );
     };
@@ -240,5 +240,19 @@ describe('in-page "Download all" (HOOK_JS)', () => {
     w.__ssStartAll([], 6);
     await settle();
     expect(posts).toEqual([{ type: 'zxuNone' }]);
+  });
+
+  test('a learned request that is not the file download is dropped: the app asks for one download by hand', async () => {
+    const names = ['0.zxu', '1.zxu', '2.zxu'];
+    const { w, posts } = page(names, (url) => (url.includes('export') ? '<html>list</html>' : null));
+    w.__ssDl = { kind: 'xhr', method: 'GET', url: 'https://d/export?f=0.zxu', body: '' } as never;
+    w.__ssStartAll([], 2);
+    await settle();
+    expect(posts.filter((p) => p.type === 'zxu')).toEqual([]);
+    expect(String(posts.find((p) => p.type === 'dlerr')!.error)).toContain('wrong template');
+    const end = posts.find((p) => p.type === 'zxuEnd')!;
+    expect(end.stopped).toBe(true);
+    expect((end.left as string[]).sort()).toEqual(names);
+    expect(w.__ssDl).toBeNull();
   });
 });

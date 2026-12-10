@@ -7,6 +7,14 @@ https://davit-futures.github.io/SafetyStop/#wersje
 
 Numeracja: `1.1.x` = build APK 1.1.0 + aktualizacje w tle (x). Pierwsze buildy miały domyślny numer 1.0.0 z szablonu, dlatego 0.2.0 jest późniejsza.
 
+## 1.6.27 — DiveCloud: pobieranie u nowych kont
+
+_2026-12-10 · aktualizacja w tle_
+
+- Naprawione: na niektórych kontach aplikacja brała zwykłe zapytanie strony DiveCloud za pobieranie pliku i wszystkie pliki kończyły się błędem („Pobrane: 0”)
+- Gdy DiveCloud nie daje plików bezpośrednio, aplikacja prosi o jedno ręczne pobranie (Options → Download), a potem sama pobiera i zapisuje resztę
+- Szczegółowe logi pobierania w Diagnostyce, a w komunikacie „Nic do zapisania” widać przyczynę
+
 ## 1.6.26 — DiveCloud: koniec z „Zaloguj się” po zalogowaniu
 
 _2026-12-10 · aktualizacja w tle_

@@ -842,5 +842,7 @@
  "Pobrane: {size}, w tym plików z profilem: {files}. Wyślij mi Diagnostykę (Więcej → O aplikacji).": "Downloaded: {size}, files with a profile: {files}. Please send the Diagnostics (More → About).",
  "Zaloguj się kontem DiverLog+, otwórz listę nurkowań i stuknij „Importuj wszystkie nurkowania”. Hasło wpisujesz tylko na stronie DiveCloud.": "Log in with your DiverLog+ account, open the dive list and tap “Import all dives”. You only type your password on the DiveCloud page.",
  "Zalogowano do DiveCloud": "Logged in to DiveCloud",
- "Otwórz listę swoich nurkowań i stuknij „Importuj wszystkie nurkowania”.": "Open your dive list and tap “Import all dives”."
+ "Otwórz listę swoich nurkowań i stuknij „Importuj wszystkie nurkowania”.": "Open your dive list and tap “Import all dives”.",
+ "Pobierz jedno nurkowanie ręcznie": "Download one dive by hand",
+ "DiveCloud nie daje plików bezpośrednio. Przy dowolnym nurkowaniu na liście stuknij Options → Download. Aplikacja nauczy się tego i pobierze resztę sama, a potem zapisze.": "DiveCloud doesn't give the files directly. On any dive in the list tap Options → Download. The app learns how and downloads the rest by itself, then saves."
 }

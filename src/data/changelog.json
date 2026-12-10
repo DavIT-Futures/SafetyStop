@@ -1,6 +1,24 @@
 {
-  "current": "1.6.26",
+  "current": "1.6.27",
   "releases": [
+    {
+      "version": "1.6.27",
+      "date": "2026-12-10",
+      "kind": "update",
+      "title": "DiveCloud: pobieranie u nowych kont",
+      "features": [
+        "Naprawione: na niektórych kontach aplikacja brała zwykłe zapytanie strony DiveCloud za pobieranie pliku i wszystkie pliki kończyły się błędem („Pobrane: 0”)",
+        "Gdy DiveCloud nie daje plików bezpośrednio, aplikacja prosi o jedno ręczne pobranie (Options → Download), a potem sama pobiera i zapisuje resztę",
+        "Szczegółowe logi pobierania w Diagnostyce, a w komunikacie „Nic do zapisania” widać przyczynę"
+      ],
+      "title_en": "DiveCloud: downloading on new accounts",
+      "features_en": [
+        "Fixed: on some accounts the app mistook an ordinary DiveCloud page request for the file download, and every file failed (“Downloaded: 0”)",
+        "When DiveCloud doesn't give files directly, the app asks for one download by hand (Options → Download), then downloads and saves the rest by itself",
+        "Detailed download logs in Diagnostics, and the “Nothing to save” message shows the reason"
+      ],
+      "commits": []
+    },
     {
       "version": "1.6.26",
       "date": "2026-12-10",

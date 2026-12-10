@@ -73,6 +73,7 @@ export default function DiveCloudScreen() {
   const fileQueue = useRef<CloudFile[]>([]);
   const inflight = useRef(0);
   const pendingAdd = useRef<DiveCloudDive[]>([]);
+  const firstError = useRef<string | null>(null);
   /** One button: download everything, then save on its own. */
   const auto = useRef(false);
   const [finished, setFinished] = useState(0);
@@ -159,6 +160,11 @@ export default function DiveCloudScreen() {
     }
     if (msg.type === 'files') {
       const items = (msg as unknown as { items: CloudFile[] }).items ?? [];
+      const sample = (msg as unknown as { sample?: string }).sample;
+      if (sample && !shapes.current.has('row')) {
+        shapes.current.add('row');
+        diag('DIVECLOUD', `File row sample: ${sample}`);
+      }
       setFiles((prev) => {
         const names = new Set(prev.map((f) => f.name));
         return [...prev, ...items.filter((i) => i.name && !names.has(i.name))];
@@ -192,6 +198,12 @@ export default function DiveCloudScreen() {
       }
       return;
     }
+    if (msg.type === 'dlerr') {
+      const d = msg as unknown as { name: string; error: string };
+      firstError.current = firstError.current ?? d.error;
+      diag('DIVECLOUD', `Download stopped at ${d.name}: ${d.error}`);
+      return;
+    }
     if (msg.type === 'zxuEnd') {
       const end = msg as unknown as { stopped: boolean; left: string[] };
       if (flushTimer.current) clearTimeout(flushTimer.current);
@@ -202,6 +214,7 @@ export default function DiveCloudScreen() {
         setFileRun(null);
         setNeedForm(true);
         diag('DIVECLOUD', `Download form needed, ${end.left.length} files left`);
+        Alert.alert(tr('Pobierz jedno nurkowanie ręcznie'), tr('DiveCloud nie daje plików bezpośrednio. Przy dowolnym nurkowaniu na liście stuknij Options → Download. Aplikacja nauczy się tego i pobierze resztę sama, a potem zapisze.'));
       } else {
         setFileRun((r) => (r ? { ...r, total: r.done } : r));
         setFinished((n) => n + 1);
@@ -224,12 +237,23 @@ export default function DiveCloudScreen() {
             if (!d.serial) d.serial = fileInfo(z.name).serial ?? fileInfo(f.name.split('/').pop() ?? '').serial;
             texts.current.set(key(d), f.text);
             return [d];
-          } catch {
+          } catch (err) {
+            const why = `${z.name}: file not readable (${(err as Error).message}): ${f.text.slice(0, 160).replace(/\s+/g, ' ')}`;
+            firstError.current = firstError.current ?? why;
+            diag('DIVECLOUD', why);
             return [];
           }
         });
+        if (!z.files.some((f) => isZxu(f.text))) {
+          const why = `${z.name}: no ZXU in ${z.files.length} file(s): ${(z.files[0]?.text ?? '').slice(0, 160).replace(/\s+/g, ' ')}`;
+          firstError.current = firstError.current ?? why;
+          diag('DIVECLOUD', why);
+        }
         add(dives);
-      } else diag('DIVECLOUD', `${z.name}: ${z.error}`);
+      } else {
+        firstError.current = firstError.current ?? z.error ?? null;
+        diag('DIVECLOUD', `${z.name}: ${z.error}`);
+      }
       if (z.name) setFileRun((r) => (r ? { ...r, done: r.done + 1, failed: r.failed + (z.files ? 0 : 1) } : r));
       return;
     }
@@ -273,6 +297,7 @@ export default function DiveCloudScreen() {
   // The one button: every dive file on the list (or, without a file list, the dive pages), then saving.
   const startCrawl = () => {
     auto.current = true;
+    firstError.current = null;
     startFiles(mine);
   };
 
@@ -330,7 +355,10 @@ export default function DiveCloudScreen() {
     const files = [...found.values()].filter(isFile).length;
     diag('DIVECLOUD', `Auto save: found ${found.size} (files ${files}), matched ${matched.length}, new ${addNew}, other ${addOther}, own serial ${plan.ownSerial ?? '-'}, logbook ${clock.data?.length ?? '?'}`);
     if (toSave) setTimeout(save, 0);
-    else setTimeout(() => Alert.alert(tr('Nic do zapisania'), tr('Pobrane: {size}, w tym plików z profilem: {files}. Wyślij mi Diagnostykę (Więcej → O aplikacji).', { size: found.size, files })), 0);
+    else {
+      const why = firstError.current ? `\n\n${firstError.current.slice(0, 300)}` : '';
+      setTimeout(() => Alert.alert(tr('Nic do zapisania'), tr('Pobrane: {size}, w tym plików z profilem: {files}. Wyślij mi Diagnostykę (Więcej → O aplikacji).', { size: found.size, files }) + why), 0);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [finished, plan]);
 

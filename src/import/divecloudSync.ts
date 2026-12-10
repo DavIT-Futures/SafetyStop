@@ -34,6 +34,8 @@ export const HOOK_JS = String.raw`(function(){
   function learn(kind, method, url, body){
     if (!isDl(url) && !isDl(body)) return;
     var abs; try { abs = new URL(url, location.href).toString(); } catch(e){ abs = String(url); }
+    // A request already found not to be the file download is not learned again.
+    if (window.__ssBad && window.__ssBad[(method || 'GET').toUpperCase() + ' ' + abs.split('?')[0]]) return;
     window.__ssDl = { kind: kind, method: (method || 'GET').toUpperCase(), url: abs, body: body || '' };
     post({ type: 'net', kind: kind, method: window.__ssDl.method, url: abs, body: String(body || '').slice(0, 400) });
   }
@@ -137,18 +139,27 @@ export const HOOK_JS = String.raw`(function(){
   function dl(name, fpath){
     var base = location.origin, dir = (fpath || '').replace(/\.\.\/images\/?$/, '');
     var urls = dir ? [base + dir + name, base + dir.replace(/ALL\/?$/, '') + name] : [];
+    var tried = [];
     function viaLearned(){
+      var t = window.__ssDl;
       var req = requestFor(name);
-      if (!req) return Promise.resolve({ name: name, error: window.__ssDl ? 'notemplate' : 'noform' });
-      var kind = window.__ssDl.kind;
+      if (!req) return Promise.resolve({ name: name, stop: true, error: (t ? 'notemplate ' + t.kind + ' ' + t.method + ' ' + t.url : 'noform') + ' | ' + tried.join(' ; ') });
+      var kind = t.kind;
+      function bad(detail){
+        // Never worked yet: the request learned from the page is not the file download (some other call of the site).
+        // Forget it and ask for one download by hand, instead of failing every file the same way.
+        if (way !== 'learned') { window.__ssBad = window.__ssBad || {}; window.__ssBad[t.method + ' ' + String(t.url).split('?')[0]] = 1; window.__ssDl = null; return { name: name, stop: true, error: 'wrong template ' + kind + ' ' + req.method + ' ' + req.url + ' ' + String(req.body).slice(0, 200) + ' → ' + detail + ' | ' + tried.join(' ; ') }; }
+        return { name: name, error: kind + ': ' + detail };
+      }
       return send(req)
-        .then(function(files){ if (isZxu(files)) { way = 'learned'; return { name: name, via: kind, files: files }; } return { name: name, error: kind + ': ' + (files[0] ? files[0].text.slice(0, 120) : '') }; })
-        .catch(function(e){ return { name: name, error: kind + ': ' + e }; });
+        .then(function(files){ if (isZxu(files)) { way = 'learned'; return { name: name, via: kind, files: files }; } return bad(files[0] ? files[0].text.slice(0, 160).replace(/\s+/g, ' ') : 'empty'); })
+        .catch(function(e){ return bad(String(e)); });
     }
     function direct(i){
       return rawFetch(urls[i], { credentials: 'include' })
         .then(function(r){ if (!r.ok) throw new Error(String(r.status)); return asFiles(r); })
-        .then(function(files){ if (!isZxu(files)) throw new Error('not zxu'); way = i; return { name: name, via: urls[i], files: files }; });
+        .then(function(files){ if (!isZxu(files)) throw new Error('not zxu: ' + (files[0] ? files[0].text.slice(0, 60).replace(/\s+/g, ' ') : '')); way = i; return { name: name, via: urls[i], files: files }; })
+        .catch(function(e){ tried.push(urls[i] + ' → ' + (e && e.message || e)); throw e; });
     }
     var order = [];
     if (typeof way === 'number' && way < urls.length) order.push(way);
@@ -169,7 +180,7 @@ export const HOOK_JS = String.raw`(function(){
         var it = queue.shift(); active++;
         dl(it.name, it.fpath).then(function(r){
           active--;
-          if (r.error === 'noform' || r.error === 'notemplate') { stopped = true; left.push(r.name); }
+          if (r.stop) { if (!stopped) post({ type: 'dlerr', name: r.name, error: r.error }); stopped = true; left.push(r.name); }
           else post(Object.assign({ type: 'zxu' }, r));
           pump(); finish();
         });
@@ -207,7 +218,10 @@ export const SCAN_JS = `(function(){
     var items = Array.prototype.slice.call(document.querySelectorAll('li[id^="DL7_"][name$=".zxu"], li[name$=".zxu"]')).map(function(li){
       return { name: li.getAttribute('name'), fpath: li.getAttribute('fpath'), manual: li.getAttribute('ismanualdive') === '1' };
     });
-    if (items.length) window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'files', url: location.href, items: items }));
+    if (items.length) {
+      var first = document.querySelector('li[name$=".zxu"]');
+      window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'files', url: location.href, items: items, sample: first ? first.outerHTML.slice(0, 1200) : '' }));
+    }
     var html = document.documentElement.outerHTML;
     var links = Array.prototype.slice.call(document.querySelectorAll('a[href]')).map(function(a){ return a.href; });
     window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'page', url: location.href, title: document.title, html: /Latitude|PDC Model|Dive Date/i.test(html) ? html : null, links: links }));

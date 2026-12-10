@@ -1,6 +1,26 @@
 {
-  "current": "1.6.19",
+  "current": "1.6.20",
   "releases": [
+    {
+      "version": "1.6.20",
+      "date": "2026-12-10",
+      "kind": "update",
+      "title": "Import nurkowań",
+      "features": [
+        "„Import GPS i miejsc” nazywa się teraz „Import nurkowań” i jest pierwszy w Więcej → Nurkowania",
+        "Ekran importu zaczyna się od nurkowań (DiverLog+, pliki UDDF i Subsurface), a GPS i miejsca są niżej jako uzupełnienie",
+        "Pusty Start i Logbook mają przycisk „Import nurkowań” obok „Zgraj nurkowania”",
+        "Logbook, filtr „bez GPS”: przycisk „Uzupełnij GPS”"
+      ],
+      "title_en": "Dive import",
+      "features_en": [
+        "“Import GPS and sites” is now “Import dives” and comes first in More → Dives",
+        "The import screen starts with dives (DiverLog+, UDDF and Subsurface files), with GPS and sites below as extras",
+        "An empty Start and Logbook show an “Import dives” button next to “Download dives”",
+        "Logbook, “no GPS” filter: a “Fill in GPS” button"
+      ],
+      "commits": []
+    },
     {
       "version": "1.6.19",
       "date": "2026-12-10",

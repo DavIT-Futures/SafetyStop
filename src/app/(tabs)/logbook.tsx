@@ -40,7 +40,7 @@ export default function LogbookScreen() {
       {onlyNoGps ? (
         <Pressable onPress={() => router.push('/import')} style={styles.chip} hitSlop={6}>
           <Ionicons name="download-outline" size={13} color={colors.accent} />
-          <Text style={styles.chipText}>{tr('Import GPS')}</Text>
+          <Text style={styles.chipText}>{tr('Uzupełnij GPS')}</Text>
         </Pressable>
       ) : null}
     </View>
@@ -85,8 +85,9 @@ export default function LogbookScreen() {
       renderItem={({ item, index }) => <DiveRow dive={item} showDate={index === 0 || shown[index - 1]?.datetime?.slice(0, 10) !== item.datetime?.slice(0, 10)} />}
       ListEmptyComponent={
         dives.loading ? undefined : (
-          <Empty icon="water-outline" title={tr('Logbook jest pusty')} text={tr('Zgraj nurkowania z komputera nurkowego przez Bluetooth.')}>
+          <Empty icon="water-outline" title={tr('Logbook jest pusty')} text={tr('Zgraj nurkowania z komputera nurkowego przez Bluetooth albo zaimportuj je z DiverLog+.')}>
             <Button title={tr('Zgraj nurkowania')} icon="bluetooth" onPress={() => router.push('/sync')} />
+            <Button title={tr('Import nurkowań')} icon="download-outline" variant="secondary" onPress={() => router.push('/import')} />
           </Empty>
         )
       }

@@ -7,6 +7,15 @@ https://davit-futures.github.io/SafetyStop/#wersje
 
 Numeracja: `1.1.x` = build APK 1.1.0 + aktualizacje w tle (x). Pierwsze buildy miały domyślny numer 1.0.0 z szablonu, dlatego 0.2.0 jest późniejsza.
 
+## 1.6.20 — Import nurkowań
+
+_2026-12-10 · aktualizacja w tle_
+
+- „Import GPS i miejsc” nazywa się teraz „Import nurkowań” i jest pierwszy w Więcej → Nurkowania
+- Ekran importu zaczyna się od nurkowań (DiverLog+, pliki UDDF i Subsurface), a GPS i miejsca są niżej jako uzupełnienie
+- Pusty Start i Logbook mają przycisk „Import nurkowań” obok „Zgraj nurkowania”
+- Logbook, filtr „bez GPS”: przycisk „Uzupełnij GPS”
+
 ## 1.6.19 — Usuwanie nurkowania z analizy i z listy
 
 _2026-12-10 · aktualizacja w tle_

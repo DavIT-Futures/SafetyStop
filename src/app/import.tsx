@@ -22,7 +22,7 @@ import { tr } from '@/i18n';
 
 type Loaded = ParsedImport & { fileName: string };
 
-/** Import GPS and dive sites from Google Maps Timeline, UDDF or Subsurface; positions saved on the boat. */
+/** Dive import: DiverLog+/DiveCloud and UDDF first, then GPS for the dives (Google Maps Timeline, sites by name, positions saved on the boat). */
 export default function ImportScreen() {
   const dives = useQuery(listDiveTimes);
   const positions = useQuery(listPositions);
@@ -230,6 +230,101 @@ export default function ImportScreen() {
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+      <Text style={styles.text}>{tr('Dodaj do logbooka nurkowania z innych aplikacji, a potem uzupełnij je o godzinę z telefonu, GPS i miejsce.')}</Text>
+
+      <SectionTitle>{tr('DiverLog+ (DiveCloud)')}</SectionTitle>
+      <Card style={{ gap: space.s }}>
+        <Text style={styles.text}>{tr('DiverLog+ zapisywał godzinę z telefonu, miejsce i GPS w chmurze DiveCloud. Zaloguj się tam tym samym kontem, a aplikacja pobierze wszystkie nurkowania naraz.')}</Text>
+        <Button title={tr('Zaloguj do DiveCloud i pobierz wszystko')} icon="cloud-download" onPress={() => router.push('/divecloud')} />
+        <Text style={styles.hint}>{tr('Albo pojedynczo: wklej link z „Udostępnij” w DiverLog+ (można kilka) lub wybierz zapisaną stronę .mht.')}</Text>
+        <TextInput
+          value={link}
+          onChangeText={setLink}
+          placeholder="https://www.divecloud.net/index.php/shares/…"
+          placeholderTextColor={colors.muted}
+          style={styles.input}
+          autoCapitalize="none"
+          autoCorrect={false}
+          multiline
+        />
+        <Button title={tr('Pobierz z linku')} icon="cloud-download-outline" variant="secondary" onPress={fetchLinks} disabled={!link.trim() || !!busy} />
+        {dcMatches.length ? (
+          <View style={{ gap: 6 }}>
+            {dcMatches.map(({ d, m }) => (
+              <View key={`${d.at}${d.durationSec}`} style={styles.row}>
+                <Ionicons name={m ? 'checkmark-circle' : 'help-circle-outline'} size={18} color={m ? colors.accent : colors.warning} />
+                <Text style={[styles.match, { flex: 1 }]} numberOfLines={2}>
+                  {d.siteName ?? tr('Bez nazwy')} · {formatDate(d.at)} {formatTime(d.at)}
+                  {m
+                    ? Math.abs(m.offsetMin) > 2
+                      ? tr(' · zegarek {time} ({offset})', { time: formatTime(m.watch), offset: formatOffset(m.offsetMin) })
+                      : tr(' · ten sam czas')
+                    : tr(' · nie znaleziono w logbooku')}
+                  {d.lat !== null ? tr(' · GPS') : ''}
+                </Text>
+              </View>
+            ))}
+            <Button
+              title={tr('Zapisz z DiverLog+ ({length})', { length: dcMatches.filter((x) => x.m).length })}
+              icon="checkmark"
+              onPress={applyDc}
+              disabled={!dcMatches.some((x) => x.m) || !!busy}
+            />
+          </View>
+        ) : null}
+      </Card>
+
+      <SectionTitle>{tr('Plik z innej aplikacji')}</SectionTitle>
+      <Card style={{ gap: space.s }}>
+        <Text style={styles.text}>{tr('UDDF (MacDive, Diving Log, Subsurface, konwertery) albo Subsurface XML: dopasowanie po godzinie startu, z nazwą miejsca.')}</Text>
+        <Text style={styles.hint}>{tr('DiverLog na komputerze zapisuje ZXU bez współrzędnych miejsc: dla DiverLog+ użyj linków DiveCloud powyżej.')}</Text>
+      </Card>
+
+      <SectionTitle>{tr('Oś czasu Google Maps')}</SectionTitle>
+      <Card style={{ gap: space.s }}>
+        <Text style={styles.text}>{tr('Jeśli oś czasu była włączona, telefon pamięta, gdzie był w czasie każdego nurkowania. Aplikacja dopasuje pozycje po godzinie.')}</Text>
+        <Step n={1} text={tr('Ustawienia telefonu → Lokalizacja → Usługi lokalizacji → Oś czasu')} />
+        <Step n={2} text={tr('Eksportuj dane osi czasu → zapisz plik Timeline.json')} />
+        <Step n={3} text={tr('Wybierz ten plik poniżej')} />
+        <Text style={styles.hint}>{tr('iPhone: Mapy Google → Ty → Oś czasu → ⋯ → Ustawienia lokalizacji → Eksportuj dane osi czasu.')}</Text>
+      </Card>
+
+      <Button title={busy ?? tr('Wybierz pliki (.zxu z DiveCloud, .mht, Timeline.json, .uddf)')} icon="document-outline" onPress={pickFile} loading={!!busy} />
+
+      {loaded && preview ? (
+        <Card style={{ gap: space.s }}>
+          <View style={styles.row}>
+            <Text style={[styles.title, { flex: 1 }]} numberOfLines={1}>
+              {loaded.fileName}
+            </Text>
+            <Badge text={loaded.label} tone="info" />
+          </View>
+          <Text style={styles.muted}>
+            {loaded.fixes.length} {loaded.kind === 'timeline' ? tr('pozycji') : tr('nurkowań')} · {formatDate(preview.first)} – {formatDate(preview.last)}
+          </Text>
+          <Text style={styles.result}>
+            {tr('GPS dla {n} nurk.', { n: preview.gps.length })}
+            {preview.sites.length ? tr(' · miejsca dla {length}', { length: preview.sites.length }) : ''}
+          </Text>
+          {preview.matches.slice(0, 8).map((m) => (
+            <Text key={m.diveId} style={styles.match} numberOfLines={1}>
+              {formatDate(m.datetime)} {formatTime(m.datetime)} → {m.fix.siteName ?? `${m.fix.lat?.toFixed(4)}, ${m.fix.lon?.toFixed(4)}`}
+              {m.minutesOff ? tr(' (±{minutesOff} min)', { minutesOff: m.minutesOff }) : ''}
+            </Text>
+          ))}
+          {preview.matches.length > 8 ? <Text style={styles.muted}>{tr('…i {v} więcej', { v: preview.matches.length - 8 })}</Text> : null}
+          {preview.matches.length === 0 ? (
+            <Text style={styles.muted}>{tr('Żadne nurkowanie nie pasuje czasowo do pozycji z pliku. Sprawdź, czy plik obejmuje daty nurkowań.')}</Text>
+          ) : null}
+          <Pressable onPress={() => setOverwrite(!overwrite)} style={styles.row}>
+            <Ionicons name={overwrite ? 'checkbox' : 'square-outline'} size={20} color={colors.muted} />
+            <Text style={styles.muted}>{tr('Nadpisz też GPS, który już jest')}</Text>
+          </Pressable>
+          <Button title={tr('Zastosuj')} icon="checkmark" onPress={apply} disabled={!preview.gps.length && !preview.sites.length} />
+        </Card>
+      ) : null}
+
+      <SectionTitle>{tr('GPS nurkowań')}</SectionTitle>
       {status.data ? (
         <Card style={{ gap: space.s }}>
           <Text style={styles.label}>{tr('Stan logbooka (to nie jest postęp zapisu)')}</Text>
@@ -307,98 +402,6 @@ export default function ImportScreen() {
               )}
             </View>
           ) : null}
-        </Card>
-      ) : null}
-
-      <SectionTitle>{tr('DiverLog+ (DiveCloud)')}</SectionTitle>
-      <Card style={{ gap: space.s }}>
-        <Text style={styles.text}>{tr('DiverLog+ zapisywał godzinę z telefonu, miejsce i GPS w chmurze DiveCloud. Zaloguj się tam tym samym kontem, a aplikacja pobierze wszystkie nurkowania naraz.')}</Text>
-        <Button title={tr('Zaloguj do DiveCloud i pobierz wszystko')} icon="cloud-download" onPress={() => router.push('/divecloud')} />
-        <Text style={styles.hint}>{tr('Albo pojedynczo: wklej link z „Udostępnij” w DiverLog+ (można kilka) lub wybierz zapisaną stronę .mht.')}</Text>
-        <TextInput
-          value={link}
-          onChangeText={setLink}
-          placeholder="https://www.divecloud.net/index.php/shares/…"
-          placeholderTextColor={colors.muted}
-          style={styles.input}
-          autoCapitalize="none"
-          autoCorrect={false}
-          multiline
-        />
-        <Button title={tr('Pobierz z linku')} icon="cloud-download-outline" variant="secondary" onPress={fetchLinks} disabled={!link.trim() || !!busy} />
-        {dcMatches.length ? (
-          <View style={{ gap: 6 }}>
-            {dcMatches.map(({ d, m }) => (
-              <View key={`${d.at}${d.durationSec}`} style={styles.row}>
-                <Ionicons name={m ? 'checkmark-circle' : 'help-circle-outline'} size={18} color={m ? colors.accent : colors.warning} />
-                <Text style={[styles.match, { flex: 1 }]} numberOfLines={2}>
-                  {d.siteName ?? tr('Bez nazwy')} · {formatDate(d.at)} {formatTime(d.at)}
-                  {m
-                    ? Math.abs(m.offsetMin) > 2
-                      ? tr(' · zegarek {time} ({offset})', { time: formatTime(m.watch), offset: formatOffset(m.offsetMin) })
-                      : tr(' · ten sam czas')
-                    : tr(' · nie znaleziono w logbooku')}
-                  {d.lat !== null ? tr(' · GPS') : ''}
-                </Text>
-              </View>
-            ))}
-            <Button
-              title={tr('Zapisz z DiverLog+ ({length})', { length: dcMatches.filter((x) => x.m).length })}
-              icon="checkmark"
-              onPress={applyDc}
-              disabled={!dcMatches.some((x) => x.m) || !!busy}
-            />
-          </View>
-        ) : null}
-      </Card>
-
-      <SectionTitle>{tr('Oś czasu Google Maps')}</SectionTitle>
-      <Card style={{ gap: space.s }}>
-        <Text style={styles.text}>{tr('Jeśli oś czasu była włączona, telefon pamięta, gdzie był w czasie każdego nurkowania. Aplikacja dopasuje pozycje po godzinie.')}</Text>
-        <Step n={1} text={tr('Ustawienia telefonu → Lokalizacja → Usługi lokalizacji → Oś czasu')} />
-        <Step n={2} text={tr('Eksportuj dane osi czasu → zapisz plik Timeline.json')} />
-        <Step n={3} text={tr('Wybierz ten plik poniżej')} />
-        <Text style={styles.hint}>{tr('iPhone: Mapy Google → Ty → Oś czasu → ⋯ → Ustawienia lokalizacji → Eksportuj dane osi czasu.')}</Text>
-      </Card>
-
-      <SectionTitle>{tr('Plik z innej aplikacji')}</SectionTitle>
-      <Card style={{ gap: space.s }}>
-        <Text style={styles.text}>{tr('UDDF (MacDive, Diving Log, Subsurface, konwertery) albo Subsurface XML: dopasowanie po godzinie startu, z nazwą miejsca.')}</Text>
-        <Text style={styles.hint}>{tr('DiverLog na komputerze zapisuje ZXU bez współrzędnych miejsc: dla DiverLog+ użyj linków DiveCloud powyżej.')}</Text>
-      </Card>
-
-      <Button title={busy ?? tr('Wybierz pliki (.zxu z DiveCloud, .mht, Timeline.json, .uddf)')} icon="document-outline" onPress={pickFile} loading={!!busy} />
-
-      {loaded && preview ? (
-        <Card style={{ gap: space.s }}>
-          <View style={styles.row}>
-            <Text style={[styles.title, { flex: 1 }]} numberOfLines={1}>
-              {loaded.fileName}
-            </Text>
-            <Badge text={loaded.label} tone="info" />
-          </View>
-          <Text style={styles.muted}>
-            {loaded.fixes.length} {loaded.kind === 'timeline' ? tr('pozycji') : tr('nurkowań')} · {formatDate(preview.first)} – {formatDate(preview.last)}
-          </Text>
-          <Text style={styles.result}>
-            {tr('GPS dla {n} nurk.', { n: preview.gps.length })}
-            {preview.sites.length ? tr(' · miejsca dla {length}', { length: preview.sites.length }) : ''}
-          </Text>
-          {preview.matches.slice(0, 8).map((m) => (
-            <Text key={m.diveId} style={styles.match} numberOfLines={1}>
-              {formatDate(m.datetime)} {formatTime(m.datetime)} → {m.fix.siteName ?? `${m.fix.lat?.toFixed(4)}, ${m.fix.lon?.toFixed(4)}`}
-              {m.minutesOff ? tr(' (±{minutesOff} min)', { minutesOff: m.minutesOff }) : ''}
-            </Text>
-          ))}
-          {preview.matches.length > 8 ? <Text style={styles.muted}>{tr('…i {v} więcej', { v: preview.matches.length - 8 })}</Text> : null}
-          {preview.matches.length === 0 ? (
-            <Text style={styles.muted}>{tr('Żadne nurkowanie nie pasuje czasowo do pozycji z pliku. Sprawdź, czy plik obejmuje daty nurkowań.')}</Text>
-          ) : null}
-          <Pressable onPress={() => setOverwrite(!overwrite)} style={styles.row}>
-            <Ionicons name={overwrite ? 'checkbox' : 'square-outline'} size={20} color={colors.muted} />
-            <Text style={styles.muted}>{tr('Nadpisz też GPS, który już jest')}</Text>
-          </Pressable>
-          <Button title={tr('Zastosuj')} icon="checkmark" onPress={apply} disabled={!preview.gps.length && !preview.sites.length} />
         </Card>
       ) : null}
 

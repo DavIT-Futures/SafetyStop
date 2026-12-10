@@ -18,10 +18,10 @@ export default function MoreScreen() {
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <SectionTitle>{tr('Nurkowania')}</SectionTitle>
       <View style={styles.group}>
+        <Row icon="download-outline" label={tr('Import nurkowań')} onPress={() => router.push('/import')} />
         <Row icon="stats-chart-outline" label={tr('Statystyki')} onPress={() => router.push('/stats')} />
         <Row icon="earth-outline" label={tr('Mój świat')} onPress={() => router.push('/world')} />
         <Row icon="document-text-outline" label={tr('Logbook w PDF')} onPress={() => router.push('/logbook-pdf')} />
-        <Row icon="navigate-outline" label={tr('Import GPS i miejsc')} onPress={() => router.push('/import')} />
         <Row icon="trash-outline" label={tr('Kosz')} value={trash.data ? String(trash.data) : null} onPress={() => router.push('/trash')} />
       </View>
 

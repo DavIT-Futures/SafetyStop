@@ -60,7 +60,7 @@ export default function RootLayout() {
         <Stack.Screen name="stats" options={{ title: tr('Statystyki') }} />
         <Stack.Screen name="changelog" options={{ title: tr('Co nowego') }} />
         <Stack.Screen name="computers" options={{ title: tr('Obsługiwane komputery') }} />
-        <Stack.Screen name="import" options={{ title: tr('GPS i miejsca: import') }} />
+        <Stack.Screen name="import" options={{ title: tr('Import nurkowań') }} />
         <Stack.Screen name="backups" options={{ title: tr('Kopie zapasowe') }} />
         <Stack.Screen name="divecloud" options={{ title: tr('DiverLog+ z DiveCloud') }} />
         <Stack.Screen name="duplicates" options={{ title: tr('Potencjalne duplikaty') }} />

@@ -40,8 +40,9 @@ export default function DashboardScreen() {
       {s && s.total > 0 ? <WorldSection s={s} world={world} /> : null}
       <TodoCard conflicts={conflicts.data ?? null} duplicates={duplicates.data ?? 0} />
       {!s ? null : s.total === 0 ? (
-        <Empty icon="water-outline" title={tr('Witaj w SafetyStop')} text={tr('Zgraj nurkowania z komputera nurkowego, a tutaj pojawią się Twoje statystyki, kraje i wyjazdy.')}>
+        <Empty icon="water-outline" title={tr('Witaj w SafetyStop')} text={tr('Zgraj nurkowania z komputera nurkowego albo zaimportuj je z DiverLog+, a tutaj pojawią się Twoje statystyki, kraje i wyjazdy.')}>
           <Button title={tr('Zgraj nurkowania')} icon="bluetooth" onPress={() => router.push('/sync')} />
+          <Button title={tr('Import nurkowań')} icon="download-outline" variant="secondary" onPress={() => router.push('/import')} />
         </Empty>
       ) : (
         <Dashboard s={s} />

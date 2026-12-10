@@ -215,6 +215,26 @@ export const HOOK_JS = String.raw`(function(){
     post({ type: 'zxuStart', items: all });
     window.__ssDownloadAll(all, limit);
   };
+  // Login: what the user types is reported (kept on the phone after a successful login), and can be filled in next time.
+  document.addEventListener('input', function(e){
+    var t = e.target; if (!t || (t.id !== 'EML' && t.id !== 'PASS')) return;
+    var em = document.getElementById('EML'), pw = document.getElementById('PASS');
+    if (em && pw && em.value && pw.value) post({ type: 'cred', email: em.value, password: pw.value });
+  }, true);
+  window.__ssLogin = function(email, password){
+    var em = document.getElementById('EML'), pw = document.getElementById('PASS');
+    if (!em || !pw) return false;
+    em.value = email; pw.value = password;
+    var f = pw.form, b = f && f.querySelector('[type=submit]');
+    if (b) b.click(); else if (f && f.requestSubmit) f.requestSubmit(); else if (f) f.submit();
+    return true;
+  };
+  // The file list is loaded after the page itself: report it when it appears or changes.
+  var lastRows = -1;
+  setInterval(function(){
+    var r = rows(); if (r.length === lastRows) return; lastRows = r.length;
+    if (r.length) post({ type: 'files', url: location.href, items: r.map(function(li){ return { name: li.getAttribute('name'), fpath: li.getAttribute('fpath'), manual: li.getAttribute('ismanualdive') === '1' }; }) });
+  }, 1000);
   window.__ssFetch = function(url){
     rawFetch(url, { credentials: 'include' })
       .then(function(r){ return r.text().then(function(t){ post({ type: 'fetched', url: url, status: r.status, html: t }); }); })

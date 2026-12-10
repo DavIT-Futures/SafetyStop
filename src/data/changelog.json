@@ -1,6 +1,20 @@
 {
-  "current": "1.6.14",
+  "current": "1.6.15",
   "releases": [
+    {
+      "version": "1.6.15",
+      "date": "2026-12-10",
+      "kind": "update",
+      "title": "Wybór miejsca: 5 najbliższych, potem po 30",
+      "features": [
+        "Przy wyborze miejsca nurkowania widać 5 najbliższych miejsc, „Pokaż kolejne 30” dokłada po 30, a „Zwiń” wraca do 5 (na ekranie nurkowania i w „Wybierz miejsce”)"
+      ],
+      "title_en": "Choosing a site: 5 nearest, then 30 at a time",
+      "features_en": [
+        "When choosing a dive site you see the 5 nearest, “Show next 30” adds 30 at a time and “Collapse” goes back to 5 (on the dive screen and in “Choose site”)"
+      ],
+      "commits": []
+    },
     {
       "version": "1.6.14",
       "date": "2026-12-10",

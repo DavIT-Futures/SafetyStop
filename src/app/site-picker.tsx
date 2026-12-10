@@ -15,7 +15,10 @@ import { colors, space } from '@/theme';
 
 import { plural, tr } from '@/i18n';
 
-type PickerItem = Choice | { kind: 'more'; key: string };
+type PickerItem = Choice | { kind: 'more'; key: string; more: boolean; less: boolean };
+
+const FIRST = 5;
+const STEP = 30;
 type PickerSection = { key: string; title: string; data: PickerItem[] };
 
 /** Pick (or create) the site of a dive. Nearest sites first when GPS is available. */
@@ -27,7 +30,7 @@ export default function SitePicker() {
   const [query, setQuery] = useState('');
   const community = useQuery(listCommunitySites);
   const [position, setPosition] = useState<Position | null>(null);
-  const [limit, setLimit] = useState(15);
+  const [limit, setLimit] = useState(FIRST);
 
   useEffect(() => {
     getPosition().then(setPosition);
@@ -51,12 +54,14 @@ export default function SitePicker() {
   }, [sites.data, query, ref?.lat, ref?.lon]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const deferredQuery = useDeferredValue(query);
-  // Catalog and other users' sites: nearest first (15, then 50 more per tap), or matching the typed name.
+  // Catalog and other users' sites: nearest first (5, then 30 more per tap, back to 5), or matching the typed name.
   const otherItems = useMemo((): PickerItem[] => {
     const q = deferredQuery.trim();
     const mine = sites.data ?? [];
-    const found = q.length >= 2 ? searchChoices(q, ref, mine, community.data ?? [], limit) : ref ? nearbyChoices(ref, mine, community.data ?? [], { limit: limit + 1, maxKm: limit > 15 ? 300 : 50, withMine: false }) : [];
-    return found.length > limit ? [...found.slice(0, limit), { kind: 'more', key: 'more' }] : found;
+    const found = q.length >= 2 ? searchChoices(q, ref, mine, community.data ?? [], limit) : ref ? nearbyChoices(ref, mine, community.data ?? [], { limit: limit + 1, maxKm: limit > FIRST ? 300 : 50, withMine: false }) : [];
+    const more = found.length > limit;
+    const less = limit > FIRST;
+    return more || less ? [...found.slice(0, limit), { kind: 'more', key: 'more', more, less }] : found;
   }, [sites.data, community.data, deferredQuery, ref?.lat, ref?.lon, limit]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const chooseOther = async (c: Choice) => {
@@ -143,10 +148,20 @@ export default function SitePicker() {
         renderItem={({ item }) => {
           if (item.kind === 'more') {
             return (
-              <Pressable style={({ pressed }) => [styles.more, pressed && { opacity: 0.7 }]} onPress={() => setLimit((n) => n + 50)}>
-                <Ionicons name="chevron-down" size={18} color={colors.accent} />
-                <Text style={styles.moreText}>{tr('Pokaż więcej (kolejne 50)')}</Text>
-              </Pressable>
+              <View style={styles.moreRow}>
+                {item.more ? (
+                  <Pressable style={({ pressed }) => [styles.more, pressed && { opacity: 0.7 }]} onPress={() => setLimit((n) => n + STEP)}>
+                    <Ionicons name="chevron-down" size={18} color={colors.accent} />
+                    <Text style={styles.moreText}>{tr('Pokaż kolejne {n}', { n: STEP })}</Text>
+                  </Pressable>
+                ) : null}
+                {item.less ? (
+                  <Pressable style={({ pressed }) => [styles.more, pressed && { opacity: 0.7 }]} onPress={() => setLimit(FIRST)}>
+                    <Ionicons name="chevron-up" size={18} color={colors.accent} />
+                    <Text style={styles.moreText}>{tr('Zwiń')}</Text>
+                  </Pressable>
+                ) : null}
+              </View>
             );
           }
           if (item.kind !== 'mine') return <SiteChoiceRow choice={item} onPress={() => chooseOther(item)} style={styles.row} />;
@@ -185,6 +200,7 @@ const styles = StyleSheet.create({
   empty: { color: colors.muted, textAlign: 'center', marginTop: space.xl },
   sectionTitle: { color: colors.muted, fontSize: 13, fontWeight: '700', textTransform: 'uppercase', marginTop: space.m, marginBottom: 4 },
   more: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: space.m },
+  moreRow: { flexDirection: 'row', justifyContent: 'space-around' },
   moreText: { color: colors.accent, fontSize: 15, fontWeight: '600' },
   legend: { color: colors.muted, fontSize: 11, textAlign: 'center' },
   attribution: { color: colors.muted, fontSize: 10, textAlign: 'center', opacity: 0.7 },

@@ -7,6 +7,12 @@ https://davit-futures.github.io/SafetyStop/#wersje
 
 Numeracja: `1.1.x` = build APK 1.1.0 + aktualizacje w tle (x). Pierwsze buildy miały domyślny numer 1.0.0 z szablonu, dlatego 0.2.0 jest późniejsza.
 
+## 1.6.15 — Wybór miejsca: 5 najbliższych, potem po 30
+
+_2026-12-10 · aktualizacja w tle_
+
+- Przy wyborze miejsca nurkowania widać 5 najbliższych miejsc, „Pokaż kolejne 30” dokłada po 30, a „Zwiń” wraca do 5 (na ekranie nurkowania i w „Wybierz miejsce”)
+
 ## 1.6.14 — Przyciski nad paskiem nawigacji Androida
 
 _2026-12-10 · aktualizacja w tle_

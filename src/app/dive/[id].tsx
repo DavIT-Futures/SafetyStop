@@ -181,13 +181,16 @@ export default function DiveScreen() {
 
 /**
  * For a dive with a GPS position but no site: the nearest of my sites, the
- * world catalog and sites from other users, one tap to assign. Four at first,
- * then 50 more on request.
+ * world catalog and sites from other users, one tap to assign. Five at first,
+ * then 30 more per tap, and back to five.
  */
+const FIRST = 5;
+const STEP = 30;
+
 function SiteSuggestions({ dive }: { dive: DiveDetail }) {
   const sites = useQuery(listSites);
   const community = useQuery(listCommunitySites);
-  const [more, setMore] = useState(false);
+  const [extra, setExtra] = useState(0);
   const pos = dive.lat !== null && dive.lon !== null ? { lat: dive.lat, lon: dive.lon } : null;
 
   useEffect(() => {
@@ -196,13 +199,13 @@ function SiteSuggestions({ dive }: { dive: DiveDetail }) {
 
   const all = useMemo(() => {
     if (!pos || dive.siteId) return [];
-    return nearbyChoices(pos, sites.data ?? [], community.data ?? [], { limit: 54, maxKm: 150 });
+    return nearbyChoices(pos, sites.data ?? [], community.data ?? [], { limit: FIRST + extra + 1, maxKm: extra ? 300 : 150 });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sites.data, community.data, dive.siteId, dive.lat, dive.lon]);
+  }, [sites.data, community.data, dive.siteId, dive.lat, dive.lon, extra]);
 
-  const first = all.slice(0, 4).filter((c) => (c.km ?? Infinity) <= (c.kind === 'mine' ? 5 : 10));
-  const shown = more ? all : first;
-  const rest = all.length - first.length;
+  const first = all.slice(0, FIRST).filter((c) => (c.km ?? Infinity) <= (c.kind === 'mine' ? 5 : 10));
+  const shown = extra ? all.slice(0, FIRST + extra) : first;
+  const hasMore = all.length > shown.length;
   if (!all.length) return null;
 
   const pick = async (c: Choice) => {
@@ -217,13 +220,21 @@ function SiteSuggestions({ dive }: { dive: DiveDetail }) {
       {shown.map((c) => (
         <SiteChoiceRow key={c.key} choice={c} onPress={() => pick(c)} />
       ))}
-      {!more && rest > 0 ? (
-        <Pressable style={({ pressed }) => [styles.expand, styles.more, pressed && { opacity: 0.7 }]} onPress={() => setMore(true)}>
-          <Ionicons name="chevron-down" size={16} color={colors.accent} />
-          <Text style={styles.expandText}>{tr('Pokaż więcej ({n})', { n: rest })}</Text>
-        </Pressable>
-      ) : null}
-      {more ? <ChoiceLegend /> : null}
+      <View style={styles.moreRow}>
+        {hasMore ? (
+          <Pressable style={({ pressed }) => [styles.expand, styles.more, pressed && { opacity: 0.7 }]} onPress={() => setExtra((n) => (n ? n + STEP : first.length + STEP - FIRST))}>
+            <Ionicons name="chevron-down" size={16} color={colors.accent} />
+            <Text style={styles.expandText}>{tr('Pokaż kolejne {n}', { n: STEP })}</Text>
+          </Pressable>
+        ) : null}
+        {extra ? (
+          <Pressable style={({ pressed }) => [styles.expand, styles.more, pressed && { opacity: 0.7 }]} onPress={() => setExtra(0)}>
+            <Ionicons name="chevron-up" size={16} color={colors.accent} />
+            <Text style={styles.expandText}>{tr('Zwiń')}</Text>
+          </Pressable>
+        ) : null}
+      </View>
+      {extra ? <ChoiceLegend /> : null}
     </Card>
   );
 }
@@ -291,6 +302,7 @@ const styles = StyleSheet.create({
   hint: { color: colors.muted, fontSize: 12, marginTop: space.s },
   suggestTitle: { color: colors.text, fontSize: 16, fontWeight: '700' },
   more: { marginTop: space.s, paddingVertical: space.xs },
+  moreRow: { flexDirection: 'row', justifyContent: 'space-between' },
   legend: { flexDirection: 'row', flexWrap: 'wrap', gap: space.m, marginTop: space.s },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   legendText: { color: colors.muted, fontSize: 12 },

@@ -1,6 +1,20 @@
 {
-  "current": "1.6.25",
+  "current": "1.6.26",
   "releases": [
+    {
+      "version": "1.6.26",
+      "date": "2026-12-10",
+      "kind": "update",
+      "title": "DiveCloud: koniec z „Zaloguj się” po zalogowaniu",
+      "features": [
+        "Po zalogowaniu do DiveCloud znika podpowiedź „Zaloguj się”, a w jej miejscu jest „Zalogowano do DiveCloud” i następny krok"
+      ],
+      "title_en": "DiveCloud: no more “Log in” after logging in",
+      "features_en": [
+        "After logging in to DiveCloud the “Log in” hint goes away, replaced by “Logged in to DiveCloud” and the next step"
+      ],
+      "commits": []
+    },
     {
       "version": "1.6.25",
       "date": "2026-12-10",

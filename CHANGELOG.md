@@ -7,6 +7,12 @@ https://davit-futures.github.io/SafetyStop/#wersje
 
 Numeracja: `1.1.x` = build APK 1.1.0 + aktualizacje w tle (x). Pierwsze buildy miały domyślny numer 1.0.0 z szablonu, dlatego 0.2.0 jest późniejsza.
 
+## 1.6.26 — DiveCloud: koniec z „Zaloguj się” po zalogowaniu
+
+_2026-12-10 · aktualizacja w tle_
+
+- Po zalogowaniu do DiveCloud znika podpowiedź „Zaloguj się”, a w jej miejscu jest „Zalogowano do DiveCloud” i następny krok
+
 ## 1.6.25 — DiveCloud jednym przyciskiem
 
 _2026-12-10 · aktualizacja w tle_

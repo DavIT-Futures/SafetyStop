@@ -68,6 +68,8 @@ export default function DiveCloudScreen() {
   const [files, setFiles] = useState<CloudFile[]>([]);
   const [fileRun, setFileRun] = useState<{ done: number; total: number; failed: number } | null>(null);
   const [needForm, setNeedForm] = useState(false);
+  /** Any DiveCloud page other than login / sign-up means the user is logged in. */
+  const [loggedIn, setLoggedIn] = useState(false);
   const fileQueue = useRef<CloudFile[]>([]);
   const inflight = useRef(0);
   const pendingAdd = useRef<DiveCloudDive[]>([]);
@@ -233,6 +235,7 @@ export default function DiveCloudScreen() {
     }
     if (msg.type === 'page') {
       diag('DIVECLOUD', `Page ${msg.url}`);
+      if (msg.url && /divecloud\.net/i.test(msg.url)) setLoggedIn(!/login|sign.?in|sign.?up|register|forgot|password/i.test(msg.url));
       const d = msg.html ? diveFromPage(msg.html, msg.url ?? '') : null;
       if (d) add([d]);
       enqueue(candidateLinks(msg.links ?? []));
@@ -425,7 +428,9 @@ export default function DiveCloudScreen() {
             <Text style={styles.title}>
               {found.size
                 ? tr('Pobrane: {size} · pasuje: {length} ({withGps} z GPS) · nowe: {length2}{v}', { size: found.size, length: matched.length, withGps, length2: addNew, v: (addOther ? tr(' · inne zegarki: {addOther}', { addOther }) : '') + (plan.inTrash ? tr(' · w koszu (pominięte): {inTrash}', { inTrash: plan.inTrash }) : '') })
-                : tr('Zaloguj się do DiveCloud')}
+                : loggedIn
+                  ? tr('Zalogowano do DiveCloud')
+                  : tr('Zaloguj się do DiveCloud')}
             </Text>
             <Text style={styles.hint}>
               {needForm
@@ -436,7 +441,9 @@ export default function DiveCloudScreen() {
                     ? tr('Przeglądam strony {done}/{total}…', { done: crawl.done, total: crawl.total })
                     : mine.length
                       ? tr('Na liście {length} nurkowań ({join}). Stuknij „Importuj wszystkie nurkowania”.', { length: mine.length, join: serialCounts.map(([s, n]) => tr('zegarek {s}: {n}', { s, n })).join(', ') })
-                      : tr('Zaloguj się kontem DiverLog+, otwórz listę nurkowań i stuknij „Importuj wszystkie nurkowania”. Hasło wpisujesz tylko na stronie DiveCloud.')}
+                      : loggedIn
+                        ? tr('Otwórz listę swoich nurkowań i stuknij „Importuj wszystkie nurkowania”.')
+                        : tr('Zaloguj się kontem DiverLog+, otwórz listę nurkowań i stuknij „Importuj wszystkie nurkowania”. Hasło wpisujesz tylko na stronie DiveCloud.')}
             </Text>
           </View>
           {loading || crawling ? <ActivityIndicator color={colors.accent} /> : null}

@@ -2,6 +2,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { dailyCloudBackup } from '@/cloud/cloud';
 import { syncCommunity } from '@/cloud/community';
@@ -22,6 +23,9 @@ SplashScreen.preventAutoHideAsync().catch(() => {});
 SplashScreen.setOptions({ duration: 300, fade: true });
 
 export default function RootLayout() {
+  // Android edge-to-edge: keep every stack screen above the system navigation bar (3 buttons or gesture pill).
+  // The tab group handles it itself (tab bar), so it opts out below.
+  const insets = useSafeAreaInsets();
   useEffect(() => {
     getDb()
       .then(() => dailyBackup())
@@ -41,11 +45,11 @@ export default function RootLayout() {
           headerStyle: { backgroundColor: colors.background },
           headerTintColor: colors.text,
           headerShadowVisible: false,
-          contentStyle: { backgroundColor: colors.background },
+          contentStyle: { backgroundColor: colors.background, paddingBottom: insets.bottom },
           headerTitle: (props) => <BrandTitle title={props.children} />,
         }}
       >
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="(tabs)" options={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }} />
         <Stack.Screen name="dive/[id]" options={{ title: tr('Nurkowanie') }} />
         <Stack.Screen name="profile" options={{ title: tr('Analiza profilu') }} />
         <Stack.Screen name="site-picker" options={{ title: tr('Wybierz miejsce'), presentation: 'modal' }} />

@@ -3,7 +3,6 @@ import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { listSharedSites, setSharedSites, SharedSite } from '@/cloud/groups';
 import { Button } from '@/components/ui';
@@ -21,7 +20,6 @@ export default function GroupShareScreen() {
   const [chosen, setChosen] = useState<Set<number>>(new Set());
   const [query, setQuery] = useState('');
   const [saving, setSaving] = useState(false);
-  const insets = useSafeAreaInsets();
 
   useEffect(() => {
     if (!id) return;
@@ -119,7 +117,7 @@ export default function GroupShareScreen() {
           );
         }}
       />
-      <View style={[styles.bottom, { paddingBottom: space.l + insets.bottom }]}>
+      <View style={styles.bottom}>
         <Button title={tr('Zapisz udostępnianie ({n})', { n: chosen.size })} icon="checkmark" onPress={save} loading={saving} />
       </View>
     </View>

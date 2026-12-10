@@ -1,6 +1,20 @@
 {
-  "current": "1.6.13",
+  "current": "1.6.14",
   "releases": [
+    {
+      "version": "1.6.14",
+      "date": "2026-12-10",
+      "kind": "update",
+      "title": "Przyciski nad paskiem nawigacji Androida",
+      "features": [
+        "Dolne przyciski (np. „Udostępnij kartę nurkowania”) i końce list nie chowają się już pod 3 przyciskami nawigacji Androida ani pod paskiem gestów"
+      ],
+      "title_en": "Buttons above the Android navigation bar",
+      "features_en": [
+        "Bottom buttons (e.g. “Share dive card”) and the ends of lists no longer hide under Android's 3-button navigation or the gesture bar"
+      ],
+      "commits": []
+    },
     {
       "version": "1.6.13",
       "date": "2026-12-10",

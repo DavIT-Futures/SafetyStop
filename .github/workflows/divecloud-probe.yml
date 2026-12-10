@@ -20,11 +20,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm i --no-save playwright@1 && npx playwright install --with-deps chromium
+      - run: npm ci && npm i --no-save playwright@1 && npx playwright install --with-deps chromium
       - run: node test/divecloud-probe/probe.mjs
         env:
+          PROBE_FILES: /tmp/dc-files
           DIVECLOUD_EMAIL: ${{ secrets.DIVECLOUD_EMAIL }}
           DIVECLOUD_PASSWORD: ${{ secrets.DIVECLOUD_PASSWORD }}
+      - name: Save the real files into an empty logbook (app code)
+        if: always()
+        run: PROBE_FILES=/tmp/dc-files npx jest --roots '<rootDir>/test/divecloud-probe'
       - name: Save report
         if: always()
         run: |

@@ -64,6 +64,10 @@ try {
     log(`${label}: zxu ok ${ok.length}, failed ${z.length - ok.length}; via ${[...new Set(ok.map((p) => cut(scrub(p.via), 120)))].join(', ')}`);
     for (const p of ps.filter((p) => p.type !== 'zxu' && p.type !== 'json' && p.type !== 'page' && p.type !== 'files')) log(`  ${p.type}: ${cut(scrub(JSON.stringify(p)), 600)}`);
     for (const p of z.filter((p) => !p.files).slice(0, 3)) log(`  error ${p.name}: ${cut(scrub(p.error), 400)}`);
+    if (ok.length && process.env.PROBE_FILES) {
+      mkdirSync(process.env.PROBE_FILES, { recursive: true });
+      for (const p of ok) for (const [i, f] of p.files.entries()) writeFileSync(`${process.env.PROBE_FILES}/${p.name}.${i}.txt`, f.text);
+    }
     if (ok[0]) log(`  first file: ${ok[0].files.length} part(s), header ${cut(ok[0].files[0].text.split(/\r?\n/)[0], 80)}`);
   };
   await posts();

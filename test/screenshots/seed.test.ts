@@ -114,15 +114,15 @@ type SiteDef = { name: string; region: string; cc: string; lat: number; lon: num
 const SITES: Record<string, SiteDef> = {
   richelieu: { name: 'Richelieu Rock', region: 'Similan', cc: 'TH', lat: 9.3622, lon: 98.0217, temp: 28, water: 'salt', depth: [18, 30] },
   koh: { name: 'Koh Bon', region: 'Similan', cc: 'TH', lat: 8.8063, lon: 97.7997, temp: 28, water: 'salt', depth: [15, 26] },
-  koparki: { name: 'Koparki', region: 'Jaworzno', cc: 'PL', lat: 50.2163, lon: 19.2697, temp: 9, water: 'fresh', depth: [12, 22] },
-  zakrzowek: { name: 'Zakrzówek', region: 'Kraków', cc: 'PL', lat: 50.0378, lon: 19.9133, temp: 11, water: 'fresh', depth: [10, 25] },
-  hancza: { name: 'Jezioro Hańcza', region: 'Suwalszczyzna', cc: 'PL', lat: 54.2615, lon: 22.812, temp: 7, water: 'fresh', depth: [15, 35] },
-  bluehole: { name: 'Blue Hole', region: 'Gozo', cc: 'MT', lat: 36.0533, lon: 14.1887, temp: 22, water: 'salt', depth: [15, 28] },
-  faroud: { name: 'Um El Faroud', region: 'Malta', cc: 'MT', lat: 35.8191, lon: 14.4544, temp: 22, water: 'salt', depth: [20, 34] },
-  gautsch: { name: 'Baron Gautsch', region: 'Istria', cc: 'HR', lat: 44.9356, lon: 13.7203, temp: 19, water: 'salt', depth: [28, 39] },
-  elphinstone: { name: 'Elphinstone', region: 'Marsa Alam', cc: 'EG', lat: 25.3108, lon: 34.8606, temp: 25, water: 'salt', depth: [22, 34] },
-  abudabab: { name: 'Abu Dabab', region: 'Marsa Alam', cc: 'EG', lat: 25.336, lon: 34.735, temp: 25, water: 'salt', depth: [8, 16] },
-  shaab: { name: 'Shaab Samadai', region: 'Marsa Alam', cc: 'EG', lat: 24.9886, lon: 34.9906, temp: 25, water: 'salt', depth: [10, 20] },
+  kandooma: { name: 'Kandooma Thila', region: 'South Male Atoll', cc: 'MV', lat: 3.9916, lon: 73.4723, temp: 29, water: 'salt', depth: [18, 28] },
+  banana: { name: 'Banana Reef', region: 'North Male Atoll', cc: 'MV', lat: 4.2366, lon: 73.5333, temp: 29, water: 'salt', depth: [12, 24] },
+  maaya: { name: 'Maaya Thila', region: 'Ari Atoll', cc: 'MV', lat: 3.8478, lon: 72.7239, temp: 28, water: 'salt', depth: [16, 30] },
+  bluehole: { name: 'Blue Hole', region: 'Gozo', cc: 'MT', lat: 36.0533, lon: 14.1887, temp: 25, water: 'salt', depth: [15, 28] },
+  faroud: { name: 'Um El Faroud', region: 'Malta', cc: 'MT', lat: 35.8191, lon: 14.4544, temp: 24, water: 'salt', depth: [20, 34] },
+  gautsch: { name: 'Baron Gautsch', region: 'Istria', cc: 'HR', lat: 44.9356, lon: 13.7203, temp: 23, water: 'salt', depth: [28, 39] },
+  elphinstone: { name: 'Elphinstone', region: 'Marsa Alam', cc: 'EG', lat: 25.3108, lon: 34.8606, temp: 26, water: 'salt', depth: [22, 34] },
+  abudabab: { name: 'Abu Dabab', region: 'Marsa Alam', cc: 'EG', lat: 25.336, lon: 34.735, temp: 26, water: 'salt', depth: [8, 16] },
+  shaab: { name: 'Shaab Samadai', region: 'Marsa Alam', cc: 'EG', lat: 24.9886, lon: 34.9906, temp: 26, water: 'salt', depth: [10, 20] },
 };
 
 const NOTES: Record<string, string> = {
@@ -147,12 +147,12 @@ test('sample logbook', async () => {
   // Trips: [days ago of the first day, sites per day]
   const trips: [number, string[][]][] = [
     [660, [['richelieu', 'koh'], ['koh', 'richelieu'], ['richelieu']]],
-    [560, [['koparki', 'koparki']]],
-    [500, [['zakrzowek']]],
-    [470, [['hancza', 'hancza']]],
+    [560, [['kandooma', 'banana']]],
+    [558, [['maaya']]],
+    [556, [['maaya', 'kandooma']]],
     [430, [['bluehole', 'faroud'], ['faroud', 'bluehole'], ['bluehole']]],
     [330, [['gautsch'], ['gautsch']]],
-    [200, [['koparki', 'zakrzowek']]],
+    [200, [['banana', 'kandooma']]],
     [5, [['abudabab', 'shaab'], ['elphinstone', 'abudabab'], ['shaab', 'elphinstone'], ['elphinstone', 'abudabab']]],
   ];
   let fast = 0;
@@ -165,7 +165,7 @@ test('sample logbook', async () => {
         const s = SITES[key];
         const start = new Date(base.getTime() + k * (3 * 3600 + Math.round(rnd() * 1800)) * 1000);
         const max = s.depth[0] + rnd() * (s.depth[1] - s.depth[0]);
-        const plan: Plan = { max, minutes: Math.round(Math.min(62, 40 + (40 - max) * 0.6 + rnd() * 8)), temp: s.temp - max / 12, fast: ++fast === 9 };
+        const plan: Plan = { max, minutes: Math.round(Math.min(62, 40 + (40 - max) * 0.6 + rnd() * 8)), temp: s.temp - max / 30, fast: ++fast === 9 };
         const id = await db.insertDive(dev.id, dive(start, plan, s.water));
         await db.updateDive(id!, { siteId: siteIds[key], rating: 3 + Math.round(rnd() * 2), buddy: 'Ania', notes: k === 0 && NOTES[key] ? NOTES[key] : null });
       }
@@ -175,7 +175,7 @@ test('sample logbook', async () => {
   for (const [hoursAgo, key] of [[7.5, 'elphinstone'], [4, 'abudabab']] as [number, string][]) {
     const s = SITES[key];
     const max = s.depth[0] + rnd() * (s.depth[1] - s.depth[0]);
-    const id = await db.insertDive(dev.id, dive(new Date(now - hoursAgo * 3600 * 1000), { max, minutes: 52, temp: s.temp - max / 12 }, s.water));
+    const id = await db.insertDive(dev.id, dive(new Date(now - hoursAgo * 3600 * 1000), { max, minutes: 52, temp: s.temp - max / 30 }, s.water));
     await db.updateDive(id!, { siteId: siteIds[key], rating: 5, buddy: 'Ania', notes: key === 'elphinstone' ? 'Południowe plateau, młot w błękicie na 30 m!' : null });
   }
 

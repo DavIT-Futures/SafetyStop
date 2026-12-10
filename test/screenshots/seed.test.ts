@@ -78,7 +78,7 @@ function profile(p: Plan): RawSample[] {
     out.push({
       t,
       depth: Math.round(depth * 100) / 100,
-      temp: Math.round((p.temp + Math.max(0, 6 - depth) * 0.15 + (rnd() - 0.5) * 0.2) * 10) / 10,
+      temp: Math.round((p.temp + Math.max(0, 6 - depth) * 0.15) * 10) / 10,
       ndl: depth > 6 ? Math.max(0, Math.round(99 - depth * 2.2 - t / 60)) * 60 : undefined,
       pressure0: Math.round(pressure),
     } as RawSample);

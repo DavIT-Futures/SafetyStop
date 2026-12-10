@@ -15,7 +15,7 @@ export const STATUS: Record<SupportStatus, { label: string; tone: 'accent' | 'in
   tested: { label: tr('działa'), tone: 'accent', text: tr('Sprawdzone na prawdziwym komputerze.') },
   expected: { label: tr('powinien działać'), tone: 'info', text: tr('Ten sam protokół i Bluetooth co sprawdzony model.') },
   experimental: {
-    label: 'eksperymentalnie',
+    label: tr('eksperymentalnie'),
     tone: 'warning',
     text: tr('Protokół z libdivecomputer, połączenie Bluetooth jeszcze nie sprawdzone. Jeśli nie zadziała, wyślij log z Diagnostyki.'),
   },

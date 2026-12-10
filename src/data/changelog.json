@@ -1,6 +1,22 @@
 {
-  "current": "1.6.15",
+  "current": "1.6.16",
   "releases": [
+    {
+      "version": "1.6.16",
+      "date": "2026-12-10",
+      "kind": "update",
+      "title": "Poprawka tłumaczenia listy komputerów",
+      "features": [
+        "Lista obsługiwanych komputerów po angielsku pokazuje „experimental” zamiast polskiego „eksperymentalnie”",
+        "Strona projektu: zrzut ekranu przy każdej funkcji w „Co jest w logbooku”"
+      ],
+      "title_en": "Computer list translation fix",
+      "features_en": [
+        "The supported computers list in English shows “experimental” instead of the Polish label",
+        "Project website: a screenshot next to every feature in “What's in the logbook”"
+      ],
+      "commits": []
+    },
     {
       "version": "1.6.15",
       "date": "2026-12-10",

@@ -42,4 +42,3 @@ yarn-error.*
 
 # native core test build
 /build/
-test/screenshots/out/

@@ -39,6 +39,8 @@ stop() { adb shell am force-stop $PKG; }
 
 # Let the system settle after boot (the launcher is slow at first).
 sleep 60
+# The phone is on the boat at Marsa Alam (map centre, distances to sites).
+adb emu geo fix 34.86 25.31 || true
 log "First launches (background update)"
 launch; sleep 25; snap boot-1; stop
 launch; sleep 15; snap boot-2; stop

@@ -5,7 +5,7 @@ from PIL import Image
 
 src = pathlib.Path('build/shots')
 dst = pathlib.Path('assets/screens')
-out = pathlib.Path('test/screenshots/out')
+out = pathlib.Path('build/review')
 shutil.rmtree(out, ignore_errors=True)
 out.mkdir(parents=True)
 for f in sorted(src.rglob('*.png')):

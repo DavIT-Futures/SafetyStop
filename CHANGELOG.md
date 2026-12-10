@@ -7,6 +7,13 @@ https://davit-futures.github.io/SafetyStop/#wersje
 
 Numeracja: `1.1.x` = build APK 1.1.0 + aktualizacje w tle (x). Pierwsze buildy miały domyślny numer 1.0.0 z szablonu, dlatego 0.2.0 jest późniejsza.
 
+## 1.6.16 — Poprawka tłumaczenia listy komputerów
+
+_2026-12-10 · aktualizacja w tle_
+
+- Lista obsługiwanych komputerów po angielsku pokazuje „experimental” zamiast polskiego „eksperymentalnie”
+- Strona projektu: zrzut ekranu przy każdej funkcji w „Co jest w logbooku”
+
 ## 1.6.15 — Wybór miejsca: 5 najbliższych, potem po 30
 
 _2026-12-10 · aktualizacja w tle_

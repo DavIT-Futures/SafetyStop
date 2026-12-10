@@ -227,8 +227,10 @@ async function runPlan(plan: DiveCloudPlan, texts: Map<ZxuDive, string>, report?
   for (const [serial, dives] of plan.other) {
     const deviceId = await importedDevice(serial, dives[0]?.model ?? null);
     await inChunks(dives, async (z) => {
-      onProgress?.(done++, total, tr('Dodaję nurkowania z innego zegarka ({serial})', { serial }));
-      if (await add(deviceId, z)) addedOther++;
+      onProgress?.(done++, total, serial === plan.ownSerial ? tr('Dodaję nurkowania z Twojego zegarka') : tr('Dodaję nurkowania z innego zegarka ({serial})', { serial }));
+      if (!(await add(deviceId, z))) return;
+      if (serial === plan.ownSerial) addedOwn++;
+      else addedOther++;
     });
   }
   // Sites that came with a name but no GPS: take the position from the world catalog when the match is sure.

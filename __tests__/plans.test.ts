@@ -64,6 +64,13 @@ describe('planDiveCloud', () => {
     expect(planDiveCloud([zxu({})], [], [device({ serial: 209786 })]).addOwn).toHaveLength(1);
     expect(planDiveCloud([zxu({})], [], []).other.get('209786')).toHaveLength(1);
   });
+
+  test('an empty logbook: the computer with most files is the own one (full dives, no download from the watch needed)', () => {
+    const files = [zxu({}), zxu({ at: '2024-05-02T10:00:00' }), zxu({ serial: '777' })];
+    const plan = planDiveCloud(files, [], []);
+    expect(plan.ownSerial).toBe('209786');
+    expect(planDiveCloud(files, dives, [device({ serial: 209786 })]).ownSerial).toBeNull();
+  });
 });
 
 describe('planMerge (shared sites of friends)', () => {

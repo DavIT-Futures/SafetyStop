@@ -256,8 +256,10 @@ export default function DiveCloudScreen() {
   );
   const matched = plan.matches;
   const withGps = matched.filter((m) => m.dive.lat !== null).length;
-  const addOther = [...plan.other.values()].reduce((n, l) => n + l.length, 0);
-  const toSave = matched.length + plan.addOwn.length + addOther;
+  const ownNew = plan.ownSerial ? (plan.other.get(plan.ownSerial)?.length ?? 0) : 0;
+  const addOther = [...plan.other.values()].reduce((n, l) => n + l.length, 0) - ownNew;
+  const addNew = plan.addOwn.length + ownNew;
+  const toSave = matched.length + addNew + addOther;
   const crawling = (!!crawl && crawl.done < crawl.total) || (!!fileRun && fileRun.done < fileRun.total);
 
   const [progress, setProgress] = useState<{ done: number; total: number; phase: string } | null>(null);
@@ -388,7 +390,7 @@ export default function DiveCloudScreen() {
           <View style={{ flex: 1 }}>
             <Text style={styles.title}>
               {found.size
-                ? tr('Pobrane: {size} · pasuje: {length} ({withGps} z GPS) · nowe: {length2}{v}', { size: found.size, length: matched.length, withGps, length2: plan.addOwn.length, v: (addOther ? tr(' · inne zegarki: {addOther}', { addOther }) : '') + (plan.inTrash ? tr(' · w koszu (pominięte): {inTrash}', { inTrash: plan.inTrash }) : '') })
+                ? tr('Pobrane: {size} · pasuje: {length} ({withGps} z GPS) · nowe: {length2}{v}', { size: found.size, length: matched.length, withGps, length2: addNew, v: (addOther ? tr(' · inne zegarki: {addOther}', { addOther }) : '') + (plan.inTrash ? tr(' · w koszu (pominięte): {inTrash}', { inTrash: plan.inTrash }) : '') })
                 : tr('Zaloguj się do DiveCloud')}
             </Text>
             <Text style={styles.hint}>

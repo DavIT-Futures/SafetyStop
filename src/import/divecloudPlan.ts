@@ -20,12 +20,18 @@ export type DiveCloudPlan = {
   learnSerial: { deviceId: number; serial: string }[];
   /** Files matching dives the user put in the trash: skipped. */
   inTrash: number;
+  /**
+   * Empty logbook: the computer with the most files in DiveCloud is taken as the
+   * user's own (its dives, in `other`, are full dives with profiles), so nothing
+   * has to be downloaded from the watch first.
+   */
+  ownSerial: string | null;
 };
 
 const serialOf = (d: DiveCloudDive) => ((d as ZxuDive).serial ? String((d as ZxuDive).serial) : null);
 
 export function planDiveCloud(found: DiveCloudDive[], clock: ClockDive[], devices: Device[]): DiveCloudPlan {
-  const plan: DiveCloudPlan = { matches: [], addOwn: [], other: new Map(), learnSerial: [], inTrash: 0 };
+  const plan: DiveCloudPlan = { matches: [], addOwn: [], other: new Map(), learnSerial: [], inTrash: 0, ownSerial: null };
   const counts = new Map<number, number>();
   for (const c of clock) if (c.deviceId !== null) counts.set(c.deviceId, (counts.get(c.deviceId) ?? 0) + 1);
   const mainId = [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
@@ -75,6 +81,9 @@ export function planDiveCloud(found: DiveCloudDive[], clock: ClockDive[], device
       else plan.matches.push(m);
     }
     for (const d of dives) if (!used.has(d) && 'serial' in d) plan.addOwn.push({ dive: d as ZxuDive, deviceId });
+  }
+  if (mainId === null && !clock.length) {
+    plan.ownSerial = [...plan.other.entries()].sort((a, b) => b[1].length - a[1].length)[0]?.[0] ?? null;
   }
   return plan;
 }

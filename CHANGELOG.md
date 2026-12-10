@@ -7,6 +7,14 @@ https://davit-futures.github.io/SafetyStop/#wersje
 
 Numeracja: `1.1.x` = build APK 1.1.0 + aktualizacje w tle (x). Pierwsze buildy miały domyślny numer 1.0.0 z szablonu, dlatego 0.2.0 jest późniejsza.
 
+## 1.6.23 — DiveCloud bez zgrywania z zegarka
+
+_2026-12-10 · aktualizacja w tle_
+
+- Przy pustym logbooku import z DiveCloud tworzy pełne nurkowania z profilem, bez wcześniejszego zgrywania z zegarka
+- Zegarek z największą liczbą plików w DiveCloud jest traktowany jako Twój, a jego nurkowania liczą się jako „nowe”, nie „inne zegarki”
+- Duplikaty przy późniejszym zgraniu z zegarka wykrywają się jak dotąd
+
 ## 1.6.22 — DiveCloud: jasne „Zapisz”
 
 _2026-12-10 · aktualizacja w tle_

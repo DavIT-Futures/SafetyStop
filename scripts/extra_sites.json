@@ -30,5 +30,23 @@
     "type": "",
     "maxDepth": 30,
     "source": "https://www.padi.com/dive-site/maldives/foah-male/"
+  },
+  {
+    "name": "Maagiri",
+    "aliases": [
+      "Maa Giri",
+      "Maagiri Reef",
+      "Small Maagiri",
+      "Kuda Maagiri",
+      "Maagiri Thila",
+      "Maagiri Tila",
+      "Maagiri Caves"
+    ],
+    "lat": 4.2652,
+    "lon": 73.53186,
+    "country": "MV",
+    "type": "r",
+    "maxDepth": 30,
+    "source": "https://www.deepblu.com/planet/divespot/Maagiri%20Reef/MV/59f29ecbd5487b52c58747b8/574d06c3edf5134f3fc0ca6c (cross-checked: scubadivingearth.com 4.248, 73.51)"
   }
 ]

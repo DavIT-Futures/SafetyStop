@@ -1,6 +1,20 @@
 {
-  "current": "1.6.28",
+  "current": "1.6.29",
   "releases": [
+    {
+      "version": "1.6.29",
+      "date": "2026-12-10",
+      "kind": "update",
+      "title": "Maagiri w bazie miejsc",
+      "features": [
+        "Maagiri (North Malé, Malediwy) w bazie miejsc; znajdziesz je też jako „Small Maagiri”, „Maa Giri” albo „Maagiri Thila”"
+      ],
+      "title_en": "Maagiri in the site database",
+      "features_en": [
+        "Maagiri (North Malé, Maldives) is in the site database; also found as “Small Maagiri”, “Maa Giri” or “Maagiri Thila”"
+      ],
+      "commits": []
+    },
     {
       "version": "1.6.28",
       "date": "2026-12-10",

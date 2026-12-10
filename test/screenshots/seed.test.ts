@@ -150,6 +150,7 @@ test('sample logbook', async () => {
   }
 
   const out = process.env.SEED_OUT ?? 'build/seed.db';
+  require('node:fs').mkdirSync(require('node:path').dirname(out), { recursive: true });
   require('node:fs').rmSync(out, { force: true });
   sqlite.rawDatabase().exec(`VACUUM INTO '${require('node:path').resolve(out)}'`);
   const n = sqlite.rawDatabase().prepare('SELECT COUNT(*) AS n FROM dives').get().n;

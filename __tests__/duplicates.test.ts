@@ -1,5 +1,5 @@
 import type { ProfileDive } from '@/db/database';
-import { compareDives, findDuplicates, profileRmse } from '@/dive/duplicates';
+import { compareDives, duplicatesOf, findDuplicates, profileRmse } from '@/dive/duplicates';
 
 import { profileOf, squareDive } from './helpers/dives';
 
@@ -121,5 +121,15 @@ describe('findDuplicates', () => {
       dives.push(dive({ deviceId: 1, datetime: `2024-${String(1 + Math.floor(i / 28)).padStart(2, '0')}-${day}T${String(8 + (i % 3) * 3).padStart(2, '0')}:00:00`, points: squareDive({ depth: 10 + i * 0.7, bottomMin: 20 + (i % 9) * 3 }) }));
     }
     expect(findDuplicates(dives, new Set())).toEqual([]);
+  });
+});
+
+describe('duplicatesOf (restoring from the trash)', () => {
+  test('finds the logbook twin of a trashed dive, ignores itself and different dives', () => {
+    const trashed = dive({ id: 301, deviceId: 1 });
+    const twin = dive({ id: 302, deviceId: 2, datetime: '2024-05-01T10:02:00' });
+    const other = dive({ id: 303, points: [[0, 0], [600, 8], [1200, 8], [1500, 0]], datetime: '2024-06-01T10:00:00' });
+    expect(duplicatesOf(trashed, [trashed, twin, other]).map((p) => p.b.id)).toEqual([302]);
+    expect(duplicatesOf(trashed, [other])).toEqual([]);
   });
 });

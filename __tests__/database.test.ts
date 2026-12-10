@@ -263,10 +263,62 @@ describe('duplicates', () => {
 });
 
 describe('deleting and backups', () => {
-  test('deleteDive makes a backup first', async () => {
+  test('trashDive makes a backup and only hides the dive', async () => {
     const { id } = await seedDive();
-    await db.deleteDive(id);
+    await db.trashDive(id);
     expect(backup.snapshotDatabase).toHaveBeenCalledWith(expect.anything(), 'before-delete');
+    expect(row('SELECT COUNT(*) AS n FROM dives').n).toBe(1);
+    expect((await db.listDives()).length).toBe(0);
+    expect((await db.getStats()).dives).toBe(0);
+    expect(await db.listProfiles()).toEqual([]);
+    expect(await db.countTrash()).toBe(1);
+    expect((await db.getDive(id))?.deletedAt).toBeTruthy();
+  });
+
+  test('a trashed dive is not added again by a new download', async () => {
+    const { dev, id } = await seedDive('fp1');
+    await db.trashDive(id);
+    expect(await db.insertDive(dev.id, rawDive(squareDive(), { fingerprint: 'fp1' }))).toBeNull();
+    expect((await db.listDives()).length).toBe(0);
+    const clock = await db.listClockDives();
+    expect(clock).toEqual([expect.objectContaining({ id, trashed: true })]);
+  });
+
+  test('restoreDive brings the dive back with its hidden duplicates, after a backup', async () => {
+    const { id } = await seedDive('a');
+    const { id: twin } = await seedDive('b');
+    await db.mergeDuplicate(id, twin);
+    await db.trashDive(id);
+    expect(row('SELECT deleted_at FROM dives WHERE id = ?', twin).deleted_at).toBeTruthy();
+    expect((await db.listTrash()).map((t) => t.id)).toEqual([id]);
+    expect(await db.getTrashProfile(id)).toMatchObject({ id });
+    await db.restoreDive(id);
+    expect(backup.snapshotDatabase).toHaveBeenCalledWith(expect.anything(), 'before-restore-trash');
+    expect((await db.listDives()).map((d) => d.id)).toEqual([id]);
+    expect(row('SELECT deleted_at, duplicate_of FROM dives WHERE id = ?', twin)).toEqual({ deleted_at: null, duplicate_of: id });
+  });
+
+  test('purgeTrash deletes only dives older than a year, after a backup', async () => {
+    const { id: old } = await seedDive('old');
+    const { id: fresh } = await seedDive('fresh');
+    await db.trashDive(fresh);
+    raw().prepare("UPDATE dives SET deleted_at = datetime('now', '-400 days') WHERE id = ?").run(old);
+    backup.snapshotDatabase.mockClear();
+    expect(await db.purgeTrash()).toBe(1);
+    expect(backup.snapshotDatabase).toHaveBeenCalledWith(expect.anything(), 'before-trash-purge');
+    expect(row('SELECT COUNT(*) AS n FROM dives WHERE id = ?', old).n).toBe(0);
+    expect(await db.countTrash()).toBe(1);
+    backup.snapshotDatabase.mockClear();
+    expect(await db.purgeTrash()).toBe(0);
+    expect(backup.snapshotDatabase).not.toHaveBeenCalled();
+  });
+
+  test('deleteDiveForever removes only trashed dives', async () => {
+    const { id } = await seedDive();
+    await db.deleteDiveForever(id);
+    expect(row('SELECT COUNT(*) AS n FROM dives').n).toBe(1);
+    await db.trashDive(id);
+    await db.deleteDiveForever(id);
     expect(row('SELECT COUNT(*) AS n FROM dives').n).toBe(0);
   });
 

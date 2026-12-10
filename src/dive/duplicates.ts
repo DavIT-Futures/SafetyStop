@@ -115,3 +115,12 @@ export async function countDuplicates(): Promise<number> {
   const [dives, dismissed] = await Promise.all([listProfiles(), listDismissedPairs()]);
   return findDuplicates(dives, dismissed).length;
 }
+
+/** Logbook dives that look like the same dive as this one (e.g. before restoring it from the trash), best first. */
+export function duplicatesOf(dive: ProfileDive, others: ProfileDive[]): DuplicatePair[] {
+  return others
+    .filter((o) => o.id !== dive.id)
+    .map((o) => compareDives(dive, o))
+    .filter((p): p is DuplicatePair => p !== null)
+    .sort((x, y) => y.score - x.score);
+}

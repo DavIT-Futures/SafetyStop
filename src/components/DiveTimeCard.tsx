@@ -33,7 +33,7 @@ export function DiveTimeCard({ dive }: { dive: DiveDetail }) {
   const diff = phone ? diffMin(phone, watch) : 0;
   const conflict = !!phone && Math.abs(diff) > 2 && !dive.timeChoice;
   const trip = clock.data ? tripDiveIds(clock.data, dive.id) : [];
-  const tripOpen = (clock.data ?? []).filter((d) => trip.includes(d.id) && d.id !== dive.id && !d.choice).length;
+  const tripOpen = (clock.data ?? []).filter((d) => trip.includes(d.id) && d.id !== dive.id && !d.choice && !d.trashed).length;
   const done = () => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
 
   const choose = async (choice: 'watch' | 'phone') => {

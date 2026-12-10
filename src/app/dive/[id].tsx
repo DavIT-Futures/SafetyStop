@@ -7,13 +7,14 @@ import { DivePhotos } from '@/components/DivePhotos';
 import { DiveTimeCard } from '@/components/DiveTimeCard';
 import { ProfileChart, ProfileLegend } from '@/components/ProfileChart';
 import { Button, Card, Row, SectionTitle, Stat } from '@/components/ui';
-import { adoptCatalogSite, deleteDive, DiveDetail, getDive, getPreviousDive, listSites, updateDive } from '@/db/database';
+import { adoptCatalogSite, DiveDetail, getDive, getPreviousDive, listSites, TRASH_KEEP_DAYS, trashDive, updateDive } from '@/db/database';
 import { useQuery } from '@/db/store';
 import { adoptCommunitySite, listCommunitySites, syncCommunity } from '@/cloud/community';
 import { CHOICE_ICON, SiteChoiceRow } from '@/components/SiteChoiceRow';
 import { Choice, nearbyChoices } from '@/data/nearby';
 import { analyzeDive, surfaceIntervalMin } from '@/dive/analysis';
-import { formatDepth, formatInterval, formatMinutes } from '@/dive/summary';
+import { confirmRestore } from '@/dive/restore';
+import { formatDate, formatDepth, formatInterval, formatMinutes } from '@/dive/summary';
 import { colors, space } from '@/theme';
 
 import { tr } from '@/i18n';
@@ -45,13 +46,13 @@ export default function DiveScreen() {
   const openProfile = () => router.push({ pathname: '/profile', params: { id: String(dive.id) } });
 
   const confirmDelete = () =>
-    Alert.alert(tr('Usunąć nurkowanie?'), tr('Zostanie usunięte z logbooka w telefonie. Przy pełnym ponownym zgraniu wróci z komputera.'), [
+    Alert.alert(tr('Przenieść do kosza?'), tr('Nurkowanie zniknie z logbooka, statystyk i map. Przez {days} dni przywrócisz je w Więcej → Kosz, potem zostanie usunięte na zawsze.', { days: TRASH_KEEP_DAYS }), [
       { text: tr('Anuluj'), style: 'cancel' },
       {
-        text: tr('Usuń'),
+        text: tr('Do kosza'),
         style: 'destructive',
         onPress: async () => {
-          await deleteDive(dive.id);
+          await trashDive(dive.id);
           router.back();
         },
       },
@@ -61,19 +62,36 @@ export default function DiveScreen() {
     <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       <Stack.Screen
         options={{
-          title: tr('Nurkowanie #{number}', { number: dive.number }),
+          title: dive.deletedAt ? tr('Nurkowanie w koszu') : tr('Nurkowanie #{number}', { number: dive.number }),
           headerRight: () => (
             <View style={styles.headerIcons}>
               <Pressable onPress={() => router.push({ pathname: '/dive-card', params: { id: String(dive.id) } })} hitSlop={12} accessibilityLabel={tr('Karta nurkowania')}>
                 <Ionicons name="share-social-outline" size={22} color={colors.accent} />
               </Pressable>
-              <Pressable onPress={confirmDelete} hitSlop={12}>
-                <Ionicons name="trash-outline" size={22} color={colors.muted} />
-              </Pressable>
+              {dive.deletedAt ? null : (
+                <Pressable onPress={confirmDelete} hitSlop={12} accessibilityLabel={tr('Przenieś do kosza')}>
+                  <Ionicons name="trash-outline" size={22} color={colors.muted} />
+                </Pressable>
+              )}
             </View>
           ),
         }}
       />
+
+      {dive.deletedAt ? (
+        <Card style={styles.trashCard}>
+          <Ionicons name="trash" size={22} color={colors.warning} />
+          <View style={{ flex: 1 }}>
+            <Text style={styles.siteName}>{tr('To nurkowanie jest w koszu')}</Text>
+            <Text style={styles.siteMeta}>
+              {tr('Nie liczy się do logbooka. Usunę je na zawsze: {date}', { date: formatDate(new Date(Date.parse(dive.deletedAt.replace(' ', 'T') + 'Z') + TRASH_KEEP_DAYS * 86400000).toISOString()) })}
+            </Text>
+          </View>
+          <Pressable onPress={() => void confirmRestore(dive.id)} hitSlop={8}>
+            <Text style={styles.expandText}>{tr('Przywróć')}</Text>
+          </Pressable>
+        </Card>
+      ) : null}
 
       <Pressable onPress={() => router.push({ pathname: '/site-picker', params: { diveId: String(dive.id) } })}>
         <Card style={hasPosition ? styles.siteCard : { ...styles.siteCard, ...styles.siteCardTodo }}>
@@ -296,6 +314,7 @@ const styles = StyleSheet.create({
   siteCard: { flexDirection: 'row', alignItems: 'center', gap: space.m, paddingVertical: space.m },
   headerIcons: { flexDirection: 'row', gap: 18, alignItems: 'center' },
   siteCardTodo: { borderColor: colors.warning, borderWidth: 1.5 },
+  trashCard: { flexDirection: 'row', alignItems: 'center', gap: space.m, borderColor: colors.warning, borderWidth: 1.5 },
   siteName: { color: colors.text, fontSize: 17, fontWeight: '700' },
   siteMeta: { color: colors.muted, fontSize: 13, marginTop: 2 },
   stats: { flexDirection: 'row', flexWrap: 'wrap', gap: space.s },

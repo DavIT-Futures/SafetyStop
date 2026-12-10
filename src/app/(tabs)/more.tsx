@@ -2,6 +2,8 @@ import { router } from 'expo-router';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { Row, SectionTitle } from '@/components/ui';
+import { countTrash } from '@/db/database';
+import { useQuery } from '@/db/store';
 import { colors, space, themeMode } from '@/theme';
 import { APP_VERSION } from '@/version';
 
@@ -11,6 +13,7 @@ const THEME_LABEL = { light: tr('Jasny'), dark: tr('Ciemny'), system: tr('Auto')
 
 /** Short hub: dive tools first, then account and backups, settings and help last. */
 export default function MoreScreen() {
+  const trash = useQuery(countTrash);
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <SectionTitle>{tr('Nurkowania')}</SectionTitle>
@@ -19,6 +22,7 @@ export default function MoreScreen() {
         <Row icon="earth-outline" label={tr('Mój świat')} onPress={() => router.push('/world')} />
         <Row icon="document-text-outline" label={tr('Logbook w PDF')} onPress={() => router.push('/logbook-pdf')} />
         <Row icon="navigate-outline" label={tr('Import GPS i miejsc')} onPress={() => router.push('/import')} />
+        <Row icon="trash-outline" label={tr('Kosz')} value={trash.data ? String(trash.data) : null} onPress={() => router.push('/trash')} />
       </View>
 
       <SectionTitle>{tr('Znajomi i kopie')}</SectionTitle>

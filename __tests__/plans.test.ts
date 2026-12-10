@@ -8,7 +8,7 @@ jest.mock('@/cloud/groups', () => ({}));
 jest.mock('@/db/database', () => ({}));
 
 const device = (p: Partial<Device>): Device => ({ id: 1, bleName: 'GD012345', model: 'Aqualung i330R', serial: null, firmware: null, lastSync: null, fingerprint: null, name: null, imported: false, ...p });
-const clock = (p: Partial<ClockDive>): ClockDive => ({ id: 1, deviceId: 1, watch: '2024-05-01T10:00:00', phone: null, choice: null, durationSec: 2700, maxDepth: 20, lat: null, siteId: null, ...p });
+const clock = (p: Partial<ClockDive>): ClockDive => ({ id: 1, deviceId: 1, watch: '2024-05-01T10:00:00', phone: null, choice: null, durationSec: 2700, maxDepth: 20, lat: null, siteId: null, trashed: false, ...p });
 const zxu = (p: Partial<ZxuDive>): ZxuDive => ({ at: '2024-05-01T12:00:00', durationSec: 2700, maxDepth: 20, siteName: null, region: null, lat: null, lon: null, memo: null, pdcNumber: null, model: 'i330R', source: 'f.zxu', serial: '209786', duid: null, ...p });
 
 describe('planDiveCloud', () => {
@@ -21,6 +21,13 @@ describe('planDiveCloud', () => {
     expect(plan.addOwn.map((a) => [a.dive.at, a.deviceId])).toEqual([['2024-05-03T09:00:00', 1]]);
     expect(plan.other.size).toBe(0);
     expect(plan.learnSerial).toEqual([]);
+  });
+
+  test('a file of a dive in the trash is skipped, not added again as new', () => {
+    const plan = planDiveCloud([zxu({})], [clock({ id: 1, trashed: true }), dives[1]], [device({ serial: 209786 })]);
+    expect(plan.matches).toEqual([]);
+    expect(plan.addOwn).toEqual([]);
+    expect(plan.inTrash).toBe(1);
   });
 
   test('unknown serial that matches the main computer: learnt as its serial', () => {

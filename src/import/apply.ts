@@ -115,7 +115,7 @@ export async function applyDiveCloud(
   for (const m of matches) {
     onProgress?.(i++, total, tr('Uzupełniam nurkowania: godzina, GPS, miejsce'));
     const d = dives.get(m.diveId);
-    if (!d) continue;
+    if (!d || d.trashed) continue;
     await setPhoneTime(d.id, m.dive.at, 'diverlog');
     times++;
     if (m.dive.lat !== null && m.dive.lon !== null && (overwriteGps || d.lat === null)) {
@@ -152,7 +152,7 @@ export async function tripOffsets(matched: DiveCloudMatch[]): Promise<{ offsetMi
     const counts = new Map<number, number>();
     for (const o of g.offsets) counts.set(o, (counts.get(o) ?? 0) + 1);
     const [offsetMin] = [...counts.entries()].sort((a, b) => b[1] - a[1])[0];
-    const ids = all.filter((d) => g.trip.includes(d.id) && !d.choice && !done.has(d.id)).map((d) => d.id);
+    const ids = all.filter((d) => g.trip.includes(d.id) && !d.choice && !d.trashed && !done.has(d.id)).map((d) => d.id);
     if (Math.abs(offsetMin) > 2 && ids.length) out.push({ offsetMin, ids });
   }
   return out;

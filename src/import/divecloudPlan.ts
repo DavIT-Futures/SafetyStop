@@ -18,12 +18,14 @@ export type DiveCloudPlan = {
   other: Map<string, ZxuDive[]>;
   /** Serials recognised as the user's own computer that the logbook did not know yet. */
   learnSerial: { deviceId: number; serial: string }[];
+  /** Files matching dives the user put in the trash: skipped. */
+  inTrash: number;
 };
 
 const serialOf = (d: DiveCloudDive) => ((d as ZxuDive).serial ? String((d as ZxuDive).serial) : null);
 
 export function planDiveCloud(found: DiveCloudDive[], clock: ClockDive[], devices: Device[]): DiveCloudPlan {
-  const plan: DiveCloudPlan = { matches: [], addOwn: [], other: new Map(), learnSerial: [] };
+  const plan: DiveCloudPlan = { matches: [], addOwn: [], other: new Map(), learnSerial: [], inTrash: 0 };
   const counts = new Map<number, number>();
   for (const c of clock) if (c.deviceId !== null) counts.set(c.deviceId, (counts.get(c.deviceId) ?? 0) + 1);
   const mainId = [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
@@ -64,7 +66,12 @@ export function planDiveCloud(found: DiveCloudDive[], clock: ClockDive[], device
       if (!prev || Math.abs(m.offsetMin) < Math.abs(prev.offsetMin)) best.set(m.diveId, m);
     }
     const used = new Set([...best.values()].map((m) => m.dive));
-    plan.matches.push(...best.values());
+    // A dive in the trash is recognised (so it is not added again as new) but left alone.
+    const trashed = new Set(candidates.filter((c) => c.trashed).map((c) => c.id));
+    for (const m of best.values()) {
+      if (trashed.has(m.diveId)) plan.inTrash++;
+      else plan.matches.push(m);
+    }
     for (const d of dives) if (!used.has(d) && 'serial' in d) plan.addOwn.push({ dive: d as ZxuDive, deviceId });
   }
   return plan;

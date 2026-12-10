@@ -7,6 +7,17 @@ https://davit-futures.github.io/SafetyStop/#wersje
 
 Numeracja: `1.1.x` = build APK 1.1.0 + aktualizacje w tle (x). Pierwsze buildy miały domyślny numer 1.0.0 z szablonu, dlatego 0.2.0 jest późniejsza.
 
+## 1.6.18 — Kosz na usunięte nurkowania
+
+_2026-12-10 · aktualizacja w tle_
+
+- Ikona kosza na ekranie nurkowania przenosi je do kosza zamiast kasować
+- Więcej → Kosz: lista usuniętych nurkowań, przywracanie i usuwanie na zawsze; po roku kosz usuwa je sam
+- Przy przywracaniu aplikacja sprawdza profil i ostrzega, jeśli w logbooku jest już to samo nurkowanie (np. zgrane ponownie albo z DiverLog+)
+- Nurkowania w koszu nie liczą się do statystyk, numeracji, map, Mojego świata, PDF i eksportu JSON
+- Zgrywanie z komputera i import z DiverLog+ nie przywracają nurkowań z kosza jako nowych
+- Kopia logbooka przed przeniesieniem do kosza, przywróceniem i usunięciem na zawsze
+
 ## 1.6.17 — Większa baza miejsc i szukanie w internecie
 
 _2026-12-10 · aktualizacja w tle_

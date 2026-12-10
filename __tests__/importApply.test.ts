@@ -88,7 +88,7 @@ describe('positions saved on the boat', () => {
 
 describe('trips and clock offsets', () => {
   test('tripDiveIds: same computer, gaps up to 3 days', () => {
-    const c = (id: number, watch: string, deviceId = 1) => ({ id, deviceId, watch, phone: null, choice: null, durationSec: 1, maxDepth: 1, lat: null, siteId: null });
+    const c = (id: number, watch: string, deviceId = 1) => ({ id, deviceId, watch, phone: null, choice: null, durationSec: 1, maxDepth: 1, lat: null, siteId: null, trashed: false });
     const dives = [c(1, '2024-01-01T10:00:00'), c(2, '2024-03-01T10:00:00'), c(3, '2024-03-04T10:00:00'), c(4, '2024-03-02T10:00:00', 2), c(5, '2024-03-09T10:00:00')];
     expect(apply.tripDiveIds(dives, 2)).toEqual([2, 3]);
     expect(apply.tripDiveIds(dives, 4)).toEqual([4]);

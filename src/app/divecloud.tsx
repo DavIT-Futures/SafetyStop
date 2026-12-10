@@ -364,7 +364,7 @@ export default function DiveCloudScreen() {
           <View style={{ flex: 1 }}>
             <Text style={styles.title}>
               {found.size
-                ? tr('Pobrane: {size} · pasuje: {length} ({withGps} z GPS) · nowe: {length2}{v}', { size: found.size, length: matched.length, withGps, length2: plan.addOwn.length, v: addOther ? tr(' · inne zegarki: {addOther}', { addOther }) : '' })
+                ? tr('Pobrane: {size} · pasuje: {length} ({withGps} z GPS) · nowe: {length2}{v}', { size: found.size, length: matched.length, withGps, length2: plan.addOwn.length, v: (addOther ? tr(' · inne zegarki: {addOther}', { addOther }) : '') + (plan.inTrash ? tr(' · w koszu (pominięte): {inTrash}', { inTrash: plan.inTrash }) : '') })
                 : tr('Zaloguj się do DiveCloud')}
             </Text>
             <Text style={styles.hint}>

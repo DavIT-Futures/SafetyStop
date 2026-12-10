@@ -1,6 +1,30 @@
 {
-  "current": "1.6.17",
+  "current": "1.6.18",
   "releases": [
+    {
+      "version": "1.6.18",
+      "date": "2026-12-10",
+      "kind": "update",
+      "title": "Kosz na usunięte nurkowania",
+      "features": [
+        "Ikona kosza na ekranie nurkowania przenosi je do kosza zamiast kasować",
+        "Więcej → Kosz: lista usuniętych nurkowań, przywracanie i usuwanie na zawsze; po roku kosz usuwa je sam",
+        "Przy przywracaniu aplikacja sprawdza profil i ostrzega, jeśli w logbooku jest już to samo nurkowanie (np. zgrane ponownie albo z DiverLog+)",
+        "Nurkowania w koszu nie liczą się do statystyk, numeracji, map, Mojego świata, PDF i eksportu JSON",
+        "Zgrywanie z komputera i import z DiverLog+ nie przywracają nurkowań z kosza jako nowych",
+        "Kopia logbooka przed przeniesieniem do kosza, przywróceniem i usunięciem na zawsze"
+      ],
+      "title_en": "Trash for deleted dives",
+      "features_en": [
+        "The trash icon on a dive's screen moves it to the trash instead of deleting it",
+        "More → Trash: list of deleted dives, restore or delete for good; after a year the trash deletes them by itself",
+        "When restoring, the app checks the profile and warns if the logbook already has the same dive (e.g. downloaded again or from DiverLog+)",
+        "Dives in the trash don't count in statistics, numbering, maps, My world, PDF or JSON export",
+        "Downloads from the computer and DiverLog+ imports don't bring trashed dives back as new",
+        "Logbook backup before moving to trash, restoring and deleting for good"
+      ],
+      "commits": []
+    },
     {
       "version": "1.6.17",
       "date": "2026-12-10",

@@ -10,7 +10,7 @@ import { dailyDriveBackup, googleAvailable } from '@/cloud/google';
 import { BrandTitle } from '@/components/brand/BrandTitle';
 import { LiveUpdateBanner } from '@/components/LiveUpdateBanner';
 import { versionLabel } from '@/components/UpdateBanner';
-import { getDb, dailyBackup } from '@/db/database';
+import { getDb, dailyBackup, purgeTrash } from '@/db/database';
 import { diag, startDiagnostics } from '@/diagnostics';
 import { colors, scheme } from '@/theme';
 import { APP_VERSION } from '@/version';
@@ -29,6 +29,7 @@ export default function RootLayout() {
   useEffect(() => {
     getDb()
       .then(() => dailyBackup())
+      .then(() => purgeTrash())
       .then(() => (googleAvailable() ? dailyDriveBackup() : dailyCloudBackup()))
       .catch((e: Error) => diag('E', `Database: ${e.message}`))
       .finally(() => {
@@ -63,6 +64,7 @@ export default function RootLayout() {
         <Stack.Screen name="backups" options={{ title: tr('Kopie zapasowe') }} />
         <Stack.Screen name="divecloud" options={{ title: tr('DiverLog+ z DiveCloud') }} />
         <Stack.Screen name="duplicates" options={{ title: tr('Potencjalne duplikaty') }} />
+        <Stack.Screen name="trash" options={{ title: tr('Kosz') }} />
         <Stack.Screen name="device-name" options={{ title: tr('Nazwa komputera'), presentation: 'modal' }} />
         <Stack.Screen name="cloud" options={{ title: tr('Konto i chmura') }} />
         <Stack.Screen name="moderation" options={{ title: tr('Moderacja miejsc') }} />

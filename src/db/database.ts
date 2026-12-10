@@ -105,6 +105,8 @@ export type DiveDetail = DiveSummary & {
   phoneTimeSource: string | null;
   /** Which time the user confirmed: 'watch' | 'phone'; null = not decided. */
   timeChoice: 'watch' | 'phone' | null;
+  /** In the trash since (UTC), or null. */
+  deletedAt: string | null;
 };
 
 export type LogbookStats = {
@@ -241,6 +243,11 @@ const MIGRATIONS: string[] = [
     updated_at TEXT
   );
   CREATE TABLE IF NOT EXISTS community_unpublish (community_key TEXT PRIMARY KEY NOT NULL);
+  `,
+  // 10: trash: a deleted dive stays (hidden) for a year and can be restored
+  `
+  ALTER TABLE dives ADD COLUMN deleted_at TEXT;
+  CREATE INDEX IF NOT EXISTS dives_deleted ON dives (deleted_at);
   `,
 ];
 
@@ -452,7 +459,7 @@ export async function listDivePoints(): Promise<{ id: number; lat: number; lon: 
   return conn.getAllAsync(
     `SELECT d.id, d.lat, d.lon, d.datetime, s.name AS site
      FROM dives d LEFT JOIN sites s ON s.id = d.site_id
-     WHERE d.lat IS NOT NULL AND d.site_id IS NULL`,
+     WHERE d.lat IS NOT NULL AND d.site_id IS NULL AND d.deleted_at IS NULL`,
   );
 }
 
@@ -476,15 +483,15 @@ export type Visibility = { showOthers: boolean; mainId: number | null };
 export async function getVisibility(): Promise<Visibility> {
   const conn = await getDb();
   const main = await conn.getFirstAsync<{ device_id: number | null }>(
-    'SELECT device_id FROM dives WHERE device_id IS NOT NULL AND duplicate_of IS NULL GROUP BY device_id ORDER BY COUNT(*) DESC LIMIT 1',
+    'SELECT device_id FROM dives WHERE device_id IS NOT NULL AND duplicate_of IS NULL AND deleted_at IS NULL GROUP BY device_id ORDER BY COUNT(*) DESC LIMIT 1',
   );
   const show = await conn.getFirstAsync<{ value: string }>("SELECT value FROM meta WHERE key = 'showOtherComputers'");
   return { showOthers: show?.value === '1', mainId: main?.device_id ?? null };
 }
 
-/** SQL condition for dives shown in the logbook and counted in statistics. */
+/** SQL condition for dives shown in the logbook and counted in statistics (not in the trash, not hidden duplicates). */
 const visibleSql = (v: Visibility, alias = 'd') =>
-  `${alias}.duplicate_of IS NULL` +
+  `${alias}.deleted_at IS NULL AND ${alias}.duplicate_of IS NULL` +
   (v.showOthers || v.mainId === null ? '' : ` AND (${alias}.device_id IS NULL OR ${alias}.device_id = ${Number(v.mainId)})`);
 
 export async function setShowOtherComputers(show: boolean): Promise<void> {
@@ -499,7 +506,7 @@ export async function listDeviceCounts(): Promise<DeviceCount[]> {
   const v = await getVisibility();
   const rows = await conn.getAllAsync<{ id: number; model: string; serial: number | null; ble_name: string; name: string | null; n: number }>(
     `SELECT dv.id, dv.model, dv.serial, dv.ble_name, dv.name, COUNT(d.id) AS n FROM devices dv
-     LEFT JOIN dives d ON d.device_id = dv.id AND d.duplicate_of IS NULL GROUP BY dv.id ORDER BY n DESC`,
+     LEFT JOIN dives d ON d.device_id = dv.id AND d.duplicate_of IS NULL AND d.deleted_at IS NULL GROUP BY dv.id ORDER BY n DESC`,
   );
   return rows.map((r) => ({
     id: r.id,
@@ -633,10 +640,11 @@ export async function getDive(id: number): Promise<DiveDetail | null> {
     phone_datetime: string | null;
     phone_time_source: string | null;
     time_choice: 'watch' | 'phone' | null;
+    deleted_at: string | null;
   }>(
     `SELECT d.lat, d.lon, d.gps_source, s.lat AS site_lat, s.lon AS site_lon,
             d.device_id, COALESCE(dv.name, dv.model) AS device_model, d.fingerprint, d.buddy, d.notes, d.raw,
-            d.watch_datetime, d.phone_datetime, d.phone_time_source, d.time_choice
+            d.watch_datetime, d.phone_datetime, d.phone_time_source, d.time_choice, d.deleted_at
      FROM dives d LEFT JOIN devices dv ON dv.id = d.device_id LEFT JOIN sites s ON s.id = d.site_id WHERE d.id = ?`,
     id,
   );
@@ -658,6 +666,7 @@ export async function getDive(id: number): Promise<DiveDetail | null> {
     phoneDatetime: row.phone_datetime,
     phoneTimeSource: row.phone_time_source,
     timeChoice: row.time_choice,
+    deletedAt: row.deleted_at,
   };
 }
 
@@ -666,7 +675,7 @@ export async function getPreviousDive(datetime: string | null): Promise<{ dateti
   if (!datetime) return null;
   const conn = await getDb();
   const row = await conn.getFirstAsync<{ datetime: string | null; duration_sec: number | null }>(
-    'SELECT datetime, duration_sec FROM dives WHERE datetime < ? ORDER BY datetime DESC LIMIT 1',
+    'SELECT datetime, duration_sec FROM dives WHERE datetime < ? AND deleted_at IS NULL ORDER BY datetime DESC LIMIT 1',
     datetime,
   );
   return row ? { datetime: row.datetime, durationSec: row.duration_sec } : null;
@@ -693,7 +702,7 @@ export async function setSiteForDay(datetime: string, siteId: number): Promise<n
   const conn = await getDb();
   const day = datetime.slice(0, 10);
   const result = await conn.runAsync(
-    "UPDATE dives SET site_id = ? WHERE site_id IS NULL AND substr(datetime, 1, 10) = ?",
+    "UPDATE dives SET site_id = ? WHERE site_id IS NULL AND deleted_at IS NULL AND substr(datetime, 1, 10) = ?",
     siteId,
     day,
   );
@@ -705,18 +714,126 @@ export async function setSiteForDay(datetime: string, siteId: number): Promise<n
 export async function countUnassignedOnDay(datetime: string, exceptId: number): Promise<number> {
   const conn = await getDb();
   const row = await conn.getFirstAsync<{ n: number }>(
-    'SELECT COUNT(*) AS n FROM dives WHERE site_id IS NULL AND id != ? AND substr(datetime, 1, 10) = ?',
+    'SELECT COUNT(*) AS n FROM dives WHERE site_id IS NULL AND deleted_at IS NULL AND id != ? AND substr(datetime, 1, 10) = ?',
     exceptId,
     datetime.slice(0, 10),
   );
   return row?.n ?? 0;
 }
 
-export async function deleteDive(id: number): Promise<void> {
+/* ------------------------------------------------------------------------ */
+/* Trash: deleted dives stay for a year and can be restored                 */
+/* ------------------------------------------------------------------------ */
+
+/** How long a dive stays in the trash before it is deleted for good. */
+export const TRASH_KEEP_DAYS = 365;
+
+/** Moves a dive (with its hidden duplicates) to the trash. Nothing is deleted yet. */
+export async function trashDive(id: number): Promise<void> {
   await backupNow('before-delete');
   const conn = await getDb();
-  await conn.runAsync('DELETE FROM dives WHERE id = ?', id);
+  await conn.runAsync(
+    "UPDATE dives SET deleted_at = datetime('now') WHERE (id = ? OR duplicate_of = ?) AND deleted_at IS NULL",
+    id,
+    id,
+  );
   notifyDataChanged();
+}
+
+/** Takes a dive (and the duplicates trashed with it) out of the trash. */
+export async function restoreDive(id: number): Promise<void> {
+  await backupNow('before-restore-trash');
+  const conn = await getDb();
+  const row = await conn.getFirstAsync<{ deleted_at: string | null }>('SELECT deleted_at FROM dives WHERE id = ?', id);
+  if (!row?.deleted_at) return;
+  await conn.runAsync('UPDATE dives SET deleted_at = NULL WHERE (id = ? OR duplicate_of = ?) AND deleted_at = ?', id, id, row.deleted_at);
+  notifyDataChanged();
+}
+
+/** Deletes a dive from the trash for good (a full new download from the computer may bring it back). */
+export async function deleteDiveForever(id: number): Promise<void> {
+  await backupNow('before-delete-forever');
+  const conn = await getDb();
+  await conn.runAsync('DELETE FROM dives WHERE (id = ? OR duplicate_of = ?) AND deleted_at IS NOT NULL', id, id);
+  notifyDataChanged();
+}
+
+/** Deletes dives that have been in the trash longer than a year. Returns how many. Never throws. */
+export async function purgeTrash(): Promise<number> {
+  try {
+    const conn = await getDb();
+    const cutoff = `-${TRASH_KEEP_DAYS} days`;
+    const n = await conn.getFirstAsync<{ n: number }>("SELECT COUNT(*) AS n FROM dives WHERE deleted_at IS NOT NULL AND deleted_at <= datetime('now', ?)", cutoff);
+    if (!n?.n) return 0;
+    await backupNow('before-trash-purge');
+    const r = await conn.runAsync("DELETE FROM dives WHERE deleted_at IS NOT NULL AND deleted_at <= datetime('now', ?)", cutoff);
+    diag('DB', `Trash: ${r.changes} dives older than ${TRASH_KEEP_DAYS} days deleted`);
+    notifyDataChanged();
+    return r.changes;
+  } catch (e) {
+    diag('DB', `Trash purge failed: ${(e as Error).message}`);
+    return 0;
+  }
+}
+
+export type TrashDive = {
+  id: number;
+  datetime: string | null;
+  durationSec: number | null;
+  maxDepth: number | null;
+  siteName: string | null;
+  device: string | null;
+  /** UTC, 'YYYY-MM-DD HH:MM:SS'. */
+  deletedAt: string;
+  /** UTC date when it will be deleted for good. */
+  purgeAt: string;
+};
+
+/** Dives in the trash, most recently deleted first (hidden duplicates go with their dive). */
+export async function listTrash(): Promise<TrashDive[]> {
+  const conn = await getDb();
+  const rows = await conn.getAllAsync<{
+    id: number;
+    datetime: string | null;
+    duration_sec: number | null;
+    max_depth: number | null;
+    site_name: string | null;
+    model: string | null;
+    serial: number | null;
+    name: string | null;
+    deleted_at: string;
+    purge_at: string;
+  }>(
+    `SELECT d.id, d.datetime, d.duration_sec, d.max_depth, s.name AS site_name, dv.model, dv.serial, dv.name, d.deleted_at,
+            datetime(d.deleted_at, '+${TRASH_KEEP_DAYS} days') AS purge_at
+     FROM dives d LEFT JOIN sites s ON s.id = d.site_id LEFT JOIN devices dv ON dv.id = d.device_id
+     WHERE d.deleted_at IS NOT NULL AND (d.duplicate_of IS NULL OR d.duplicate_of NOT IN (SELECT id FROM dives WHERE deleted_at IS NOT NULL))
+     ORDER BY d.deleted_at DESC, d.datetime DESC`,
+  );
+  return rows.map((r) => ({
+    id: r.id,
+    datetime: r.datetime,
+    durationSec: r.duration_sec,
+    maxDepth: r.max_depth,
+    siteName: r.site_name,
+    device: r.model ? deviceLabel(r) : null,
+    deletedAt: r.deleted_at,
+    purgeAt: r.purge_at,
+  }));
+}
+
+export async function countTrash(): Promise<number> {
+  const conn = await getDb();
+  const row = await conn.getFirstAsync<{ n: number }>(
+    'SELECT COUNT(*) AS n FROM dives WHERE deleted_at IS NOT NULL AND (duplicate_of IS NULL OR duplicate_of NOT IN (SELECT id FROM dives WHERE deleted_at IS NOT NULL))',
+  );
+  return row?.n ?? 0;
+}
+
+/** A trashed dive with its light profile, to check it against the logbook before restoring. */
+export async function getTrashProfile(id: number): Promise<ProfileDive | null> {
+  const rows = await queryProfiles('d.id = ? AND d.deleted_at IS NOT NULL', id);
+  return rows[0] ?? null;
 }
 
 export async function getStats(): Promise<LogbookStats> {
@@ -735,7 +852,7 @@ export async function getStats(): Promise<LogbookStats> {
 
 export async function exportAll(): Promise<object> {
   const conn = await getDb();
-  const dives = await conn.getAllAsync<Record<string, unknown> & { raw: string }>('SELECT * FROM dives ORDER BY datetime');
+  const dives = await conn.getAllAsync<Record<string, unknown> & { raw: string }>('SELECT * FROM dives WHERE deleted_at IS NULL ORDER BY datetime');
   const sites = await conn.getAllAsync('SELECT * FROM sites ORDER BY name');
   const devices = await conn.getAllAsync('SELECT * FROM devices');
   return {
@@ -784,7 +901,7 @@ const toSite = (r: SiteRow): Site => ({
 
 const SITE_SELECT = `
   SELECT s.*, COUNT(d.id) AS dive_count, MAX(d.datetime) AS last_dive
-  FROM sites s LEFT JOIN dives d ON d.site_id = s.id`;
+  FROM sites s LEFT JOIN dives d ON d.site_id = s.id AND d.deleted_at IS NULL`;
 
 export async function listSites(): Promise<Site[]> {
   const conn = await getDb();
@@ -1015,7 +1132,7 @@ export type DiveTime = { id: number; datetime: string | null; durationSec: numbe
 export async function listDiveTimes(): Promise<DiveTime[]> {
   const conn = await getDb();
   const rows = await conn.getAllAsync<{ id: number; datetime: string | null; duration_sec: number | null; lat: number | null; lon: number | null; site_id: number | null }>(
-    'SELECT id, datetime, duration_sec, lat, lon, site_id FROM dives ORDER BY datetime',
+    'SELECT id, datetime, duration_sec, lat, lon, site_id FROM dives WHERE deleted_at IS NULL ORDER BY datetime',
   );
   return rows.map((r) => ({ id: r.id, datetime: r.datetime, durationSec: r.duration_sec, lat: r.lat, lon: r.lon, siteId: r.site_id }));
 }
@@ -1089,6 +1206,8 @@ export type ClockDive = {
   maxDepth: number | null;
   lat: number | null;
   siteId: number | null;
+  /** In the trash: imports recognise it (so it does not come back as new) but leave it alone. */
+  trashed: boolean;
 };
 
 export async function listClockDives(): Promise<ClockDive[]> {
@@ -1103,8 +1222,9 @@ export async function listClockDives(): Promise<ClockDive[]> {
     max_depth: number | null;
     lat: number | null;
     site_id: number | null;
+    deleted_at: string | null;
   }>(
-    `SELECT id, device_id, COALESCE(watch_datetime, datetime) AS watch, phone_datetime, time_choice, duration_sec, max_depth, lat, site_id
+    `SELECT id, device_id, COALESCE(watch_datetime, datetime) AS watch, phone_datetime, time_choice, duration_sec, max_depth, lat, site_id, deleted_at
      FROM dives WHERE COALESCE(watch_datetime, datetime) IS NOT NULL ORDER BY watch`,
   );
   return rows.map((r) => ({
@@ -1117,6 +1237,7 @@ export async function listClockDives(): Promise<ClockDive[]> {
     maxDepth: r.max_depth,
     lat: r.lat,
     siteId: r.site_id,
+    trashed: r.deleted_at !== null,
   }));
 }
 
@@ -1127,7 +1248,7 @@ export async function listClockDives(): Promise<ClockDive[]> {
 export async function applyClockOffset(ids: number[], offsetMin: number, source: string, force = false): Promise<number> {
   const conn = await getDb();
   let n = 0;
-  for (const d of (await listClockDives()).filter((x) => ids.includes(x.id) && (force || !x.choice))) {
+  for (const d of (await listClockDives()).filter((x) => ids.includes(x.id) && !x.trashed && (force || !x.choice))) {
     const phone = shiftWall(d.watch, offsetMin);
     await conn.runAsync(
       `UPDATE dives SET phone_datetime = ?, phone_time_source = ?, time_choice = 'phone', datetime = ? WHERE id = ?`,
@@ -1145,7 +1266,7 @@ export async function applyClockOffset(ids: number[], offsetMin: number, source:
 export async function countTimeConflicts(): Promise<{ count: number; firstId: number | null }> {
   const conn = await getDb();
   const row = await conn.getFirstAsync<{ n: number; first: number | null }>(
-    `SELECT COUNT(*) AS n, MIN(d.id) AS first FROM dives d WHERE ${TIME_CONFLICT_SQL}`,
+    `SELECT COUNT(*) AS n, MIN(d.id) AS first FROM dives d WHERE d.deleted_at IS NULL AND ${TIME_CONFLICT_SQL}`,
   );
   return { count: row?.n ?? 0, firstId: row?.first ?? null };
 }
@@ -1223,8 +1344,12 @@ function lightProfile(raw: string): [number, number][] {
   }
 }
 
-/** All non-hidden dives with a light profile for comparisons. */
-export async function listProfiles(): Promise<ProfileDive[]> {
+/** All dives in the logbook (not hidden, not in the trash) with a light profile for comparisons. */
+export function listProfiles(): Promise<ProfileDive[]> {
+  return queryProfiles('d.duplicate_of IS NULL AND d.deleted_at IS NULL');
+}
+
+async function queryProfiles(where: string, ...params: number[]): Promise<ProfileDive[]> {
   const conn = await getDb();
   const rows = await conn.getAllAsync<{
     id: number;
@@ -1244,7 +1369,8 @@ export async function listProfiles(): Promise<ProfileDive[]> {
     `SELECT d.id, d.device_id, dv.model, dv.serial, dv.name AS device_name, d.datetime, d.duration_sec, d.max_depth, d.avg_depth, d.temp_min,
             s.name AS site_name, d.lat, d.notes
      FROM dives d LEFT JOIN devices dv ON dv.id = d.device_id LEFT JOIN sites s ON s.id = d.site_id
-     WHERE d.duplicate_of IS NULL ORDER BY d.datetime`,
+     WHERE ${where} ORDER BY d.datetime`,
+    ...params,
   );
   const missing = rows.filter((r) => !profileCache.has(r.id)).map((r) => r.id);
   for (let i = 0; i < missing.length; i += 50) {
@@ -1326,7 +1452,7 @@ export async function listHiddenDuplicates(): Promise<HiddenDuplicate[]> {
     duration_sec: number | null;
   }>(
     `SELECT d.id, d.duplicate_of, d.datetime, dv.model, dv.serial, dv.name, d.max_depth, d.duration_sec FROM dives d
-     LEFT JOIN devices dv ON dv.id = d.device_id WHERE d.duplicate_of IS NOT NULL ORDER BY d.datetime DESC`,
+     LEFT JOIN devices dv ON dv.id = d.device_id WHERE d.duplicate_of IS NOT NULL AND d.deleted_at IS NULL ORDER BY d.datetime DESC`,
   );
   return rows.map((r) => ({
     id: r.id,
@@ -1393,6 +1519,6 @@ export async function gpsStatus(): Promise<GpsStatus> {
 export async function snapshotForUpload(): Promise<{ file: FsFile; dives: number }> {
   const conn = await getDb();
   const file = await snapshotDatabase(conn, 'cloud');
-  const n = await conn.getFirstAsync<{ n: number }>('SELECT COUNT(*) AS n FROM dives');
+  const n = await conn.getFirstAsync<{ n: number }>('SELECT COUNT(*) AS n FROM dives WHERE deleted_at IS NULL');
   return { file, dives: n?.n ?? 0 };
 }

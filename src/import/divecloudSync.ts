@@ -225,6 +225,9 @@ export const HOOK_JS = String.raw`(function(){
     var em = document.getElementById('EML'), pw = document.getElementById('PASS');
     if (!em || !pw) return false;
     em.value = email; pw.value = password;
+    // The login page has no form: Enter in the password field calls its checkReg().
+    if (typeof window.checkReg === 'function') { window.checkReg(); return true; }
+    if (window.jQuery) { window.jQuery(pw).trigger(window.jQuery.Event('keypress', { which: 13, keyCode: 13 })); return true; }
     var f = pw.form, b = f && f.querySelector('[type=submit]');
     if (b) b.click(); else if (f && f.requestSubmit) f.requestSubmit(); else if (f) f.submit();
     return true;

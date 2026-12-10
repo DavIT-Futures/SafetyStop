@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
-import { ComponentType, Ref, useCallback, useMemo, useRef, useState } from 'react';
+import { ComponentType, Ref, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { WebView as RNWebView } from 'react-native-webview';
 
@@ -48,6 +48,9 @@ type WebViewProps = {
 const WebView = RNWebView as unknown as ComponentType<WebViewProps>;
 
 const MAX_FETCH = 600;
+/** Files downloaded at the same time (and pages read while browsing): fast, but polite to the site. */
+const FILES_AT_ONCE = 6;
+const PAGES_AT_ONCE = 4;
 const key = (d: DiveCloudDive) => `${d.at}|${d.durationSec ?? ''}|${d.maxDepth?.toFixed(1) ?? ''}`;
 
 /** Logs into DiveCloud in an in-app browser and imports every DiverLog+ dive at once. */
@@ -67,6 +70,9 @@ export default function DiveCloudScreen() {
   const [fileRun, setFileRun] = useState<{ done: number; total: number; failed: number } | null>(null);
   const [needForm, setNeedForm] = useState(false);
   const fileQueue = useRef<CloudFile[]>([]);
+  const inflight = useRef(0);
+  const pendingAdd = useRef<DiveCloudDive[]>([]);
+  const flushTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const texts = useRef(new Map<string, string>());
 
   // Files per computer (serial in the file name); all are downloaded, the plan decides what they are.
@@ -80,32 +86,38 @@ export default function DiveCloudScreen() {
     return [...m.entries()].sort((a, b) => b[1] - a[1]);
   }, [files]);
 
-  const nextFile = () => {
-    const f = fileQueue.current.shift();
-    if (!f) {
-      setFileRun((r) => (r ? { ...r, total: r.done } : r));
-      diag('DIVECLOUD', 'File download finished');
-      return;
-    }
-    setFileRun((r) => ({ done: (r?.done ?? 0) + 1, total: r?.total ?? 0, failed: r?.failed ?? 0 }));
-    web.current?.injectJavaScript(`window.__ssDownloadItem && window.__ssDownloadItem(${JSON.stringify(f.name)}, ${JSON.stringify(f.fpath ?? '')}); true;`);
-  };
-
-  const startFiles = () => {
-    fileQueue.current = [...mine];
+  const startFiles = (list: CloudFile[] = mine) => {
+    fileQueue.current = [];
     setNeedForm(false);
-    setFileRun({ done: 0, total: mine.length, failed: 0 });
-    diag('DIVECLOUD', `Downloading ${mine.length} dive files`);
-    nextFile();
+    setFileRun({ done: 0, total: list.length, failed: 0 });
+    diag('DIVECLOUD', `Downloading ${list.length} dive files, ${FILES_AT_ONCE} at a time`);
+    const items = list.map((f) => ({ name: f.name, fpath: f.fpath ?? '' }));
+    web.current?.injectJavaScript(`window.__ssDownloadAll && window.__ssDownloadAll(${JSON.stringify(items)}, ${FILES_AT_ONCE}); true;`);
   };
+  const resumeFiles = () => startFiles(fileQueue.current.length ? fileQueue.current : mine);
 
-  const add = useCallback((dives: DiveCloudDive[]) => {
+  // Dives arrive one by one; the list (and the plan computed from it) is updated a few times a second, not per file.
+  const flush = useCallback(() => {
+    flushTimer.current = null;
+    const dives = pendingAdd.current;
+    pendingAdd.current = [];
     if (!dives.length) return;
     setFound((prev) => {
       const next = new Map(prev);
       for (const d of dives) if (!next.has(key(d)) || (d.lat !== null && next.get(key(d))!.lat === null)) next.set(key(d), d);
       return next;
     });
+  }, []);
+  const add = useCallback(
+    (dives: DiveCloudDive[]) => {
+      if (!dives.length) return;
+      pendingAdd.current.push(...dives);
+      if (!flushTimer.current) flushTimer.current = setTimeout(flush, 400);
+    },
+    [flush],
+  );
+  useEffect(() => () => {
+    if (flushTimer.current) clearTimeout(flushTimer.current);
   }, []);
 
   const enqueue = (links: string[]) => {
@@ -117,15 +129,20 @@ export default function DiveCloudScreen() {
   };
 
   const fetchNext = () => {
-    const url = queue.current.shift();
-    if (!url || fetched.current.size >= MAX_FETCH) {
+    while (inflight.current < PAGES_AT_ONCE && queue.current.length && fetched.current.size < MAX_FETCH) {
+      const url = queue.current.shift()!;
+      fetched.current.add(url);
+      inflight.current++;
+      web.current?.injectJavaScript(`window.__ssFetch && window.__ssFetch(${JSON.stringify(url)}); true;`);
+    }
+    if (inflight.current === 0) {
+      if (flushTimer.current) clearTimeout(flushTimer.current);
+      flush();
       setCrawl((c) => (c ? { ...c, total: c.done } : c));
       diag('DIVECLOUD', `Crawl finished: ${fetched.current.size} pages`);
       return;
     }
-    fetched.current.add(url);
-    setCrawl({ done: fetched.current.size, total: fetched.current.size + queue.current.length });
-    web.current?.injectJavaScript(`window.__ssFetch && window.__ssFetch(${JSON.stringify(url)}); true;`);
+    setCrawl({ done: fetched.current.size - inflight.current, total: fetched.current.size + (fetched.current.size < MAX_FETCH ? queue.current.length : 0) });
   };
 
   const onMessage = (e: { nativeEvent: { data: string } }) => {
@@ -146,7 +163,23 @@ export default function DiveCloudScreen() {
     if (msg.type === 'form' || msg.type === 'net') {
       const n = msg as unknown as { kind?: string; method?: string; url?: string; body?: string };
       diag('DIVECLOUD', `Download request learned (${n.kind ?? 'form'}): ${n.method ?? ''} ${n.url ?? ''} ${n.body ?? ''}`);
-      if (needForm) setTimeout(startFiles, 300);
+      if (needForm) setTimeout(resumeFiles, 300);
+      return;
+    }
+    if (msg.type === 'zxuEnd') {
+      const end = msg as unknown as { stopped: boolean; left: string[] };
+      if (flushTimer.current) clearTimeout(flushTimer.current);
+      flush();
+      if (end.stopped) {
+        // Direct links do not work: the site's download form is needed once, then the rest continues.
+        fileQueue.current = mine.filter((f) => end.left.includes(f.name));
+        setFileRun(null);
+        setNeedForm(true);
+        diag('DIVECLOUD', `Download form needed, ${end.left.length} files left`);
+      } else {
+        setFileRun((r) => (r ? { ...r, total: r.done } : r));
+        diag('DIVECLOUD', 'File download finished');
+      }
       return;
     }
     if (msg.type === 'zxu') {
@@ -154,7 +187,7 @@ export default function DiveCloudScreen() {
       if (z.files && !z.name) {
         // A file the user downloaded by hand (intercepted): keep it, then do the rest.
         diag('DIVECLOUD', `Manual download intercepted (${z.via})`);
-        if (needForm) setTimeout(startFiles, 300);
+        if (needForm) setTimeout(resumeFiles, 300);
       }
       if (z.files) {
         const dives = z.files.filter((f) => isZxu(f.text)).flatMap((f) => {
@@ -167,18 +200,8 @@ export default function DiveCloudScreen() {
           }
         });
         add(dives);
-      } else {
-        diag('DIVECLOUD', `${z.name}: ${z.error}`);
-        if (z.error === 'noform' || z.error === 'notemplate') {
-          // Direct links do not work: the site's download form is needed once.
-          fileQueue.current.unshift(mine.find((f) => f.name === z.name)!);
-          setFileRun(null);
-          setNeedForm(true);
-          return;
-        }
-        setFileRun((r) => (r ? { ...r, failed: r.failed + 1 } : r));
-      }
-      setTimeout(nextFile, 80);
+      } else diag('DIVECLOUD', `${z.name}: ${z.error}`);
+      if (z.name) setFileRun((r) => (r ? { ...r, done: r.done + 1, failed: r.failed + (z.files ? 0 : 1) } : r));
       return;
     }
     if (msg.type === 'page') {
@@ -212,12 +235,13 @@ export default function DiveCloudScreen() {
         if (d) add([d]);
         else enqueue(linksInHtml(html, msg.url ?? DIVECLOUD_START));
       }
-      setTimeout(fetchNext, 120);
+      inflight.current = Math.max(0, inflight.current - 1);
+      fetchNext();
     }
   };
 
   const startCrawl = () => {
-    if (mine.length) return startFiles();
+    if (mine.length) return startFiles(mine);
     if (!queue.current.length) {
       Alert.alert(tr('Otwórz listę nurkowań'), tr('Zaloguj się i przejdź do listy swoich nurkowań w DiveCloud, potem stuknij ponownie.'));
       return;

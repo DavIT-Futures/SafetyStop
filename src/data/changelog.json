@@ -1,6 +1,28 @@
 {
-  "current": "1.6.20",
+  "current": "1.6.21",
   "releases": [
+    {
+      "version": "1.6.21",
+      "date": "2026-12-10",
+      "kind": "update",
+      "title": "Szybszy import z DiveCloud",
+      "features": [
+        "Pliki nurkowań z DiveCloud pobierają się po 6 naraz zamiast po jednym",
+        "Aplikacja zapamiętuje, który sposób pobierania działa, i nie próbuje już dla każdego pliku tych, które zawodzą",
+        "Przeglądanie stron DiveCloud idzie po 4 strony naraz",
+        "Zapis do logbooka w paczkach (transakcje SQLite), dużo szybszy przy setkach nurkowań",
+        "Kopia logbooka przed importem i ochrona ręcznie wpisanych danych bez zmian"
+      ],
+      "title_en": "Faster DiveCloud import",
+      "features_en": [
+        "DiveCloud dive files download 6 at a time instead of one by one",
+        "The app remembers which download method works and no longer retries failing ones for every file",
+        "Browsing DiveCloud pages runs 4 pages at a time",
+        "Saving to the logbook in batches (SQLite transactions), much faster with hundreds of dives",
+        "Logbook backup before the import and protection of manually entered data unchanged"
+      ],
+      "commits": []
+    },
     {
       "version": "1.6.20",
       "date": "2026-12-10",

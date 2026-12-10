@@ -131,25 +131,52 @@ export const HOOK_JS = String.raw`(function(){
       .then(function(files){ post({ type: 'zxu', name: '', via: 'nav', files: files }); })
       .catch(function(e){ post({ type: 'zxu', name: '', error: 'nav: ' + e }); });
   };
-  window.__ssDownloadItem = function(name, fpath){
+  // Which way of downloading worked (index of a direct URL, or 'learned'): tried first for the next files.
+  var way = null;
+  /** One dive file: resolves { name, via, files } or { name, error }. */
+  function dl(name, fpath){
     var base = location.origin, dir = (fpath || '').replace(/\.\.\/images\/?$/, '');
     var urls = dir ? [base + dir + name, base + dir.replace(/ALL\/?$/, '') + name] : [];
-    var i = 0;
     function viaLearned(){
       var req = requestFor(name);
-      if (!req) { post({ type: 'zxu', name: name, error: window.__ssDl ? 'notemplate' : 'noform' }); return; }
-      send(req)
-        .then(function(files){ post(isZxu(files) ? { type: 'zxu', name: name, via: window.__ssDl.kind, files: files } : { type: 'zxu', name: name, error: window.__ssDl.kind + ': ' + (files[0] ? files[0].text.slice(0, 120) : '') }); })
-        .catch(function(e){ post({ type: 'zxu', name: name, error: window.__ssDl.kind + ': ' + e }); });
+      if (!req) return Promise.resolve({ name: name, error: window.__ssDl ? 'notemplate' : 'noform' });
+      var kind = window.__ssDl.kind;
+      return send(req)
+        .then(function(files){ if (isZxu(files)) { way = 'learned'; return { name: name, via: kind, files: files }; } return { name: name, error: kind + ': ' + (files[0] ? files[0].text.slice(0, 120) : '') }; })
+        .catch(function(e){ return { name: name, error: kind + ': ' + e }; });
     }
-    (function next(){
-      if (i >= urls.length) return viaLearned();
-      var u = urls[i++];
-      rawFetch(u, { credentials: 'include' })
+    function direct(i){
+      return rawFetch(urls[i], { credentials: 'include' })
         .then(function(r){ if (!r.ok) throw new Error(String(r.status)); return asFiles(r); })
-        .then(function(files){ if (isZxu(files)) post({ type: 'zxu', name: name, via: u, files: files }); else next(); })
-        .catch(function(){ next(); });
-    })();
+        .then(function(files){ if (!isZxu(files)) throw new Error('not zxu'); way = i; return { name: name, via: urls[i], files: files }; });
+    }
+    var order = [];
+    if (typeof way === 'number' && way < urls.length) order.push(way);
+    if (way !== 'learned') for (var k = 0; k < urls.length; k++) if (order.indexOf(k) < 0) order.push(k);
+    var p = Promise.reject(new Error('start'));
+    order.forEach(function(i){ p = p.catch(function(){ return direct(i); }); });
+    return p.catch(function(){ return viaLearned(); });
+  }
+  window.__ssDownloadItem = function(name, fpath){
+    dl(name, fpath).then(function(r){ post(Object.assign({ type: 'zxu' }, r)); });
+  };
+  /** Downloads many files, a few at a time; stops (and reports what is left) when the site's download form is needed first. */
+  window.__ssDownloadAll = function(items, limit){
+    var queue = items.slice(), active = 0, stopped = false, left = [];
+    function finish(){ if (active === 0 && (stopped || !queue.length)) post({ type: 'zxuEnd', stopped: stopped, left: left.concat(queue.map(function(x){ return x.name; })) }); }
+    function pump(){
+      while (!stopped && active < limit && queue.length) {
+        var it = queue.shift(); active++;
+        dl(it.name, it.fpath).then(function(r){
+          active--;
+          if (r.error === 'noform' || r.error === 'notemplate') { stopped = true; left.push(r.name); }
+          else post(Object.assign({ type: 'zxu' }, r));
+          pump(); finish();
+        });
+      }
+    }
+    if (!queue.length) return finish();
+    pump();
   };
   window.__ssFetch = function(url){
     rawFetch(url, { credentials: 'include' })

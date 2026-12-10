@@ -6,6 +6,7 @@ import {
   ClockDive,
   fillNotesIfEmpty,
   importedDevice,
+  inTransaction,
   insertImportedDive,
   listClockDives,
   listDiveTimes,
@@ -93,6 +94,18 @@ export function tripDiveIds(dives: ClockDive[], anchorId: number): number[] {
   return same.slice(lo, hi + 1).map((d) => d.id);
 }
 
+const CHUNK = 40;
+
+/** Runs fn for every item, CHUNK items per SQLite transaction (one disk sync per chunk). */
+async function inChunks<T>(items: T[], fn: (item: T) => Promise<void>): Promise<void> {
+  for (let i = 0; i < items.length; i += CHUNK) {
+    const part = items.slice(i, i + CHUNK);
+    await inTransaction(async () => {
+      for (const item of part) await fn(item);
+    });
+  }
+}
+
 /** Saves DiverLog+ dives: phone time, GPS, site, memo. Manual data is never overwritten unless asked. */
 export type ImportProgress = (done: number, total: number, phase: string) => void;
 
@@ -112,10 +125,10 @@ export async function applyDiveCloud(
   let gps = 0;
   let sites = 0;
   let i = 0;
-  for (const m of matches) {
+  await inChunks(matches, async (m) => {
     onProgress?.(i++, total, tr('Uzupełniam nurkowania: godzina, GPS, miejsce'));
     const d = dives.get(m.diveId);
-    if (!d || d.trashed) continue;
+    if (!d || d.trashed) return;
     await setPhoneTime(d.id, m.dive.at, 'diverlog');
     times++;
     if (m.dive.lat !== null && m.dive.lon !== null && (overwriteGps || d.lat === null)) {
@@ -127,7 +140,7 @@ export async function applyDiveCloud(
       sites++;
     }
     if (m.dive.memo) await fillNotesIfEmpty(d.id, m.dive.memo);
-  }
+  });
   diag('IMPORT', `DiverLog+: ${matches.length} dives, times ${times}, GPS ${gps}, sites ${sites}`);
   return { times, gps, sites };
 }
@@ -206,28 +219,28 @@ async function runPlan(plan: DiveCloudPlan, texts: Map<ZxuDive, string>, report?
     return id !== null;
   };
   let addedOwn = 0;
-  for (const { dive, deviceId } of plan.addOwn) {
+  await inChunks(plan.addOwn, async ({ dive, deviceId }) => {
     onProgress?.(done++, total, tr('Dodaję brakujące nurkowania z Twojego zegarka'));
     if (await add(deviceId, dive)) addedOwn++;
-  }
+  });
   let addedOther = 0;
   for (const [serial, dives] of plan.other) {
     const deviceId = await importedDevice(serial, dives[0]?.model ?? null);
-    for (const z of dives) {
+    await inChunks(dives, async (z) => {
       onProgress?.(done++, total, tr('Dodaję nurkowania z innego zegarka ({serial})', { serial }));
       if (await add(deviceId, z)) addedOther++;
-    }
+    });
   }
   // Sites that came with a name but no GPS: take the position from the world catalog when the match is sure.
   onProgress?.(total, total, tr('Szukam GPS po nazwach miejsc'));
   const named = (await listSites()).filter((x) => x.lat === null && x.diveCount > 0 && x.name.trim());
   let sitesFound = 0;
   if (named.length) {
-    for (const p of await proposeSitePositions(named, await listDiveTimes())) {
-      if (!p.confident || p.source !== 'catalog') continue;
+    const sure = (await proposeSitePositions(named, await listDiveTimes())).filter((p) => p.confident && p.source === 'catalog');
+    await inChunks(sure, async (p) => {
       await saveSite({ id: p.site.id, name: p.site.name, region: p.site.region, lat: p.lat, lon: p.lon, notes: p.site.notes, country: p.cc, catalogId: p.catalogId });
       sitesFound++;
-    }
+    });
   }
   onProgress?.(total, total, tr('Gotowe'));
   diag('IMPORT', `DiveCloud plan: matched ${plan.matches.length}, added own ${addedOwn}, other ${addedOther}`);

@@ -1282,6 +1282,20 @@ export async function fillNotesIfEmpty(id: number, notes: string): Promise<void>
 /* ------------------------------------------------------------------------ */
 
 /** Snapshot of the whole logbook now (see backup.ts). Never throws. */
+/**
+ * Runs many writes as one SQLite transaction: one commit (one disk sync)
+ * instead of one per statement, which is what makes a bulk import slow.
+ * Not nestable; on an error nothing of the chunk is kept.
+ */
+export async function inTransaction<T>(fn: () => Promise<T>): Promise<T> {
+  const conn = await getDb();
+  let out!: T;
+  await conn.withTransactionAsync(async () => {
+    out = await fn();
+  });
+  return out;
+}
+
 export async function backupNow(reason: string): Promise<boolean> {
   try {
     await snapshotDatabase(await getDb(), reason);

@@ -33,7 +33,9 @@ export function planDiveCloud(found: DiveCloudDive[], clock: ClockDive[], device
   const bySerial = new Map<string | null, DiveCloudDive[]>();
   for (const d of found) {
     const s = serialOf(d);
-    bySerial.set(s, [...(bySerial.get(s) ?? []), d]);
+    const list = bySerial.get(s);
+    if (list) list.push(d);
+    else bySerial.set(s, [d]);
   }
 
   for (const [serial, dives] of bySerial) {

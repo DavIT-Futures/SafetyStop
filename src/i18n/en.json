@@ -112,7 +112,6 @@
  "Dodane brakujące z Twojego zegarka: {addedOwn}": "Missing dives added from your watch: {addedOwn}",
  "Dodane z innych zegarków: {addedOther} (w Logbooku przełącznik „Inne zegarki”)": "Added from other watches: {addedOther} (\"Other watches\" switch in the Logbook)",
  "Dodano do moich miejsc": "Added to my sites",
- "Dopasowanie po czasie trwania i głębokości.{v}": "Matched by duration and depth.{v}",
  "Dotknij komputera, żeby zmienić nazwę, zgrać wszystko od nowa albo zapomnieć parowanie.": "Tap a computer to rename it, download everything again or forget the pairing.",
  "Dołącz": "Join",
  "Dołącz do grupy": "Join a group",
@@ -839,5 +838,8 @@
  "Usunąć na zawsze?": "Delete for good?",
  "Usunę na zawsze: {date}": "Deleted for good on: {date}",
  "Usuń na zawsze": "Delete for good",
- "W logbooku jest już bardzo podobne nurkowanie: {date} {time}, {depth} m, {min} min{device}. Zgodność profilu {score}%. Przywrócić mimo to?": "The logbook already has a very similar dive: {date} {time}, {depth} m, {min} min{device}. Profile match {score}%. Restore anyway?"
+ "W logbooku jest już bardzo podobne nurkowanie: {date} {time}, {depth} m, {min} min{device}. Zgodność profilu {score}%. Przywrócić mimo to?": "The logbook already has a very similar dive: {date} {time}, {depth} m, {min} min{device}. Profile match {score}%. Restore anyway?",
+ "Gotowe, stuknij „Zapisz”. Dopasowane po czasie trwania i głębokości.{v}": "Ready, tap “Save”. Matched by duration and depth.{v}",
+ "Te nurkowania nie pasują do logbooka i nie mają profilu. Otwórz listę nurkowań w DiveCloud i stuknij „Pobierz wszystkie”, żeby pobrać pliki.": "These dives don't match the logbook and have no profile. Open the dive list in DiveCloud and tap “Download all” to get the files.",
+ "Zapisz pobrane ({toSave})": "Save downloaded ({toSave})"
 }

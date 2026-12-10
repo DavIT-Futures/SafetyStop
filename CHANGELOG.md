@@ -7,6 +7,15 @@ https://davit-futures.github.io/SafetyStop/#wersje
 
 Numeracja: `1.1.x` = build APK 1.1.0 + aktualizacje w tle (x). Pierwsze buildy miały domyślny numer 1.0.0 z szablonu, dlatego 0.2.0 jest późniejsza.
 
+## 1.6.22 — DiveCloud: jasne „Zapisz”
+
+_2026-12-10 · aktualizacja w tle_
+
+- Po wejściu na listę nurkowań podpowiedź mówi, żeby stuknąć „Pobierz wszystkie” (wcześniej wyglądało to jak trwające dopasowanie)
+- Gdy znalezione nurkowania nie dają się zapisać (np. tylko punkty z mapy, bez profilu), aplikacja mówi, co zrobić
+- „Zapisz pobrane” działa też w trakcie pobierania
+- Szybsze dopasowanie po czasie trwania i głębokości przy dużym logbooku
+
 ## 1.6.21 — Szybszy import z DiveCloud
 
 _2026-12-10 · aktualizacja w tle_

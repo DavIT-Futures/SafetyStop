@@ -96,7 +96,7 @@ export default function DiveCloudScreen() {
   };
   const resumeFiles = () => startFiles(fileQueue.current.length ? fileQueue.current : mine);
 
-  // Dives arrive one by one; the list (and the plan computed from it) is updated a few times a second, not per file.
+  // Dives arrive one by one; the list (and the plan computed from it) is updated once a second, not per file.
   const flush = useCallback(() => {
     flushTimer.current = null;
     const dives = pendingAdd.current;
@@ -112,7 +112,7 @@ export default function DiveCloudScreen() {
     (dives: DiveCloudDive[]) => {
       if (!dives.length) return;
       pendingAdd.current.push(...dives);
-      if (!flushTimer.current) flushTimer.current = setTimeout(flush, 400);
+      if (!flushTimer.current) flushTimer.current = setTimeout(flush, 1000);
     },
     [flush],
   );
@@ -398,21 +398,23 @@ export default function DiveCloudScreen() {
                   ? tr('Pobieram nurkowania {done}/{total}…', { done: fileRun.done, total: fileRun.total })
                   : crawl && crawl.done < crawl.total
                     ? tr('Przeglądam strony {done}/{total}…', { done: crawl.done, total: crawl.total })
-                    : found.size
-                      ? tr('Dopasowanie po czasie trwania i głębokości.{v}', { v: fileRun?.failed ? tr(' Nieudane: {failed}.', { failed: fileRun.failed }) : '' })
-                      : mine.length
-                        ? tr('Na liście {length} nurkowań ({join}). Stuknij „Pobierz wszystkie”.', { length: mine.length, join: serialCounts.map(([s, n]) => tr('zegarek {s}: {n}', { s, n })).join(', ') })
-                        : tr('Konto DiverLog+. Potem otwórz listę nurkowań i stuknij „Pobierz wszystkie”. Hasło wpisujesz tylko na stronie DiveCloud.')}
+                    : mine.length && !fileRun
+                      ? tr('Na liście {length} nurkowań ({join}). Stuknij „Pobierz wszystkie”.', { length: mine.length, join: serialCounts.map(([s, n]) => tr('zegarek {s}: {n}', { s, n })).join(', ') })
+                      : found.size && toSave
+                        ? tr('Gotowe, stuknij „Zapisz”. Dopasowane po czasie trwania i głębokości.{v}', { v: fileRun?.failed ? tr(' Nieudane: {failed}.', { failed: fileRun.failed }) : '' })
+                        : found.size
+                          ? tr('Te nurkowania nie pasują do logbooka i nie mają profilu. Otwórz listę nurkowań w DiveCloud i stuknij „Pobierz wszystkie”, żeby pobrać pliki.')
+                          : tr('Konto DiverLog+. Potem otwórz listę nurkowań i stuknij „Pobierz wszystkie”. Hasło wpisujesz tylko na stronie DiveCloud.')}
             </Text>
           </View>
           {loading || crawling ? <ActivityIndicator color={colors.accent} /> : null}
         </View>
         <View style={styles.buttons}>
           <View style={{ flex: 1 }}>
-            <Button title={tr('Pobierz wszystkie')} icon="cloud-download-outline" variant="secondary" onPress={startCrawl} disabled={crawling} />
+            <Button title={tr('Pobierz wszystkie')} icon="cloud-download-outline" variant={toSave ? 'secondary' : 'primary'} onPress={startCrawl} disabled={crawling} />
           </View>
           <View style={{ flex: 1 }}>
-            <Button title={tr('Zapisz ({toSave})', { toSave })} icon="checkmark" onPress={save} disabled={!toSave || crawling} loading={saving} />
+            <Button title={crawling ? tr('Zapisz pobrane ({toSave})', { toSave }) : tr('Zapisz ({toSave})', { toSave })} icon="checkmark" onPress={save} disabled={!toSave} loading={saving} />
           </View>
         </View>
       </View>

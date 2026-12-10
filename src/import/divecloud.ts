@@ -124,7 +124,17 @@ export function parseDiveCloud(html: string, source: string): DiveCloudDive {
   };
 }
 
-const wallMs = (w: string) => Date.parse(w.slice(0, 19) + 'Z');
+// Parsed once: matching compares every found dive with every logbook dive, again on each refresh.
+const parsed = new Map<string, number>();
+const wallMs = (w: string) => {
+  let t = parsed.get(w);
+  if (t === undefined) {
+    t = Date.parse(w.slice(0, 19) + 'Z');
+    if (parsed.size > 20000) parsed.clear();
+    parsed.set(w, t);
+  }
+  return t;
+};
 
 /**
  * Finds our dive for a DiverLog+ dive. The clocks may differ by hours, so

@@ -1,6 +1,6 @@
 import type { RawDive } from '@modules/dive-computer';
 
-import { lang, tr } from '@/i18n';
+import { lang, plural, tr } from '@/i18n';
 
 export function formatDuration(sec?: number): string {
   if (sec === undefined) return '–';
@@ -63,7 +63,12 @@ export function formatDepth(m?: number | null): string {
 export function formatInterval(min: number): string {
   const h = Math.floor(min / 60);
   const m = min % 60;
-  if (h >= 48) return `${Math.round(h / 24)} dni`;
+  if (h >= 48) {
+    const d = Math.round(h / 24);
+    return `${d} ${plural(d, 'dzień', 'dni', 'dni')}`;
+  }
+  // Long intervals in whole hours: "29 h 56 min" doesn't fit a stat tile.
+  if (h >= 10) return `${Math.round(min / 60)} h`;
   return h > 0 ? tr('{h} h {m} min', { h, m }) : `${m} min`;
 }
 

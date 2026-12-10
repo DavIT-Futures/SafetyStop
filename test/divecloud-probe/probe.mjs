@@ -78,7 +78,6 @@ try {
     }
     if (ok[0]) log(`  first file: ${ok[0].files.length} part(s), header ${cut(ok[0].files[0].text.split(/\r?\n/)[0], 80)}`);
   };
-  await posts();
   // 1) The app's one button, as on the phone.
   await page.waitForTimeout(3000);
   const listed = (await posts()).filter((p) => p.type === 'files');

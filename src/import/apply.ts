@@ -22,6 +22,7 @@ import {
 } from '@/db/database';
 import { batchChanges } from '@/db/store';
 import { diag } from '@/diagnostics';
+import { checkImportedPlace } from '@/dive/place';
 import { getPosition } from '@/location';
 
 import type { DiveCloudMatch } from './divecloud';
@@ -133,12 +134,15 @@ export async function applyDiveCloud(
     if (!d || d.trashed) return;
     await setPhoneTime(d.id, m.dive.at, 'diverlog');
     times++;
-    if (m.dive.lat !== null && m.dive.lon !== null && (overwriteGps || d.lat === null)) {
-      await setDiveGps([d.id], m.dive.lat, m.dive.lon, 'diverlog', overwriteGps);
+    // GPS pointing to another country than the site's is dropped (DiverLog+ sometimes has the phone's position from elsewhere).
+    const place = checkImportedPlace(m.dive);
+    if (place.lat !== null && place.lon !== null && (overwriteGps || d.lat === null)) {
+      await setDiveGps([d.id], place.lat, place.lon, 'diverlog', overwriteGps);
       gps++;
     }
     if (m.dive.siteName && d.siteId === null) {
-      await assignSiteByName([d.id], { name: m.dive.siteName, lat: m.dive.lat, lon: m.dive.lon, region: m.dive.region });
+      const c = place.catalog;
+      await assignSiteByName([d.id], { name: m.dive.siteName, lat: c?.lat ?? place.lat, lon: c?.lon ?? place.lon, region: m.dive.region, country: place.cc, catalogId: c?.id ?? null });
       sites++;
     }
     if (m.dive.memo) await fillNotesIfEmpty(d.id, m.dive.memo);
@@ -210,13 +214,17 @@ async function runPlan(plan: DiveCloudPlan, texts: Map<ZxuDive, string>, report?
   const add = async (deviceId: number, z: ZxuDive) => {
     const text = texts.get(z);
     if (!text) return false;
+    const place = checkImportedPlace(z);
+    if (place.dropped) diag('IMPORT', `GPS ${z.lat},${z.lon} of "${z.siteName}" (${z.region}) is in another country, dropped${place.catalog ? `, catalog ${place.catalog.id}` : ''}`);
     const id = await insertImportedDive(deviceId, zxuToRawDive(text, z), {
-      lat: z.lat,
-      lon: z.lon,
+      lat: place.lat,
+      lon: place.lon,
       siteName: z.siteName,
       region: z.region,
       memo: z.memo,
       source: 'diverlog',
+      country: place.cc,
+      catalog: place.catalog,
     });
     return id !== null;
   };

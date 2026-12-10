@@ -4,6 +4,7 @@ import { normalizeName, searchCatalog } from '@/data/catalog';
 import { searchWeb } from '@/data/web';
 import type { DiveTime, Site } from '@/db/database';
 import { distanceKm } from '@/dive/analysis';
+import { gpsCountry, regionCountry } from '@/dive/place';
 
 /** A position found for a site that has a name but no GPS. */
 export type SiteProposal = {
@@ -46,13 +47,21 @@ export async function proposeSitePositions(sites: Site[], dives: DiveTime[]): Pr
     if (site.lat !== null || !site.name.trim()) continue;
     const hint = tripHint(site, dives);
     const region = normalizeName(site.region ?? '');
+    // The country the site is in, when its data says so: results in other countries are wrong ("Yolanda" in the USA for a reef in Egypt).
+    const cc = regionCountry(site.region, site.country);
+    const sameCountry = (lat: number, lon: number, resultCc?: string | null) => {
+      if (!cc) return true;
+      const other = resultCc || gpsCountry(lat, lon);
+      return !other || other === cc;
+    };
     const found = searchCatalog(site.name, { near: hint, limit: 8, minScore: 0.6 })
       .map((m) => {
         const km = hint ? distanceKm(hint, { lat: m.item.lat, lon: m.item.lon }) : null;
-        const countryMatch = !!m.item.country && region.includes(normalizeName(m.item.country));
+        const countryMatch = (!!cc && m.item.cc === cc) || (!!m.item.country && region.includes(normalizeName(m.item.country)));
         const rank = m.score + (countryMatch ? 0.25 : 0) - (km !== null ? Math.min(0.5, km / 400) : 0);
         return { m, km, countryMatch, rank };
       })
+      .filter((x) => !cc || !x.m.item.cc || x.m.item.cc === cc)
       .sort((a, b) => b.rank - a.rank)[0];
     if (found && (found.km === null ? found.countryMatch || found.m.score >= 0.9 : found.km < 500)) {
       out.push({
@@ -72,6 +81,7 @@ export async function proposeSitePositions(sites: Site[], dives: DiveTime[]): Pr
     try {
       const results = await Location.geocodeAsync([site.name, site.region].filter(Boolean).join(', '));
       const r = results
+        .filter((x) => sameCountry(x.latitude, x.longitude))
         .map((x) => ({ x, km: hint ? distanceKm(hint, { lat: x.latitude, lon: x.longitude }) : null }))
         .sort((a, b) => (a.km ?? 0) - (b.km ?? 0))[0];
       if (r && (r.km === null || r.km < 500)) {
@@ -95,6 +105,7 @@ export async function proposeSitePositions(sites: Site[], dives: DiveTime[]): Pr
     try {
       // Fallback: OpenStreetMap search online (Photon), for places outside the dive-site databases.
       const r = (await searchWeb([site.name, site.region].filter(Boolean).join(', '), hint, 5))
+        .filter((x) => sameCountry(x.lat, x.lon, x.cc))
         .map((x) => ({ x, km: hint ? distanceKm(hint, x) : null }))
         .sort((a, b) => (a.km ?? 0) - (b.km ?? 0))[0];
       if (r && (r.km === null || r.km < 500)) {

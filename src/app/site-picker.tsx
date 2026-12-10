@@ -7,7 +7,7 @@ import { Button } from '@/components/ui';
 import { adoptCommunitySite, listCommunitySites, syncCommunity } from '@/cloud/community';
 import { SiteChoiceRow } from '@/components/SiteChoiceRow';
 import { Choice, nearbyChoices, searchChoices } from '@/data/nearby';
-import { adoptCatalogSite, countUnassignedOnDay, getDive, listSites, setSiteForDay, Site, updateDive } from '@/db/database';
+import { adoptCatalogSite, countUnassignedOnDay, getDive, listSites, setDiveSite, setSiteForDay, Site } from '@/db/database';
 import { useQuery } from '@/db/store';
 import { distanceKm } from '@/dive/analysis';
 import { getPosition, Position } from '@/location';
@@ -19,15 +19,17 @@ type PickerItem = Choice | { kind: 'more'; key: string; more: boolean; less: boo
 
 const FIRST = 5;
 const STEP = 30;
+/** A dive GPS farther than this from the chosen site belongs to another place. */
+const MOVE_KM = 10;
 type PickerSection = { key: string; title: string; data: PickerItem[] };
 
 /** Pick (or create) the site of a dive. Nearest sites first when GPS is available. */
 export default function SitePicker() {
-  const { diveId } = useLocalSearchParams<{ diveId: string }>();
+  const { diveId, q } = useLocalSearchParams<{ diveId: string; q?: string }>();
   const id = Number(diveId);
   const sites = useQuery(listSites);
   const dive = useQuery(() => getDive(id), [id]);
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(q ?? '');
   const community = useQuery(listCommunitySites);
   const [position, setPosition] = useState<Position | null>(null);
   const [limit, setLimit] = useState(FIRST);
@@ -67,12 +69,37 @@ export default function SitePicker() {
   const chooseOther = async (c: Choice) => {
     if (c.kind === 'mine') return choose(c.site);
     const siteId = c.kind === 'catalog' ? await adoptCatalogSite(c.entry) : await adoptCommunitySite(c.entry);
-    await choose({ id: siteId, name: c.entry.name } as Site);
+    await choose({ id: siteId, name: c.entry.name, lat: c.entry.lat, lon: c.entry.lon });
   };
 
-  const choose = async (site: Pick<Site, 'id' | 'name'> | null) => {
-    await updateDive(id, { siteId: site?.id ?? null });
-    const datetime = dive.data?.datetime;
+  /**
+   * The user's choice wins: when the dive's own GPS is far from the chosen
+   * site (another place), the dive takes the site's position. A GPS typed in
+   * by hand or taken from a photo is only replaced after asking.
+   */
+  const choose = async (site: Pick<Site, 'id' | 'name' | 'lat' | 'lon'> | null) => {
+    const d = dive.data;
+    const far =
+      site && d && d.lat !== null && d.lon !== null && site.lat !== null && site.lon !== null
+        ? distanceKm({ lat: d.lat, lon: d.lon }, { lat: site.lat, lon: site.lon })
+        : 0;
+    let gps = site && site.lat !== null && site.lon !== null && far > MOVE_KM ? { lat: site.lat, lon: site.lon } : null;
+    if (gps && (d?.gpsSource === 'manual' || d?.gpsSource === 'photo')) {
+      const replace = await new Promise<boolean>((resolve) =>
+        Alert.alert(
+          tr('Zamienić GPS nurkowania?'),
+          tr('GPS tego nurkowania jest {km} km od „{name}”. Ustawić GPS miejsca?', { km: Math.round(far), name: site!.name }),
+          [
+            { text: tr('Zostaw mój GPS'), style: 'cancel', onPress: () => resolve(false) },
+            { text: tr('Ustaw GPS miejsca'), onPress: () => resolve(true) },
+          ],
+          { cancelable: true, onDismiss: () => resolve(false) },
+        ),
+      );
+      if (!replace) gps = null;
+    }
+    await setDiveSite(id, site?.id ?? null, gps);
+    const datetime = d?.datetime;
     if (site && datetime) {
       const others = await countUnassignedOnDay(datetime, id);
       if (others > 0) {

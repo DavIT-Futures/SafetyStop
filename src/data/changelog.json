@@ -1,6 +1,28 @@
 {
-  "current": "1.6.31",
+  "current": "1.6.32",
   "releases": [
+    {
+      "version": "1.6.32",
+      "date": "2026-12-10",
+      "kind": "update",
+      "title": "Wybór miejsca ustawia GPS, filtry w Logbooku",
+      "features": [
+        "Wybór miejsca z bazy w nurkowaniu ustawia też jego GPS, gdy dotychczasowy GPS był w innym miejscu (ponad 10 km). GPS wpisany ręcznie albo ze zdjęcia zmieniam dopiero po pytaniu",
+        "Import z DiveCloud/DiverLog+: GPS w innym kraju niż podany w pliku (np. Yolanda Reef w Egipcie z GPS w USA) jest pomijany, a miejsce bierze GPS z bazy miejsc",
+        "Nurkowanie z GPS w innym kraju niż kraj miejsca pokazuje ostrzeżenie; stuknięcie otwiera wyszukiwarkę z nazwą miejsca",
+        "Kraj nurkowania na liście bierze się najpierw z kraju miejsca, a dopiero potem z GPS",
+        "Logbook: filtry Kraj, Rok i Zegarek (z liczbą nurkowań), łączą się z filtrem „bez GPS”"
+      ],
+      "title_en": "Picking a site sets the GPS, Logbook filters",
+      "features_en": [
+        "Picking a site from the database for a dive also sets its GPS when the old GPS was somewhere else (over 10 km). A GPS typed by hand or taken from a photo is only replaced after asking",
+        "DiveCloud/DiverLog+ import: GPS in another country than the file says (e.g. Yolanda Reef in Egypt with GPS in the USA) is skipped and the site takes its GPS from the site database",
+        "A dive whose GPS is in another country than its site shows a warning; tapping it opens the search with the site's name",
+        "The dive's country on the list comes from the site's country first, GPS only after that",
+        "Logbook: Country, Year and Watch filters (with dive counts), combined with the “no GPS” filter"
+      ],
+      "commits": []
+    },
     {
       "version": "1.6.31",
       "date": "2026-12-10",

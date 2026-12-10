@@ -697,6 +697,17 @@ export async function updateDive(
   notifyDataChanged();
 }
 
+/**
+ * The user's choice of a site for a dive. With gps, the dive's own position
+ * is replaced by the site's (the old one was somewhere else).
+ */
+export async function setDiveSite(id: number, siteId: number | null, gps?: { lat: number; lon: number } | null): Promise<void> {
+  const conn = await getDb();
+  if (gps) await conn.runAsync("UPDATE dives SET site_id = ?, lat = ?, lon = ?, gps_source = 'site' WHERE id = ?", siteId, gps.lat, gps.lon, id);
+  else await conn.runAsync('UPDATE dives SET site_id = ? WHERE id = ?', siteId, id);
+  notifyDataChanged();
+}
+
 /** Same site for all dives of that calendar day without a site yet. */
 export async function setSiteForDay(datetime: string, siteId: number): Promise<number> {
   const conn = await getDb();
@@ -1140,17 +1151,19 @@ export async function listDiveTimes(): Promise<DiveTime[]> {
 /** Assigns a site by name (an existing one with that name, else a new one) to dives without a site. */
 export async function assignSiteByName(
   diveIds: number[],
-  site: { name: string; lat: number | null; lon: number | null; region?: string | null; country?: string | null },
+  site: { name: string; lat: number | null; lon: number | null; region?: string | null; country?: string | null; catalogId?: string | null },
 ): Promise<void> {
   if (!diveIds.length) return;
   const conn = await getDb();
   const existing = await conn.getFirstAsync<{ id: number; lat: number | null }>('SELECT id, lat FROM sites WHERE name = ? COLLATE NOCASE', site.name);
   let id = existing?.id;
   if (!id) {
-    id = await saveSite({ name: site.name, region: site.region ?? null, lat: site.lat, lon: site.lon, notes: null, country: site.country ?? null });
+    id = await saveSite({ name: site.name, region: site.region ?? null, lat: site.lat, lon: site.lon, notes: null, country: site.country ?? null, catalogId: site.catalogId ?? null });
   } else if (existing && existing.lat === null && site.lat !== null) {
-    await conn.runAsync('UPDATE sites SET lat = ?, lon = ? WHERE id = ?', site.lat, site.lon, id);
+    await conn.runAsync('UPDATE sites SET lat = ?, lon = ?, catalog_id = COALESCE(catalog_id, ?) WHERE id = ?', site.lat, site.lon, site.catalogId ?? null, id);
   }
+  // Only fills a missing country, never changes one.
+  if (existing && site.country) await conn.runAsync('UPDATE sites SET country = ? WHERE id = ? AND country IS NULL', site.country, id);
   const marks = diveIds.map(() => '?').join(',');
   await conn.runAsync(`UPDATE dives SET site_id = ? WHERE site_id IS NULL AND id IN (${marks})`, id, ...diveIds);
   notifyDataChanged();
@@ -1500,12 +1513,25 @@ export async function importedDevice(serial: string, model: string | null): Prom
 export async function insertImportedDive(
   deviceId: number,
   raw: RawDive,
-  extra: { lat: number | null; lon: number | null; siteName: string | null; region: string | null; memo: string | null; source: string },
+  extra: {
+    lat: number | null;
+    lon: number | null;
+    siteName: string | null;
+    region: string | null;
+    memo: string | null;
+    source: string;
+    country?: string | null;
+    /** Site position from the world catalog (when the file had no GPS or a wrong one). */
+    catalog?: { id: string; lat: number; lon: number } | null;
+  },
 ): Promise<number | null> {
   const id = await insertDive(deviceId, raw);
   if (id === null) return null;
   if (extra.lat !== null && extra.lon !== null) await setDiveGps([id], extra.lat, extra.lon, extra.source);
-  if (extra.siteName) await assignSiteByName([id], { name: extra.siteName, lat: extra.lat, lon: extra.lon, region: extra.region });
+  if (extra.siteName) {
+    const c = extra.catalog;
+    await assignSiteByName([id], { name: extra.siteName, lat: c?.lat ?? extra.lat, lon: c?.lon ?? extra.lon, region: extra.region, country: extra.country ?? null, catalogId: c?.id ?? null });
+  }
   if (extra.memo) await fillNotesIfEmpty(id, extra.memo);
   return id;
 }

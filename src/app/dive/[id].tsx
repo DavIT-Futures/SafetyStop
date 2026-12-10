@@ -12,7 +12,10 @@ import { useQuery } from '@/db/store';
 import { adoptCommunitySite, listCommunitySites, syncCommunity } from '@/cloud/community';
 import { CHOICE_ICON, SiteChoiceRow } from '@/components/SiteChoiceRow';
 import { Choice, nearbyChoices } from '@/data/nearby';
+import { countryName } from '@/data/catalog';
 import { analyzeDive, surfaceIntervalMin } from '@/dive/analysis';
+import { placeConflict } from '@/dive/place';
+import { flag } from '@/dive/stats';
 import { confirmRestore, confirmTrash } from '@/dive/restore';
 import { formatDate, formatDepth, formatInterval, formatMinutes } from '@/dive/summary';
 import { colors, space } from '@/theme';
@@ -37,11 +40,13 @@ export default function DiveScreen() {
   const tooFast = analysis.fastAscents.length > 0;
   const position =
     dive.lat !== null && dive.lon !== null
-      ? { lat: dive.lat, lon: dive.lon, source: dive.gpsSource === 'phone' ? tr('z telefonu') : dive.gpsSource === 'manual' ? tr('ręcznie') : null }
+      ? { lat: dive.lat, lon: dive.lon, source: dive.gpsSource === 'phone' ? tr('z telefonu') : dive.gpsSource === 'manual' ? tr('ręcznie') : dive.gpsSource === 'site' ? tr('z miejsca') : null }
       : dive.siteLat !== null && dive.siteLon !== null
         ? { lat: dive.siteLat, lon: dive.siteLon, source: tr('z miejsca') }
         : null;
   const hasPosition = position !== null;
+  // GPS in another country than the site says (a wrong position from an import).
+  const conflict = position ? placeConflict({ lat: position.lat, lon: position.lon, region: dive.siteRegion, country: dive.siteCountry }) : null;
 
   const openProfile = () => router.push({ pathname: '/profile', params: { id: String(dive.id) } });
 
@@ -100,6 +105,22 @@ export default function DiveScreen() {
           <Ionicons name="chevron-forward" size={18} color={colors.muted} />
         </Card>
       </Pressable>
+
+      {conflict ? (
+        <Card style={styles.conflictCard} onPress={() => router.push({ pathname: '/site-picker', params: { diveId: String(dive.id), q: dive.siteName ?? '' } })}>
+          <Ionicons name="warning-outline" size={22} color={colors.warning} />
+          <View style={{ flex: 1 }}>
+            <Text style={styles.siteName}>{tr('GPS w innym kraju')}</Text>
+            <Text style={styles.siteMeta}>
+              {tr('GPS: {gps}, kraj miejsca: {expected}. Stuknij i wybierz miejsce z bazy, a nurkowanie dostanie jego GPS.', {
+                gps: `${flag(conflict.gps)} ${countryName(conflict.gps) ?? conflict.gps}`,
+                expected: `${flag(conflict.expected)} ${countryName(conflict.expected) ?? conflict.expected}`,
+              })}
+            </Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={colors.muted} />
+        </Card>
+      ) : null}
 
       <SiteSuggestions dive={dive} />
 
@@ -303,6 +324,7 @@ const styles = StyleSheet.create({
   siteCard: { flexDirection: 'row', alignItems: 'center', gap: space.m, paddingVertical: space.m },
   headerIcons: { flexDirection: 'row', gap: 18, alignItems: 'center' },
   siteCardTodo: { borderColor: colors.warning, borderWidth: 1.5 },
+  conflictCard: { flexDirection: 'row', alignItems: 'center', gap: space.m, borderColor: colors.warning, borderWidth: 1.5 },
   trashCard: { flexDirection: 'row', alignItems: 'center', gap: space.m, borderColor: colors.warning, borderWidth: 1.5 },
   siteName: { color: colors.text, fontSize: 17, fontWeight: '700' },
   siteMeta: { color: colors.muted, fontSize: 13, marginTop: 2 },

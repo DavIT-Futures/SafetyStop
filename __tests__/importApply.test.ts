@@ -160,7 +160,7 @@ describe('DiveCloud / DiverLog+ import plan', () => {
     expect((await db.getStats()).dives).toBe(2);
   });
 
-  test('a site name that surely matches the world catalog gets its GPS', async () => {
+  test('a site name that surely matches the world catalog gets its GPS (already when the dive is added)', async () => {
     const { parseZxu } = require('@/import/zxu') as typeof import('@/import/zxu');
     const { planDiveCloud } = require('@/import/divecloudPlan') as typeof import('@/import/divecloudPlan');
     const dev = await db.upsertDevice('GD012345', 'Aqualung i330R');
@@ -171,8 +171,23 @@ describe('DiveCloud / DiverLog+ import plan', () => {
       .replace('CITY=[Aqaba],STATE/PROVINCE=[Aqaba Governorate],COUNTRY=[Jordan]', 'CITY=[Hurghada],COUNTRY=[Egipt]');
     const z = parseZxu(text, 'a.zxu');
     const r = await apply.applyDiveCloudPlan(planDiveCloud([z], [], await db.listDevices()), new Map([[z, text]]));
-    expect(r.sitesFound).toBe(1);
+    expect(r.addedOwn).toBe(1);
     expect(row("SELECT country, lat FROM sites WHERE name = 'SS Thistlegorm'")).toEqual({ country: 'EG', lat: expect.closeTo(27.81, 1) });
+  });
+
+  test('GPS in another country than the file says is dropped; the site comes from the catalog', async () => {
+    const { parseZxu } = require('@/import/zxu') as typeof import('@/import/zxu');
+    const { planDiveCloud } = require('@/import/divecloudPlan') as typeof import('@/import/divecloudPlan');
+    const dev = await db.upsertDevice('GD012345', 'Aqualung i330R');
+    await db.updateDevice(dev.id, { serial: 209786 });
+    const text = zxuText
+      .replace('LOCNAME=[Cyprus caves]', 'LOCNAME=[Yolanda Reef]')
+      .replace('GPS=[29.527761,34.97842]', 'GPS=[25.08,-80.45]')
+      .replace('CITY=[Aqaba],STATE/PROVINCE=[Aqaba Governorate],COUNTRY=[Jordan]', 'CITY=[Sharm El Sheikh],COUNTRY=[Egypt]');
+    const z = parseZxu(text, 'a.zxu');
+    await apply.applyDiveCloudPlan(planDiveCloud([z], [], await db.listDevices()), new Map([[z, text]]));
+    expect(row('SELECT lat, gps_source FROM dives')).toEqual({ lat: null, gps_source: null });
+    expect(row("SELECT country, lat, catalog_id FROM sites WHERE name = 'Yolanda Reef'")).toEqual({ country: 'EG', lat: expect.closeTo(27.72, 1), catalog_id: 'n278086478' });
   });
 
   test('a site with GPS typed by hand is never moved by the catalog', async () => {

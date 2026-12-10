@@ -847,5 +847,15 @@
  "Szukam listy nurkowań…": "Looking for the dive list…",
  "Wszystkie nurkowania zapisane. Jeszcze chwila:": "All dives saved. One more moment:",
  "Zapomnij zapamiętane logowanie": "Forget the kept login",
- "Zapisane nurkowania": "Dives saved"
+ "Zapisane nurkowania": "Dives saved",
+ "GPS tego nurkowania jest {km} km od „{name}”. Ustawić GPS miejsca?": "This dive's GPS is {km} km from “{name}”. Use the site's GPS?",
+ "GPS w innym kraju": "GPS in another country",
+ "GPS: {gps}, kraj miejsca: {expected}. Stuknij i wybierz miejsce z bazy, a nurkowanie dostanie jego GPS.": "GPS: {gps}, site's country: {expected}. Tap and pick the site from the database, the dive will get its GPS.",
+ "Kraj": "Country",
+ "Rok": "Year",
+ "Ustaw GPS miejsca": "Use site's GPS",
+ "Wyczyść ({n})": "Clear ({n})",
+ "Zamienić GPS nurkowania?": "Replace the dive's GPS?",
+ "Zegarek": "Watch",
+ "Zostaw mój GPS": "Keep my GPS"
 }

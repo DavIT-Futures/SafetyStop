@@ -1,6 +1,7 @@
-import { countryCodeByName, countryName, nearestCatalog } from '@/data/catalog';
+import { countryName } from '@/data/catalog';
 import type { StatsDive } from '@/db/database';
 
+import { gpsCountry, regionCountry } from './place';
 import { formatHours } from './summary';
 
 export type Bar = { label: string; value: number; detail?: string };
@@ -13,33 +14,22 @@ export function flag(cc: string | null | undefined): string {
   return String.fromCodePoint(...[...cc.toUpperCase()].map((c) => 0x1f1a5 + c.charCodeAt(0)));
 }
 
-const gpsCountry = new Map<string, string | null>();
-
 /**
- * Country of a dive: the assigned site's country, else the nearest catalog
- * site to the dive's (or site's) GPS within 150 km, else the last part of the
- * site's region ("Ari Atoll, Malediwy").
+ * Country of a dive: the assigned site's country, else the country named in
+ * the site's region ("Ari Atoll, Malediwy"), else the nearest catalog site to
+ * the dive's (or site's) GPS within 150 km, else the region's last part.
  */
 export function diveCountry(d: StatsDive): { cc: string | null; name: string } | null {
-  if (d.siteCountry && /^[A-Z]{2}$/i.test(d.siteCountry)) {
-    const cc = d.siteCountry.toUpperCase();
-    return { cc, name: countryName(cc) ?? cc };
-  }
+  const named = regionCountry(d.siteRegion, d.siteCountry);
+  if (named) return { cc: named, name: countryName(named) ?? named };
   const lat = d.lat ?? d.siteLat;
   const lon = d.lon ?? d.siteLon;
   if (lat !== null && lon !== null) {
-    const key = `${lat.toFixed(1)},${lon.toFixed(1)}`;
-    let cc = gpsCountry.get(key);
-    if (cc === undefined) {
-      cc = nearestCatalog({ lat, lon }, 5, 150).find((n) => n.item.cc)?.item.cc ?? null;
-      gpsCountry.set(key, cc);
-    }
+    const cc = gpsCountry(lat, lon);
     if (cc) return { cc, name: countryName(cc) ?? cc };
   }
   const tail = (d.siteCountry ?? d.siteRegion)?.split(',').pop()?.trim();
-  if (!tail) return null;
-  const cc = countryCodeByName(tail);
-  return cc ? { cc, name: countryName(cc) ?? tail } : { cc: null, name: tail };
+  return tail ? { cc: null, name: tail } : null;
 }
 
 const DAY = 86400000;

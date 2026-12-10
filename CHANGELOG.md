@@ -7,6 +7,16 @@ https://davit-futures.github.io/SafetyStop/#wersje
 
 Numeracja: `1.1.x` = build APK 1.1.0 + aktualizacje w tle (x). Pierwsze buildy miały domyślny numer 1.0.0 z szablonu, dlatego 0.2.0 jest późniejsza.
 
+## 1.6.32 — Wybór miejsca ustawia GPS, filtry w Logbooku
+
+_2026-12-10 · aktualizacja w tle_
+
+- Wybór miejsca z bazy w nurkowaniu ustawia też jego GPS, gdy dotychczasowy GPS był w innym miejscu (ponad 10 km). GPS wpisany ręcznie albo ze zdjęcia zmieniam dopiero po pytaniu
+- Import z DiveCloud/DiverLog+: GPS w innym kraju niż podany w pliku (np. Yolanda Reef w Egipcie z GPS w USA) jest pomijany, a miejsce bierze GPS z bazy miejsc
+- Nurkowanie z GPS w innym kraju niż kraj miejsca pokazuje ostrzeżenie; stuknięcie otwiera wyszukiwarkę z nazwą miejsca
+- Kraj nurkowania na liście bierze się najpierw z kraju miejsca, a dopiero potem z GPS
+- Logbook: filtry Kraj, Rok i Zegarek (z liczbą nurkowań), łączą się z filtrem „bez GPS”
+
 ## 1.6.31 — Small Maagiri pod lokalną nazwą
 
 _2026-12-10 · aktualizacja w tle_

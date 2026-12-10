@@ -39,7 +39,15 @@ launch; sleep 20; snap boot-3; stop
 endlog
 
 log "Sample logbook"
-DB=/data/data/$PKG/files/SQLite
+adb shell pidof $PKG || echo "app not running"
+adb shell find /data/data/$PKG /data/user/0/$PKG -maxdepth 3 2>/dev/null | head -50
+adb logcat -d -b crash | tail -60
+adb shell getprop ro.product.cpu.abilist
+DBFILE=$(adb shell find /data/data/$PKG -name safetystop.db 2>/dev/null | tr -d '\r' | head -1)
+DB=${DBFILE%/safetystop.db}
+[ -n "$DBFILE" ] || DB=/data/data/$PKG/files/SQLite
+echo "DB dir: $DB"
+adb shell mkdir -p $DB
 adb shell ls -la $DB
 adb push build/seed.db /data/local/tmp/seed.db
 adb shell "cp /data/local/tmp/seed.db $DB/safetystop.db && rm -f $DB/safetystop.db-wal $DB/safetystop.db-shm && chown \$(stat -c %u:%g $DB) $DB/safetystop.db && chmod 660 $DB/safetystop.db && restorecon $DB/safetystop.db"

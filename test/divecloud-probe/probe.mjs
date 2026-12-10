@@ -31,7 +31,10 @@ try {
   await page.goto('https://divecloud.net/login', { waitUntil: 'domcontentloaded' });
   const pw = page.locator('input[type=password]').first();
   await pw.waitFor({ timeout: 30000 });
-  const user = page.locator('input[type=email], input[name*=mail i], input[name*=user i], input[id*=mail i], input[id*=user i]').first();
+  log('Login inputs: ' + (await page.$$eval('input', (es) => es.map((e) => `${e.type}#${e.id}[${e.name}]${e.offsetParent ? '' : '(hidden)'}`).join(', '))));
+  if (!email || !password) throw new Error('Secrets DIVECLOUD_EMAIL / DIVECLOUD_PASSWORD are not set');
+  const form = pw.locator('xpath=ancestor::form[1]');
+  const user = ((await form.count()) ? form : page).locator('input:visible:not([type=password]):not([type=hidden]):not([type=submit]):not([type=checkbox]):not([type=button])').first();
   await user.fill(email);
   await pw.fill(password);
   await Promise.all([page.waitForLoadState('networkidle').catch(() => {}), pw.press('Enter')]);

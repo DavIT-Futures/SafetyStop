@@ -86,7 +86,18 @@ try {
     }
     return out;
   });
-  for (const c of code) log('SCRIPT ' + scrub(c.replace(/\s+/g, ' ')));
+  void code;
+
+  // The site's own download code and its globals.
+  const dlCode = await page.evaluate(() => {
+    const t = [...document.querySelectorAll('script:not([src])')].map((s) => s.textContent).join('\n');
+    const out = [];
+    for (const m of t.matchAll(/download\.py|sendDownloadCommand\s*=|function sendDownloadCommand/g)) out.push(t.slice(Math.max(0, m.index - 1500), m.index + 2500));
+    return out;
+  });
+  for (const c of dlCode) log('DLCODE ' + scrub(c.replace(/\s+/g, ' ')));
+  const g = await page.evaluate(() => ({ uri: window.strDiveCloudUri, path: window.arrPathMapping, user: typeof window.strUserId, sess: typeof window.strSessionId, dev: window.strDeviceId ? 'set' : 'none' }));
+  log('Globals: ' + scrub(JSON.stringify(g)));
 
   // 2) One download by hand: Options of the first row, then Download.
   const first = page.locator('li[name$=".zxu"]').first();

@@ -9,6 +9,9 @@ on:
     branches: ['claude/**']
     paths: ['test/screenshots/**', '.github/workflows/screenshots.yml']
 
+permissions:
+  contents: write
+
 jobs:
   shots:
     runs-on: ubuntu-latest
@@ -50,6 +53,17 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: bash test/screenshots/shoot.sh
+
+      - name: Commit screenshots
+        if: always()
+        run: |
+          pip install --quiet pillow
+          python3 test/screenshots/pack.py
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A assets/screens test/screenshots/out
+          git commit -q -m "Zrzuty ekranu aplikacji (workflow Screenshots)" || exit 0
+          git pull -q --rebase origin "$GITHUB_REF_NAME" && git push -q origin "HEAD:$GITHUB_REF_NAME"
 
       - uses: actions/upload-artifact@v4
         if: always()

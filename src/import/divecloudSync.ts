@@ -21,7 +21,7 @@ export const HOOK_JS = String.raw`(function(){
   if (window.__ssHooked) return; window.__ssHooked = true;
   function post(o){ try { window.ReactNativeWebView.postMessage(JSON.stringify(o)); } catch(e){} }
   function useful(t){ return typeof t === 'string' && t.length > 20 && t.length < 8000000 && /lat/i.test(t) && /(lon|lng)/i.test(t); }
-  function isDl(s){ return /download|\.zxu|\.zip|dlog|getfile|export|attachment/i.test(String(s || '')); }
+  function isDl(s){ s = String(s || ''); return /download|\.zxu|\.zip|dlog|getfile|export|attachment/i.test(s) && !/preview|thumb|detail|\.(png|jpe?g|gif)(\?|$)/i.test(s); }
   function ser(b){
     try {
       if (b == null) return '';
@@ -161,10 +161,23 @@ export const HOOK_JS = String.raw`(function(){
         .then(function(files){ if (!isZxu(files)) throw new Error('not zxu: ' + (files[0] ? files[0].text.slice(0, 60).replace(/\s+/g, ' ') : '')); way = i; return { name: name, via: urls[i], files: files }; })
         .catch(function(e){ tried.push(urls[i] + ' → ' + (e && e.message || e)); throw e; });
     }
+    // The site's own download (as its Options → Download does): download.py with the session the page holds.
+    function site(){
+      var w = window;
+      if (!w.strSessionId || !w.strUserId) return Promise.reject(new Error('no session'));
+      var li = rows().filter(function(x){ return x.getAttribute('name') === name; })[0];
+      var duid = (li && li.getAttribute('duid')) || name.replace(/\.zxu$/i, '');
+      var folder = (w.arrPathMapping && w.arrPathMapping.length ? w.arrPathMapping : ['ALL']).join('/');
+      var u = location.origin + '/download.py?FOLDER=' + folder + '&DUID=' + duid + '&FILENAME=' + duid + '.zxu&EML=' + w.strUserId + '&SESSION=' + w.strSessionId + '&DEVICE_ID=' + (w.strDeviceId || '');
+      return rawFetch(u, { credentials: 'include' })
+        .then(function(r){ if (!r.ok) throw new Error(String(r.status)); return asFiles(r); })
+        .then(function(files){ if (!isZxu(files)) throw new Error('not zxu: ' + (files[0] ? files[0].text.slice(0, 80).replace(/\s+/g, ' ') : '')); way = 'site'; return { name: name, via: 'download.py', files: files }; })
+        .catch(function(e){ tried.push('download.py → ' + (e && e.message || e)); throw e; });
+    }
     var order = [];
     if (typeof way === 'number' && way < urls.length) order.push(way);
-    if (way !== 'learned') for (var k = 0; k < urls.length; k++) if (order.indexOf(k) < 0) order.push(k);
-    var p = Promise.reject(new Error('start'));
+    if (way !== 'learned' && way !== 'site') for (var k = 0; k < urls.length; k++) if (order.indexOf(k) < 0) order.push(k);
+    var p = way === 'learned' ? Promise.reject(new Error('start')) : site();
     order.forEach(function(i){ p = p.catch(function(){ return direct(i); }); });
     return p.catch(function(){ return viaLearned(); });
   }

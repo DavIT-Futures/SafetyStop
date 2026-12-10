@@ -11,6 +11,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 jobs:
   shots:
@@ -75,6 +76,8 @@ jobs:
           git add -A assets/screens test/screenshots/out
           git commit -q -m "Zrzuty ekranu aplikacji (workflow Screenshots)" || exit 0
           git pull -q --rebase --autostash origin "$GITHUB_REF_NAME" && git push -q origin "HEAD:$GITHUB_REF_NAME"
+          # A push made with GITHUB_TOKEN starts no workflows: rebuild the website by hand.
+          if [ "$GITHUB_REF_NAME" = main ]; then GH_TOKEN=${{ github.token }} gh workflow run site.yml --ref main; fi
 
       - uses: actions/upload-artifact@v4
         if: always()

@@ -7,6 +7,15 @@ https://davit-futures.github.io/SafetyStop/#wersje
 
 Numeracja: `1.1.x` = build APK 1.1.0 + aktualizacje w tle (x). Pierwsze buildy miały domyślny numer 1.0.0 z szablonu, dlatego 0.2.0 jest późniejsza.
 
+## 1.6.30 — DiveCloud: zaloguj się raz i czekaj
+
+_2026-12-10 · aktualizacja w tle_
+
+- Po zalogowaniu strona DiveCloud chowa się, a import rusza sam, gdy lista nurkowań się wczyta
+- Logowanie zapamiętane tylko na tym telefonie (bezpieczny magazyn Androida): następnym razem aplikacja loguje się sama, z opcją „Zapomnij”
+- Zapis pokazuje „X/58 zapisane nurkowania” z paskiem, a na końcu „Wszystkie nurkowania zapisane. Jeszcze chwila”
+- Sprawdzone na prawdziwym koncie: automatyczne logowanie i 58 plików pobranych w około 5 sekund
+
 ## 1.6.29 — Maagiri w bazie miejsc
 
 _2026-12-10 · aktualizacja w tle_

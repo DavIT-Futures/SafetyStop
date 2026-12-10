@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
+import * as SecureStore from 'expo-secure-store';
 import { router } from 'expo-router';
 import { ComponentType, Ref, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -41,6 +42,7 @@ type WebViewProps = {
   onLoadStart?: () => void;
   onShouldStartLoadWithRequest?: (e: { url: string; isTopFrame?: boolean }) => boolean;
   onLoadEnd?: () => void;
+  onNavigationStateChange?: (e: { url: string; loading?: boolean }) => void;
   sharedCookiesEnabled?: boolean;
   thirdPartyCookiesEnabled?: boolean;
   setSupportMultipleWindows?: boolean;
@@ -48,6 +50,9 @@ type WebViewProps = {
 const WebView = RNWebView as unknown as ComponentType<WebViewProps>;
 
 const MAX_FETCH = 600;
+/** DiveCloud login kept on this phone (Android keystore), filled in next time. */
+const LOGIN_KEY = 'divecloud.login';
+const isLoginUrl = (url: string) => /login|sign.?in|sign.?up|register|forgot|password/i.test(url);
 /** Files downloaded at the same time (and pages read while browsing): fast, but polite to the site. */
 const FILES_AT_ONCE = 6;
 const PAGES_AT_ONCE = 4;
@@ -70,6 +75,19 @@ export default function DiveCloudScreen() {
   const [needForm, setNeedForm] = useState(false);
   /** Any DiveCloud page other than login / sign-up means the user is logged in. */
   const [loggedIn, setLoggedIn] = useState(false);
+  const [showSite, setShowSite] = useState(false);
+  const [saved, setSaved] = useState<{ email: string; password: string } | null>(() => {
+    try {
+      const v = SecureStore.getItem(LOGIN_KEY);
+      return v ? JSON.parse(v) : null;
+    } catch {
+      return null;
+    }
+  });
+  const typed = useRef<{ email: string; password: string } | null>(null);
+  const autoLogin = useRef(false);
+  const autoStarted = useRef(false);
+  const url = useRef('');
   const fileQueue = useRef<CloudFile[]>([]);
   const inflight = useRef(0);
   const pendingAdd = useRef<DiveCloudDive[]>([]);
@@ -156,6 +174,11 @@ export default function DiveCloudScreen() {
     try {
       msg = JSON.parse(e.nativeEvent.data);
     } catch {
+      return;
+    }
+    if (msg.type === 'cred') {
+      const c = msg as unknown as { email: string; password: string };
+      typed.current = { email: c.email, password: c.password };
       return;
     }
     if (msg.type === 'files') {
@@ -259,7 +282,6 @@ export default function DiveCloudScreen() {
     }
     if (msg.type === 'page') {
       diag('DIVECLOUD', `Page ${msg.url}`);
-      if (msg.url && /divecloud\.net/i.test(msg.url)) setLoggedIn(!/login|sign.?in|sign.?up|register|forgot|password/i.test(msg.url));
       const d = msg.html ? diveFromPage(msg.html, msg.url ?? '') : null;
       if (d) add([d]);
       enqueue(candidateLinks(msg.links ?? []));
@@ -306,7 +328,6 @@ export default function DiveCloudScreen() {
     [found, clock.data, devices.data],
   );
   const matched = plan.matches;
-  const withGps = matched.filter((m) => m.dive.lat !== null).length;
   const ownNew = plan.allOwn ? [...plan.other.values()].reduce((n, l) => n + l.length, 0) : plan.ownSerial !== null ? (plan.other.get(plan.ownSerial)?.length ?? 0) : 0;
   const addOther = [...plan.other.values()].reduce((n, l) => n + l.length, 0) - ownNew;
   const addNew = plan.addOwn.length + ownNew;
@@ -362,20 +383,52 @@ export default function DiveCloudScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [finished, plan]);
 
+  // Logged in: keep the login on the phone (only now, so a typo is never saved).
+  useEffect(() => {
+    if (!loggedIn || !typed.current) return;
+    const c = typed.current;
+    typed.current = null;
+    SecureStore.setItemAsync(LOGIN_KEY, JSON.stringify(c))
+      .then(() => setSaved(c))
+      .catch((e: Error) => diag('DIVECLOUD', `Login not kept: ${e.message}`));
+  }, [loggedIn]);
+
+  // Logged in and the list is there: start on its own, nothing to tap.
+  useEffect(() => {
+    if (!loggedIn || !mine.length || autoStarted.current || crawling || saving) return;
+    autoStarted.current = true;
+    diag('DIVECLOUD', `Auto start: ${mine.length} files on the list`);
+    setTimeout(startCrawl, 500);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loggedIn, mine.length]);
+
+  // Logged in but somewhere else than the file list: open it.
+  useEffect(() => {
+    if (!loggedIn || mine.length) return;
+    const t = setTimeout(() => {
+      if (!mine.length && !/\/files/i.test(url.current)) web.current?.injectJavaScript(`location.href = 'https://divecloud.net/files'; true;`);
+    }, 6000);
+    return () => clearTimeout(t);
+  }, [loggedIn, mine.length]);
+
   if (progress || result) {
-    const remaining = progress ? Math.max(0, progress.total - progress.done) : 0;
+    const allSaved = !!progress && progress.total > 0 && progress.done >= progress.total;
     const pct = progress && progress.total ? progress.done / progress.total : 1;
     const rest = result ? result.groups.reduce((n, g) => n + g.ids.length, 0) : 0;
     return (
       <View style={[styles.screen, styles.center]}>
         {progress ? (
           <>
-            <Text style={styles.bigNumber}>{remaining}</Text>
-            <Text style={styles.bigLabel}>{tr('nurkowań do zapisania')}</Text>
+            <Text style={styles.bigNumber}>{`${Math.min(progress.done, progress.total)}/${progress.total}`}</Text>
+            <Text style={styles.bigLabel}>{tr('Zapisane nurkowania')}</Text>
             <View style={styles.bar}>
               <View style={[styles.barFill, { width: `${Math.round(pct * 100)}%` }]} />
             </View>
-            <Text style={styles.phase}>{progress.phase}</Text>
+            {allSaved ? <Text style={styles.doneLine}>{tr('Wszystkie nurkowania zapisane. Jeszcze chwila:')}</Text> : null}
+            <View style={styles.row}>
+              <ActivityIndicator color={colors.accent} />
+              <Text style={styles.phase}>{progress.phase}</Text>
+            </View>
             <Text style={styles.hint}>{tr('Nie zamykaj aplikacji. Przed zapisem zrobiłem kopię logbooka.')}</Text>
           </>
         ) : result ? (
@@ -425,57 +478,93 @@ export default function DiveCloudScreen() {
     );
   }
 
+  const working = fileRun && fileRun.done < fileRun.total;
+  const statusTitle = needForm
+    ? tr('Pobierz jedno nurkowanie ręcznie')
+    : working
+      ? tr('Pobieram nurkowania {done} z {total}', { done: fileRun.done, total: fileRun.total })
+      : crawl && crawl.done < crawl.total
+        ? tr('Przeglądam strony {done}/{total}…', { done: crawl.done, total: crawl.total })
+        : mine.length
+          ? tr('Nurkowań na liście: {length}', { length: mine.length })
+          : tr('Szukam listy nurkowań…');
+  const overlay = loggedIn && !showSite && !needForm;
+
   return (
     <View style={styles.screen}>
-      <WebView
-        ref={web}
-        source={{ uri: DIVECLOUD_START }}
-        style={styles.web}
-        injectedJavaScriptBeforeContentLoaded={HOOK_JS}
-        injectedJavaScript={SCAN_JS}
-        onMessage={onMessage}
-        onLoadStart={() => setLoading(true)}
-        onShouldStartLoadWithRequest={(e) => {
-          if (!isDownloadUrl(e.url)) return true;
-          // A file download: the WebView cannot hand it to us, so fetch it in the page instead.
-          diag('DIVECLOUD', `Download navigation: ${e.url}`);
-          web.current?.injectJavaScript(`window.__ssFetchFile && window.__ssFetchFile(${JSON.stringify(e.url)}); true;`);
-          return false;
-        }}
-        onLoadEnd={() => setLoading(false)}
-        sharedCookiesEnabled
-        thirdPartyCookiesEnabled
-        setSupportMultipleWindows={false}
-      />
-      <View style={styles.panel}>
-        <View style={styles.row}>
-          <Pressable onPress={() => web.current?.goBack()} hitSlop={10}>
-            <Ionicons name="arrow-back" size={22} color={colors.text} />
-          </Pressable>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.title}>
-              {found.size
-                ? tr('Pobrane: {size} · pasuje: {length} ({withGps} z GPS) · nowe: {length2}{v}', { size: found.size, length: matched.length, withGps, length2: addNew, v: (addOther ? tr(' · inne zegarki: {addOther}', { addOther }) : '') + (plan.inTrash ? tr(' · w koszu (pominięte): {inTrash}', { inTrash: plan.inTrash }) : '') })
-                : loggedIn
-                  ? tr('Zalogowano do DiveCloud')
-                  : tr('Zaloguj się do DiveCloud')}
-            </Text>
-            <Text style={styles.hint}>
-              {needForm
-                ? tr('Pobierz jedno dowolne nurkowanie ręcznie (Options przy nurkowaniu → Download). Potem reszta pobierze się sama.')
-                : fileRun && fileRun.done < fileRun.total
-                  ? tr('Pobieram nurkowania {done}/{total}…', { done: fileRun.done, total: fileRun.total })
-                  : crawl && crawl.done < crawl.total
-                    ? tr('Przeglądam strony {done}/{total}…', { done: crawl.done, total: crawl.total })
-                    : mine.length
-                      ? tr('Na liście {length} nurkowań ({join}). Stuknij „Importuj wszystkie nurkowania”.', { length: mine.length, join: serialCounts.map(([s, n]) => tr('zegarek {s}: {n}', { s, n })).join(', ') })
-                      : loggedIn
-                        ? tr('Otwórz listę swoich nurkowań i stuknij „Importuj wszystkie nurkowania”.')
-                        : tr('Zaloguj się kontem DiverLog+, otwórz listę nurkowań i stuknij „Importuj wszystkie nurkowania”. Hasło wpisujesz tylko na stronie DiveCloud.')}
-            </Text>
+      <View style={{ flex: 1 }}>
+        <WebView
+          ref={web}
+          source={{ uri: DIVECLOUD_START }}
+          style={styles.web}
+          injectedJavaScriptBeforeContentLoaded={HOOK_JS}
+          injectedJavaScript={SCAN_JS}
+          onMessage={onMessage}
+          onLoadStart={() => setLoading(true)}
+          onNavigationStateChange={(e) => {
+            url.current = e.url;
+            if (/divecloud\.net/i.test(e.url)) setLoggedIn(!isLoginUrl(e.url));
+          }}
+          onShouldStartLoadWithRequest={(e) => {
+            if (!isDownloadUrl(e.url)) return true;
+            // A file download: the WebView cannot hand it to us, so fetch it in the page instead.
+            diag('DIVECLOUD', `Download navigation: ${e.url}`);
+            web.current?.injectJavaScript(`window.__ssFetchFile && window.__ssFetchFile(${JSON.stringify(e.url)}); true;`);
+            return false;
+          }}
+          onLoadEnd={() => {
+            setLoading(false);
+            // The login kept from last time: filled in once (if it fails, the user types it again).
+            if (saved && !autoLogin.current && isLoginUrl(url.current || DIVECLOUD_START)) {
+              autoLogin.current = true;
+              diag('DIVECLOUD', 'Logging in with the kept login');
+              web.current?.injectJavaScript(`window.__ssLogin && window.__ssLogin(${JSON.stringify(saved.email)}, ${JSON.stringify(saved.password)}); true;`);
+            }
+          }}
+          sharedCookiesEnabled
+          thirdPartyCookiesEnabled
+          setSupportMultipleWindows={false}
+        />
+        {overlay ? (
+          <View style={[StyleSheet.absoluteFill, styles.overlay]}>
+            <Ionicons name="cloud-done-outline" size={56} color={colors.accent} />
+            <Text style={styles.doneTitle}>{tr('Zalogowano do DiveCloud')}</Text>
+            <Text style={styles.doneLine}>{statusTitle}</Text>
+            {working ? (
+              <View style={styles.bar}>
+                <View style={[styles.barFill, { width: `${Math.round((fileRun.done / Math.max(1, fileRun.total)) * 100)}%` }]} />
+              </View>
+            ) : null}
+            {mine.length && !working ? <Text style={styles.hint}>{serialCounts.map(([s, n]) => tr('zegarek {s}: {n}', { s, n })).join(', ')}</Text> : null}
+            {fileRun?.failed ? <Text style={styles.hint}>{tr('Nieudane: {failed}', { failed: fileRun.failed })}</Text> : null}
+            {loading || crawling || saving || !mine.length ? <ActivityIndicator color={colors.accent} /> : null}
+            <Pressable onPress={() => setShowSite(true)} hitSlop={10}>
+              <Text style={styles.link}>{tr('Pokaż stronę DiveCloud')}</Text>
+            </Pressable>
           </View>
-          {loading || crawling ? <ActivityIndicator color={colors.accent} /> : null}
-        </View>
+        ) : null}
+      </View>
+      <View style={styles.panel}>
+        {overlay ? null : (
+          <View style={styles.row}>
+            <Pressable onPress={() => web.current?.goBack()} hitSlop={10}>
+              <Ionicons name="arrow-back" size={22} color={colors.text} />
+            </Pressable>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.title}>{loggedIn ? statusTitle : tr('Zaloguj się do DiveCloud')}</Text>
+              <Text style={styles.hint}>
+                {needForm
+                  ? tr('Przy dowolnym nurkowaniu stuknij Options → Download. Potem reszta pobierze się sama.')
+                  : loggedIn
+                    ? tr('Import rusza sam, gdy lista nurkowań się wczyta.')
+                    : saved
+                      ? tr('Loguję zapamiętanym kontem {email}…', { email: saved.email })
+                      : tr('Konto DiverLog+. Dane logowania zapamiętam tylko na tym telefonie, następnym razem zaloguję sam.')}
+              </Text>
+            </View>
+            {loading || crawling ? <ActivityIndicator color={colors.accent} /> : null}
+          </View>
+        )}
         <Button
           title={crawling ? tr('Pobieram…') : tr('Importuj wszystkie nurkowania')}
           icon="cloud-download-outline"
@@ -483,6 +572,17 @@ export default function DiveCloudScreen() {
           disabled={crawling || saving}
           loading={crawling || saving}
         />
+        {saved && !loggedIn ? (
+          <Pressable
+            onPress={() => {
+              SecureStore.deleteItemAsync(LOGIN_KEY).catch(() => {});
+              setSaved(null);
+            }}
+            hitSlop={10}
+          >
+            <Text style={[styles.link, { textAlign: 'center' }]}>{tr('Zapomnij zapamiętane logowanie')}</Text>
+          </Pressable>
+        ) : null}
       </View>
     </View>
   );
@@ -497,11 +597,13 @@ const styles = StyleSheet.create({
   hint: { color: colors.muted, fontSize: 12, lineHeight: 16 },
   buttons: { flexDirection: 'row', gap: space.s },
   center: { alignItems: 'center', justifyContent: 'center', padding: space.xl, gap: space.m },
-  bigNumber: { color: colors.accent, fontSize: 96, fontWeight: '800', lineHeight: 104, fontVariant: ['tabular-nums'] },
+  bigNumber: { color: colors.accent, fontSize: 64, fontWeight: '800', lineHeight: 72, fontVariant: ['tabular-nums'] },
   bigLabel: { color: colors.text, fontSize: 16 },
   bar: { alignSelf: 'stretch', height: 8, borderRadius: 4, backgroundColor: colors.surfaceAlt, overflow: 'hidden', marginTop: space.m },
   barFill: { height: 8, backgroundColor: colors.accent },
   phase: { color: colors.muted, fontSize: 14, textAlign: 'center' },
+  overlay: { backgroundColor: colors.background, alignItems: 'center', justifyContent: 'center', padding: space.xl, gap: space.m },
+  link: { color: colors.accent, fontSize: 13, fontWeight: '600' },
   doneTitle: { color: colors.text, fontSize: 22, fontWeight: '800' },
   doneLine: { color: colors.text, fontSize: 15, textAlign: 'center', lineHeight: 21 },
   offsetBox: { alignSelf: 'stretch', gap: space.m, backgroundColor: colors.surface, borderRadius: 12, padding: space.l, borderWidth: 1, borderColor: colors.border },

@@ -35,9 +35,17 @@ try {
   if (!email || !password) throw new Error('Secrets DIVECLOUD_EMAIL / DIVECLOUD_PASSWORD are not set');
   const form = pw.locator('xpath=ancestor::form[1]');
   const user = ((await form.count()) ? form : page).locator('input:visible:not([type=password]):not([type=hidden]):not([type=submit]):not([type=checkbox]):not([type=button])').first();
+  log('Login form: ' + scrub(cut(await page.evaluate(() => { const p = document.getElementById('PASS'); const f = (p && (p.form || p.closest('div,table'))); return f ? f.outerHTML.replace(/value="[^"]*"/g, 'value=""') : ''; }), 3000)));
+  log('Login scripts: ' + scrub(cut(await page.evaluate(() => { const t = [...document.querySelectorAll('script:not([src])')].map((x) => x.textContent).join('\n'); const out = []; for (const m of t.matchAll(/PASS|keypress|keyup|keydown|login\s*\(|doLogin|function\s+\w*[Ll]ogin/g)) { out.push(t.slice(Math.max(0, m.index - 200), m.index + 600)); if (out.length > 6) break; } return out.join(' ;; '); }), 4000)));
+  // Typing reports the login to the app (cred), then the app's own auto login submits it.
   await user.fill(email);
   await pw.fill(password);
-  await Promise.all([page.waitForLoadState('networkidle').catch(() => {}), pw.press('Enter')]);
+  const cred = (await page.evaluate(() => window.__posts.map((x) => JSON.parse(x)).filter((x) => x.type === 'cred'))).pop();
+  log(`Login reported to the app: ${cred && cred.email === email && cred.password === password ? 'yes' : 'NO'}`);
+  const submitted = await page.evaluate(([e, p]) => window.__ssLogin(e, p), [email, password]);
+  log(`App auto login (__ssLogin) submitted: ${submitted}`);
+  await page.waitForURL((u) => !/login/i.test(String(u)), { timeout: 30000 }).catch(() => log('Still on the login page after __ssLogin'));
+  await page.waitForLoadState('networkidle').catch(() => {});
   await page.waitForTimeout(5000);
   log(`After login: ${page.url()} title=${await page.title()}`);
   record = true;
@@ -70,10 +78,18 @@ try {
     }
     if (ok[0]) log(`  first file: ${ok[0].files.length} part(s), header ${cut(ok[0].files[0].text.split(/\r?\n/)[0], 80)}`);
   };
-  await posts();
   // 1) The app's one button, as on the phone.
-  await page.evaluate(SCAN);
+  await page.waitForTimeout(3000);
+  const listed = (await posts()).filter((p) => p.type === 'files');
+  log(`Files reported by the page on its own: ${listed.length ? listed[listed.length - 1].items.length : 0}`);
+  void SCAN;
+  const t0 = Date.now();
   await page.evaluate(() => window.__ssStartAll([], 6));
+  for (let i = 0; i < 60; i++) {
+    await page.waitForTimeout(1000);
+    if (await page.evaluate(() => window.__posts.some((x) => x.includes('"zxuEnd"')))) break;
+  }
+  log(`Download time: ${((Date.now() - t0) / 1000).toFixed(1)} s`);
   await page.waitForTimeout(25000);
   summarize(await posts(), 'Import all (no manual download)');
   log('Learned template: ' + cut(scrub(JSON.stringify(await page.evaluate(() => window.__ssDl || null))), 500));
@@ -103,28 +119,6 @@ try {
   const g = await page.evaluate(() => ({ uri: window.strDiveCloudUri, path: window.arrPathMapping, user: typeof window.strUserId, sess: typeof window.strSessionId, dev: window.strDeviceId ? 'set' : 'none' }));
   log('Globals: ' + scrub(JSON.stringify(g)));
 
-  // 2) One download by hand: Options of the first row, then Download.
-  const first = page.locator('li[name$=".zxu"]').first();
-  const before = reqs.length;
-  const dl = page.waitForEvent('download', { timeout: 20000 }).catch(() => null);
-  const opt = first.locator('a.menu-options').first();
-  if (await opt.count()) { await opt.click().catch((e) => log('options click: ' + e.message)); await page.waitForTimeout(1500); }
-  else log('No Options element in the first row');
-  log('Visible after Options: ' + scrub(cut(await page.evaluate(() => [...document.querySelectorAll('#opt_download, a[href="#download"]')].map((e) => e.id + ':' + (e.offsetParent ? 'visible' : 'hidden') + ':' + e.closest('ul,div')?.className).join(' ; ')), 500)));
-  const d = page.locator('#opt_download').first();
-  if (await d.count()) await d.click({ force: true }).catch((e) => log('download click: ' + e.message));
-  else log('No Download element');
-  const file = await dl;
-  await page.waitForTimeout(4000);
-  log(`Manual download: ${file ? 'browser download ' + file.suggestedFilename() + ' from ' + scrub(file.url()) : 'no browser download event'}`);
-  log('Requests during manual download: ' + cut(reqs.slice(before).join(' ;; '), 2500));
-  summarize(await posts(), 'Messages after manual download');
-  log('Learned template now: ' + cut(scrub(JSON.stringify(await page.evaluate(() => window.__ssDl || null))), 500));
-
-  // 3) Import again with what was learned.
-  await page.evaluate(() => window.__ssStartAll([], 6));
-  await page.waitForTimeout(40000);
-  summarize(await posts(), 'Import all (after manual download)');
 } catch (e) {
   log('FAILED: ' + scrub(e.stack || e));
 } finally {

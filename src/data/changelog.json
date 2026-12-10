@@ -1,6 +1,26 @@
 {
-  "current": "1.6.29",
+  "current": "1.6.30",
   "releases": [
+    {
+      "version": "1.6.30",
+      "date": "2026-12-10",
+      "kind": "update",
+      "title": "DiveCloud: zaloguj się raz i czekaj",
+      "features": [
+        "Po zalogowaniu strona DiveCloud chowa się, a import rusza sam, gdy lista nurkowań się wczyta",
+        "Logowanie zapamiętane tylko na tym telefonie (bezpieczny magazyn Androida): następnym razem aplikacja loguje się sama, z opcją „Zapomnij”",
+        "Zapis pokazuje „X/58 zapisane nurkowania” z paskiem, a na końcu „Wszystkie nurkowania zapisane. Jeszcze chwila”",
+        "Sprawdzone na prawdziwym koncie: automatyczne logowanie i 58 plików pobranych w około 5 sekund"
+      ],
+      "title_en": "DiveCloud: log in once and wait",
+      "features_en": [
+        "After logging in the DiveCloud page hides and the import starts by itself once the dive list loads",
+        "The login is kept only on this phone (Android secure storage): next time the app logs in by itself, with a “Forget” option",
+        "Saving shows “X/58 dives saved” with a bar, then “All dives saved. One more moment”",
+        "Tested on a real account: automatic login and 58 files downloaded in about 5 seconds"
+      ],
+      "commits": []
+    },
     {
       "version": "1.6.29",
       "date": "2026-12-10",

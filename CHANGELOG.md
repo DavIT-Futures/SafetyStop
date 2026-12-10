@@ -7,6 +7,13 @@ https://davit-futures.github.io/SafetyStop/#wersje
 
 Numeracja: `1.1.x` = build APK 1.1.0 + aktualizacje w tle (x). Pierwsze buildy miały domyślny numer 1.0.0 z szablonu, dlatego 0.2.0 jest późniejsza.
 
+## 1.6.12 — Liczby w kafelkach w jednej linii
+
+_2026-12-10 · aktualizacja w tle_
+
+- Wartości w kafelkach (np. przerwa „3 h 38 min”) zawsze mieszczą się w jednej linii, przy dużej czcionce telefonu czcionka się lekko zmniejsza
+- Strona projektu: zrzuty z realistycznymi profilami nurkowań (poszarpane dno, stopniowe wynurzanie, przystanek na 5 m)
+
 ## 1.6.11 — Przerwa powierzchniowa mieści się w kafelku
 
 _2026-12-10 · aktualizacja w tle_

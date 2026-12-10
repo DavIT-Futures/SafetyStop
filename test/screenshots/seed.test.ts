@@ -20,34 +20,65 @@ const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 214748364
 
 type Plan = { max: number; minutes: number; temp: number; fast?: boolean };
 
-/** A multilevel recreational profile: descent, a few levels, safety stop at 5 m. */
+/**
+ * A real-looking recreational profile, like a reef or wall dive logged by a
+ * wrist computer: fast descent with an overshoot, a jagged bottom that drifts
+ * shallower, a saw-tooth ascent along the reef, a wobbly safety stop at ~5 m
+ * and a quick final ascent. `fast` adds a couple of too-fast ascent bursts.
+ */
 function profile(p: Plan): RawSample[] {
-  const step = 10;
+  const step = 5;
   const total = p.minutes * 60;
   const out: RawSample[] = [];
-  const levels = [p.max, p.max * (0.75 + rnd() * 0.1), p.max * (0.5 + rnd() * 0.1), p.max * (0.35 + rnd() * 0.05)];
+  const descent = 60 + rnd() * 60;
+  const stopEnd = total - 30 - rnd() * 20;
+  const stopStart = stopEnd - (180 + rnd() * 60);
+  const shallowFrom = stopStart - (300 + rnd() * 240);
+  const deepEnd = descent + (shallowFrom - descent) * (0.25 + rnd() * 0.15);
+  // Slow undulations of the reef (a few sines) and a random walk on top.
+  const waves = Array.from({ length: 3 }, (_, i) => ({ a: (1.6 - i * 0.45) * (0.6 + rnd() * 0.6), per: (150 + rnd() * 250) / (i + 1), ph: rnd() * 6.3 }));
+  const bursts = p.fast ? [shallowFrom * (0.55 + rnd() * 0.1), stopStart - 20] : rnd() < 0.25 ? [stopStart - 20] : [];
+  let walk = 0;
+  let lift = 0;
   let d = 0;
   let pressure = 200 + Math.round(rnd() * 10);
-  const stopStart = total - 5 * 60;
   for (let t = 0; t <= total; t += step) {
+    walk = walk * 0.95 + (rnd() - 0.5) * 0.9;
+    const wave = waves.reduce((sum, w) => sum + w.a * Math.sin(t / w.per + w.ph), 0);
     let target: number;
-    if (t >= total - 60) target = 0;
-    else if (t >= stopStart) target = 5;
+    let up = 7;
+    if (t < descent) target = p.max * Math.min(1, t / descent) * 1.02;
+    else if (t < deepEnd) target = p.max - Math.abs(wave) * 1.5 - Math.abs(walk) * 1.2 - 0.4;
+    else if (t < shallowFrom) {
+      // Drifting up along the reef: from the deep part to ~9-12 m.
+      const k = (t - deepEnd) / (shallowFrom - deepEnd);
+      const top = Math.min(9 + Math.min(3, p.max * 0.1), p.max * 0.6);
+      target = p.max * 0.92 - (p.max * 0.92 - top) * Math.pow(k, 0.9) + wave + walk;
+    } else if (t < stopStart) {
+      const k = (t - shallowFrom) / (stopStart - shallowFrom);
+      const from = Math.min(10, p.max * 0.6);
+      target = from - (from - 5) * k + wave * 0.6 + walk * 0.6;
+    } else if (t < stopEnd) target = 5 + Math.sin(t / 23) * 0.35 + walk * 0.25;
     else {
-      const k = Math.min(levels.length - 1, Math.floor((t / stopStart) * levels.length));
-      target = levels[k];
+      target = 0;
+      up = 8;
     }
-    // Fast ascent warning on one dive: straight from the bottom to the stop.
-    const up = p.fast ? 13 : 6;
-    const rate = target > d ? 18 : up;
-    const delta = (rate * step) / 60;
-    d = target > d ? Math.min(target, d + delta) : Math.max(target, d - delta);
-    const depth = d > 1 ? Math.max(0, d + (rnd() - 0.5) * 0.2) : d;
-    pressure -= (depth / 10 + 1) * 0.28 * (0.9 + rnd() * 0.2);
+    if (bursts.some((bt) => t >= bt && t < bt + 25)) {
+      lift = Math.min(lift + 0.8, 4);
+      up = 13;
+    }
+    if (t < stopStart) target = Math.max(target - lift, 4);
+    const maxDown = (20 * step) / 60;
+    const maxUp = (up * step) / 60;
+    d = target > d ? Math.min(target, d + maxDown) : Math.max(target, d - maxUp);
+    d = Math.max(0, Math.min(d, p.max));
+    // Wrist movement and swell: small jitter on every sample.
+    const depth = t === 0 || d < 0.5 ? d : Math.max(0.3, d + (rnd() - 0.5) * (d > 4 ? 0.45 : 0.2));
+    pressure -= (depth / 10 + 1) * 0.14 * (0.9 + rnd() * 0.2);
     out.push({
       t,
       depth: Math.round(depth * 100) / 100,
-      temp: Math.round((p.temp + Math.max(0, 4 - depth / 4) * 0.4) * 10) / 10,
+      temp: Math.round((p.temp + Math.max(0, 6 - depth) * 0.15 + (rnd() - 0.5) * 0.2) * 10) / 10,
       ndl: depth > 6 ? Math.max(0, Math.round(99 - depth * 2.2 - t / 60)) * 60 : undefined,
       pressure0: Math.round(pressure),
     } as RawSample);

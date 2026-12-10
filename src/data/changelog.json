@@ -1,6 +1,22 @@
 {
-  "current": "1.6.11",
+  "current": "1.6.12",
   "releases": [
+    {
+      "version": "1.6.12",
+      "date": "2026-12-10",
+      "kind": "update",
+      "title": "Liczby w kafelkach w jednej linii",
+      "features": [
+        "Wartości w kafelkach (np. przerwa „3 h 38 min”) zawsze mieszczą się w jednej linii, przy dużej czcionce telefonu czcionka się lekko zmniejsza",
+        "Strona projektu: zrzuty z realistycznymi profilami nurkowań (poszarpane dno, stopniowe wynurzanie, przystanek na 5 m)"
+      ],
+      "title_en": "Tile numbers on one line",
+      "features_en": [
+        "Values in stat tiles (e.g. a “3 h 38 min” interval) always fit on one line; with a large phone font size the text shrinks slightly",
+        "Project website: screenshots with realistic dive profiles (jagged bottom, gradual ascent, 5 m stop)"
+      ],
+      "commits": []
+    },
     {
       "version": "1.6.11",
       "date": "2026-12-10",

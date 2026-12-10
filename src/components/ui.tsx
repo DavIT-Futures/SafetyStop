@@ -55,7 +55,7 @@ export function Button({
 export function Stat({ label, value, unit, tone }: { label: string; value: string; unit?: string; tone?: 'warning' | 'error' | 'dive' }) {
   return (
     <View style={styles.stat}>
-      <Text style={[styles.statValue, tone && { color: { warning: colors.warning, error: colors.error, dive: colors.dive }[tone] }]}>
+      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={[styles.statValue, tone && { color: { warning: colors.warning, error: colors.error, dive: colors.dive }[tone] }]}>
         {value}
         {unit ? <Text style={styles.statUnit}> {unit}</Text> : null}
       </Text>

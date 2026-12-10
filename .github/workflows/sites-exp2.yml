@@ -1,0 +1,30 @@
+name: Sites experiment 2
+on:
+  push:
+    branches: ['claude/sites-exp2']
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          Q='[out:json][timeout:180];(nwr["name"](4.05,73.30,4.75,73.75);); out center tags;'
+          for u in https://overpass-api.de/api/interpreter https://maps.mail.ru/osm/tools/overpass/api/interpreter https://overpass.kumi.systems/api/interpreter; do
+            curl -s -m 200 --data-urlencode "data=$Q" "$u" -o osm.json && python3 -c "import json;json.load(open('osm.json'))" && break; sleep 10; done
+          python3 - <<'PY' > probe.txt
+          import json
+          d=json.load(open('osm.json'))
+          for e in d['elements']:
+              t=e.get('tags',{});c=e.get('center',e)
+              if t.get('building') or t.get('highway') or t.get('shop') or t.get('amenity') or t.get('addr:street'): continue
+              print(e['type'][0]+str(e['id']), round(c['lat'],5), round(c['lon'],5), '|', t.get('name'), '|', t.get('name:en',''), '|', ';'.join(f'{k}={v}' for k,v in t.items() if k in('natural','place','seamark:type','sport','leisure','tourism','water','landuse')))
+          PY
+          for q in "Maagiri" "Maa Giri" "Kuda Maagiri" "Small Maagiri" "Maagiri Thila" "Shark Tank Hulhumale"; do
+            echo "== photon $q" >> probe.txt
+            curl -s -m 30 -G "https://photon.komoot.io/api/" --data-urlencode "q=$q" --data-urlencode "lat=4.2" --data-urlencode "lon=73.5" --data-urlencode "limit=5" | python3 -c "import json,sys;[print(f['properties'].get('name'),f['properties'].get('osm_key'),f['properties'].get('osm_value'),f['properties'].get('country'),f['geometry']['coordinates']) for f in json.load(sys.stdin).get('features',[])]" >> probe.txt 2>&1
+            sleep 2
+          done
+          git config user.name "DavIT-Futures"; git config user.email "37751291+DavIT-Futures@users.noreply.github.com"
+          git add -f probe.txt; git commit -m "probe"; git push origin HEAD:claude/sites-exp2

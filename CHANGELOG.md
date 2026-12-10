@@ -7,6 +7,15 @@ https://davit-futures.github.io/SafetyStop/#wersje
 
 Numeracja: `1.1.x` = build APK 1.1.0 + aktualizacje w tle (x). Pierwsze buildy miały domyślny numer 1.0.0 z szablonu, dlatego 0.2.0 jest późniejsza.
 
+## 1.6.28 — DiveCloud działa bez ręcznego kroku
+
+_2026-12-10 · aktualizacja w tle_
+
+- Pliki pobierane tak, jak robi to sama strona DiveCloud (download.py z zalogowaną sesją): sprawdzone na prawdziwym koncie, 58 z 58 plików
+- Bez ręcznego pobierania jednego nurkowania: jeden przycisk pobiera i zapisuje całą historię
+- Podgląd nurkowania na stronie nie jest już brany za pobieranie pliku
+- Nowy logbook z konta z kilkoma zegarkami: wszystkie nurkowania są widoczne od razu
+
 ## 1.6.27 — DiveCloud: pobieranie u nowych kont
 
 _2026-12-10 · aktualizacja w tle_

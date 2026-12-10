@@ -307,7 +307,7 @@ export default function DiveCloudScreen() {
   );
   const matched = plan.matches;
   const withGps = matched.filter((m) => m.dive.lat !== null).length;
-  const ownNew = plan.ownSerial !== null ? (plan.other.get(plan.ownSerial)?.length ?? 0) : 0;
+  const ownNew = plan.allOwn ? [...plan.other.values()].reduce((n, l) => n + l.length, 0) : plan.ownSerial !== null ? (plan.other.get(plan.ownSerial)?.length ?? 0) : 0;
   const addOther = [...plan.other.values()].reduce((n, l) => n + l.length, 0) - ownNew;
   const addNew = plan.addOwn.length + ownNew;
   const toSave = matched.length + addNew + addOther;

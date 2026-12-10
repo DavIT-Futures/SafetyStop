@@ -13,7 +13,7 @@ const out = [];
 const log = (s) => { console.log(s); out.push(s); };
 const cut = (s, n = 300) => String(s ?? '').replace(/\s+/g, ' ').slice(0, n);
 const email = process.env.DIVECLOUD_EMAIL, password = process.env.DIVECLOUD_PASSWORD;
-const scrub = (s) => String(s).split(password || '\u0000').join('***').split(email || '\u0000').join('***');
+const scrub = (s) => String(s).split(password || '\u0000').join('***').split(email || '\u0000').join('***').replace(/\/users\/[^/]+\/[^/]+\//g, '/users/<user>/').replace(/[a-z0-9]*gmailcom[a-z0-9]*/gi, '<user>');
 
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ acceptDownloads: true, userAgent: 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36' });
@@ -54,7 +54,7 @@ try {
   log(`List page: ${page.url()}`);
   const rows = await page.locator('li[name$=".zxu"]').count();
   log(`File rows (li[name$=".zxu"]): ${rows}`);
-  log('First row HTML: ' + cut(await page.locator('li[name$=".zxu"]').first().evaluate((e) => e.outerHTML).catch(() => ''), 2500));
+  log('First row HTML: ' + scrub(cut(await page.locator('li[name$=".zxu"]').first().evaluate((e) => e.outerHTML).catch(() => ''), 2500)));
   log('Elements mentioning download: ' + cut(await page.evaluate(() => [...document.querySelectorAll('*')].filter((e) => e.children.length < 3 && /download/i.test(e.outerHTML.slice(0, 400))).slice(0, 12).map((e) => e.outerHTML.slice(0, 300)).join(' ;; ')), 3000));
 
   const posts = async () => (await page.evaluate(() => window.__posts.splice(0))).map((s) => JSON.parse(s));
@@ -74,16 +74,31 @@ try {
   summarize(await posts(), 'Import all (no manual download)');
   log('Learned template: ' + cut(scrub(JSON.stringify(await page.evaluate(() => window.__ssDl || null))), 500));
 
+  // How the site downloads: the code around opt_download / #download in its scripts.
+  const code = await page.evaluate(async () => {
+    const parts = [...document.querySelectorAll('script')].map((s) => s.src ? fetch(s.src).then((r) => r.text()).then((t) => ['// ' + s.src, t]) : Promise.resolve(['// inline', s.textContent]));
+    const out = [];
+    for (const [name, t] of await Promise.all(parts)) {
+      for (const m of t.matchAll(/opt_download|#download|download(File|Dive|Zip|Selected)?\s*[:=(]|\.zxu|dl7download|getfile/gi)) {
+        out.push(name.slice(0, 120) + ' @' + m.index + ': ' + t.slice(Math.max(0, m.index - 500), m.index + 900));
+        if (out.length > 14) break;
+      }
+    }
+    return out;
+  });
+  for (const c of code) log('SCRIPT ' + scrub(c.replace(/\s+/g, ' ')));
+
   // 2) One download by hand: Options of the first row, then Download.
   const first = page.locator('li[name$=".zxu"]').first();
   const before = reqs.length;
   const dl = page.waitForEvent('download', { timeout: 20000 }).catch(() => null);
-  const opt = first.locator(':text-matches("options", "i"), [class*=option i], [title*=option i]').first();
+  const opt = first.locator('a.menu-options').first();
   if (await opt.count()) { await opt.click().catch((e) => log('options click: ' + e.message)); await page.waitForTimeout(1500); }
   else log('No Options element in the first row');
-  const d = page.locator(':text-matches("^\\\\s*download\\\\s*$", "i"):visible').first();
-  if (await d.count()) await d.click().catch((e) => log('download click: ' + e.message));
-  else log('No visible Download element');
+  log('Visible after Options: ' + scrub(cut(await page.evaluate(() => [...document.querySelectorAll('#opt_download, a[href="#download"]')].map((e) => e.id + ':' + (e.offsetParent ? 'visible' : 'hidden') + ':' + e.closest('ul,div')?.className).join(' ; ')), 500)));
+  const d = page.locator('#opt_download').first();
+  if (await d.count()) await d.click({ force: true }).catch((e) => log('download click: ' + e.message));
+  else log('No Download element');
   const file = await dl;
   await page.waitForTimeout(4000);
   log(`Manual download: ${file ? 'browser download ' + file.suggestedFilename() + ' from ' + scrub(file.url()) : 'no browser download event'}`);

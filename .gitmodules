@@ -1,3 +1,0 @@
-[submodule "native/libdivecomputer"]
-	path = modules/dive-computer/native/libdivecomputer
-	url = https://github.com/libdivecomputer/libdivecomputer.git

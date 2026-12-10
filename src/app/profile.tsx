@@ -12,6 +12,7 @@ import { confirmRestore, confirmTrash } from '@/dive/restore';
 import { colors, radius, space } from '@/theme';
 import type { RawDive, RawEvent } from '@modules/dive-computer';
 
+import { HelpIcon } from '@/components/HelpIcon';
 import { tr } from '@/i18n';
 
 /** One moment of the dive with every value the computer logged (carried forward when it logs some less often). */
@@ -123,16 +124,20 @@ export default function ProfileAnalysisScreen() {
       <Stack.Screen
         options={{
           title: dive ? (dive.deletedAt ? tr('Nurkowanie w koszu') : tr('Profil #{number}', { number: dive.number })) : tr('Analiza profilu'),
-          headerRight: () =>
-            !dive ? null : dive.deletedAt ? (
-              <Pressable onPress={() => void confirmRestore(dive.id)} hitSlop={12} accessibilityLabel={tr('Przywróć')}>
-                <Ionicons name="arrow-undo-outline" size={22} color={colors.accent} />
-              </Pressable>
-            ) : (
-              <Pressable onPress={() => confirmTrash(dive.id, () => router.back())} hitSlop={12} accessibilityLabel={tr('Przenieś do kosza')}>
-                <Ionicons name="trash-outline" size={22} color={colors.muted} />
-              </Pressable>
-            ),
+          headerRight: () => (
+            <View style={styles.headerIcons}>
+              {!dive ? null : dive.deletedAt ? (
+                <Pressable onPress={() => void confirmRestore(dive.id)} hitSlop={12} accessibilityLabel={tr('Przywróć')}>
+                  <Ionicons name="arrow-undo-outline" size={22} color={colors.accent} />
+                </Pressable>
+              ) : (
+                <Pressable onPress={() => confirmTrash(dive.id, () => router.back())} hitSlop={12} accessibilityLabel={tr('Przenieś do kosza')}>
+                  <Ionicons name="trash-outline" size={22} color={colors.muted} />
+                </Pressable>
+              )}
+              <HelpIcon topic="profile" size={22} />
+            </View>
+          ),
         }}
       />
       {data ? (
@@ -450,6 +455,7 @@ function IconBtn({ icon, onPress, label, disabled }: { icon: keyof typeof Ionico
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background, paddingBottom: space.l },
+  headerIcons: { flexDirection: 'row', gap: 18, alignItems: 'center' },
   empty: { color: colors.muted, textAlign: 'center', marginTop: 80 },
   readout: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: space.m, paddingTop: space.s, rowGap: space.s },
   cell: { width: '25%', paddingHorizontal: space.xs },

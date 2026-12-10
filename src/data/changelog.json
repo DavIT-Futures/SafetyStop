@@ -1,6 +1,26 @@
 {
-  "current": "1.6.35",
+  "current": "1.6.36",
   "releases": [
+    {
+      "version": "1.6.36",
+      "date": "2026-12-10",
+      "kind": "update",
+      "title": "Pomoc w aplikacji",
+      "features": [
+        "Nowy ekran Pomoc (Więcej → Pomoc): 20 rozdziałów, od zgrywania przez Bluetooth i importu z DiverLog+ po kopie, grupy, prywatność oraz problemy i pytania, z wyszukiwarką",
+        "Ikonka ⓘ przy funkcjach (w nagłówkach ekranów i przy sekcjach) otwiera Pomoc od razu na właściwym rozdziale",
+        "Instrukcja DiverLog+ w 5 krokach jest też w Pomocy",
+        "Ekran „Pomoc i informacje” nazywa się teraz „O aplikacji”"
+      ],
+      "title_en": "In-app help",
+      "features_en": [
+        "New Help screen (More → Help): 20 chapters, from Bluetooth download and DiverLog+ import to backups, groups, privacy and problems & questions, with search",
+        "An ⓘ icon next to features (in screen headers and sections) opens Help right at the matching chapter",
+        "The 5-step DiverLog+ guide is in Help too",
+        "The “Help and info” screen is now called “About”"
+      ],
+      "commits": []
+    },
     {
       "version": "1.6.35",
       "date": "2026-12-10",

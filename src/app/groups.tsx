@@ -5,6 +5,7 @@ import { ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView, StyleS
 
 import { googleAvailable, googleErrorMessage, googleSignIn, useGoogleUser } from '@/cloud/google';
 import { createGroup, ensureProfile, Group, groupSession, joinGroup, listGroups } from '@/cloud/groups';
+import { HelpIcon } from '@/components/HelpIcon';
 import { Button, Card, Empty, SectionTitle } from '@/components/ui';
 import { plural, tr } from '@/i18n';
 import { colors, radius, space } from '@/theme';
@@ -182,7 +183,7 @@ export default function GroupsScreen() {
             </View>
           )}
 
-          <SectionTitle>{tr('Ty w grupach')}</SectionTitle>
+          <SectionTitle right={<HelpIcon topic="groups" />}>{tr('Ty w grupach')}</SectionTitle>
           <Card>
             {editName === null ? (
               <Pressable style={styles.nameRow} onPress={() => setEditName(myName ?? '')}>

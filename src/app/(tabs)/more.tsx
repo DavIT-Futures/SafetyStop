@@ -35,7 +35,8 @@ export default function MoreScreen() {
       <SectionTitle>{tr('Aplikacja')}</SectionTitle>
       <View style={styles.group}>
         <Row icon="settings-outline" label={tr('Ustawienia')} value={`${lang === 'en' ? 'English' : 'Polski'} · ${THEME_LABEL[themeMode] ?? ''}`} onPress={() => router.push('/settings')} />
-        <Row icon="information-circle-outline" label={tr('Pomoc i informacje')} value={`v${APP_VERSION}`} onPress={() => router.push('/about')} />
+        <Row icon="help-buoy-outline" label={tr('Pomoc')} value={tr('Instrukcja i FAQ')} onPress={() => router.push('/help')} />
+        <Row icon="information-circle-outline" label={tr('O aplikacji')} value={`v${APP_VERSION}`} onPress={() => router.push('/about')} />
       </View>
     </ScrollView>
   );

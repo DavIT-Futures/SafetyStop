@@ -7,6 +7,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 
 import { FoundComputer, requestBluetoothPermissions, scanForDiveComputers, waitForBluetooth } from '@/ble/bleManager';
 import { DownloadHandle, downloadDives, SyncReport } from '@/ble/download';
+import { HelpIcon } from '@/components/HelpIcon';
 import { PinPrompt } from '@/components/PinPrompt';
 import { Badge, Button, Card, SectionTitle } from '@/components/ui';
 import { COMPUTER_COUNT, STATUS, supportStatus } from '@/data/computers';
@@ -253,7 +254,7 @@ export default function SyncScreen() {
 
       {phase === 'idle' && report ? (
         <>
-          <SectionTitle>{tr('Ostatnie zgrywanie')}</SectionTitle>
+          <SectionTitle right={<HelpIcon topic="faq" />}>{tr('Ostatnie zgrywanie')}</SectionTitle>
           <Card
             onPress={() => {
               const only = report.newIds?.length === 1 ? report.newIds[0] : null;
@@ -296,7 +297,7 @@ function NewDives({ ids, count }: { ids: number[] | null; count: number }) {
   const missing = dives.data.filter((d) => !d.hasGps).length;
   return (
     <>
-      <SectionTitle>{tr('Nowe nurkowania ({n})', { n: dives.data.length })}</SectionTitle>
+      <SectionTitle right={<HelpIcon topic="gps" />}>{tr('Nowe nurkowania ({n})', { n: dives.data.length })}</SectionTitle>
       {missing ? <Text style={styles.hint}>{tr('Stuknij nurkowanie, żeby wybrać miejsce i GPS: to najważniejsze, póki pamiętasz, gdzie było.')}</Text> : null}
       {dives.data.map((d) => (
         <Pressable

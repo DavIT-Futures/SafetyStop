@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useMemo } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { HelpIcon } from '@/components/HelpIcon';
 import { Card, Empty, SectionTitle, Stat } from '@/components/ui';
 import { StatsDive, statsDives } from '@/db/database';
 import { useQuery } from '@/db/store';
@@ -48,7 +49,7 @@ export default function StatsScreen() {
         <Record label={tr('Najszybsze wynurzanie')} dive={s.fastest} value={(d) => `${d.maxAscentRate?.toFixed(1)} m/min`} />
       </View>
 
-      <SectionTitle>{tr('Wynurzanie')}</SectionTitle>
+      <SectionTitle right={<HelpIcon topic="profile" />}>{tr('Wynurzanie')}</SectionTitle>
       <Card>
         <View style={styles.stats}>
           <Stat label={tr('z alarmem komputera')} value={pct(s.withAlarm)} tone={s.withAlarm ? 'dive' : undefined} />
@@ -67,7 +68,7 @@ export default function StatsScreen() {
 
       {s.countries.length ? (
         <>
-          <SectionTitle>{tr('Kraje')}</SectionTitle>
+          <SectionTitle right={<HelpIcon topic="world" />}>{tr('Kraje')}</SectionTitle>
           <Bars items={s.countryBars} />
         </>
       ) : null}

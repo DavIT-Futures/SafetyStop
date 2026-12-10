@@ -20,6 +20,7 @@ import { formatDate } from '@/dive/summary';
 import { formatDistance, getPosition, Position } from '@/location';
 import { colors, space } from '@/theme';
 
+import { HelpIcon } from '@/components/HelpIcon';
 import { tr } from '@/i18n';
 
 type ListItem =
@@ -315,6 +316,7 @@ export default function SitesScreen() {
             <Pressable onPress={() => router.push('/site-edit')} hitSlop={12}>
               <Ionicons name="add" size={26} color={colors.accent} />
             </Pressable>
+            <HelpIcon topic="sites" size={22} />
           </View>
         ),
       }}

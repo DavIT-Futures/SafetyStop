@@ -59,6 +59,7 @@ export default function AboutScreen() {
 
       <SectionTitle>{tr('Pomoc')}</SectionTitle>
       <View style={styles.group}>
+        <Row icon="help-buoy-outline" label={tr('Instrukcja i FAQ')} onPress={() => router.push('/help')} />
         <Row icon="pulse-outline" label={tr('Diagnostyka')} onPress={() => router.push('/diagnostics')} />
         <Row icon="watch-outline" label={tr('Obsługiwane komputery')} value={String(COMPUTER_COUNT)} onPress={() => router.push('/computers')} />
         <Row icon="globe-outline" label={tr('Strona projektu')} onPress={() => Linking.openURL('https://davit-futures.github.io/SafetyStop/')} />

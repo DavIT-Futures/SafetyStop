@@ -6,6 +6,7 @@ import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { HelpIcon } from '@/components/HelpIcon';
 import { DiveCloudSteps } from '@/components/DiveCloudSteps';
 import { Badge, Button, Card, SectionTitle } from '@/components/ui';
 import { backupNow, deletePosition, DiveTime, gpsStatus, listClockDives, listDiveTimes, listPositions, listSites, saveSite } from '@/db/database';
@@ -233,7 +234,7 @@ export default function ImportScreen() {
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <Text style={styles.text}>{tr('Dodaj do logbooka nurkowania z innych aplikacji, a potem uzupełnij je o godzinę z telefonu, GPS i miejsce.')}</Text>
 
-      <SectionTitle>{tr('DiverLog+ (DiveCloud)')}</SectionTitle>
+      <SectionTitle right={<HelpIcon topic="import" />}>{tr('DiverLog+ (DiveCloud)')}</SectionTitle>
       <Card style={{ gap: space.s }}>
         <Text style={styles.text}>{tr('Cała historia z DiverLog+, z profilami, godziną z telefonu, GPS i miejscami. Jak to zrobić:')}</Text>
         <DiveCloudSteps />
@@ -276,13 +277,13 @@ export default function ImportScreen() {
         ) : null}
       </Card>
 
-      <SectionTitle>{tr('Plik z innej aplikacji')}</SectionTitle>
+      <SectionTitle right={<HelpIcon topic="import" />}>{tr('Plik z innej aplikacji')}</SectionTitle>
       <Card style={{ gap: space.s }}>
         <Text style={styles.text}>{tr('UDDF (MacDive, Diving Log, Subsurface, konwertery) albo Subsurface XML: dopasowanie po godzinie startu, z nazwą miejsca.')}</Text>
         <Text style={styles.hint}>{tr('DiverLog na komputerze zapisuje ZXU bez współrzędnych miejsc: dla DiverLog+ użyj linków DiveCloud powyżej.')}</Text>
       </Card>
 
-      <SectionTitle>{tr('Oś czasu Google Maps')}</SectionTitle>
+      <SectionTitle right={<HelpIcon topic="gps" />}>{tr('Oś czasu Google Maps')}</SectionTitle>
       <Card style={{ gap: space.s }}>
         <Text style={styles.text}>{tr('Jeśli oś czasu była włączona, telefon pamięta, gdzie był w czasie każdego nurkowania. Aplikacja dopasuje pozycje po godzinie.')}</Text>
         <Step n={1} text={tr('Ustawienia telefonu → Lokalizacja → Usługi lokalizacji → Oś czasu')} />
@@ -326,7 +327,7 @@ export default function ImportScreen() {
         </Card>
       ) : null}
 
-      <SectionTitle>{tr('GPS nurkowań')}</SectionTitle>
+      <SectionTitle right={<HelpIcon topic="gps" />}>{tr('GPS nurkowań')}</SectionTitle>
       {status.data ? (
         <Card style={{ gap: space.s }}>
           <Text style={styles.label}>{tr('Stan logbooka (to nie jest postęp zapisu)')}</Text>
@@ -407,7 +408,7 @@ export default function ImportScreen() {
         </Card>
       ) : null}
 
-      <SectionTitle>{tr('Pozycje zapisane na łodzi')}</SectionTitle>
+      <SectionTitle right={<HelpIcon topic="gps" />}>{tr('Pozycje zapisane na łodzi')}</SectionTitle>
       <Card style={{ gap: space.s }}>
         <Text style={styles.text}>{tr('Na łodzi przy miejscu nurkowym stuknij „Zapisz pozycję”. Nurkowania z ±3 godzin dostaną tę pozycję, także te zgrane później.')}</Text>
         <Button title={tr('Zapisz pozycję teraz')} icon="navigate" variant="secondary" onPress={saveHere} disabled={!!busy} />

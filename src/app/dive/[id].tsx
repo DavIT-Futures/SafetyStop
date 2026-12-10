@@ -20,6 +20,7 @@ import { confirmRestore, confirmTrash } from '@/dive/restore';
 import { formatDate, formatDepth, formatInterval, formatMinutes } from '@/dive/summary';
 import { colors, space } from '@/theme';
 
+import { HelpIcon } from '@/components/HelpIcon';
 import { tr } from '@/i18n';
 
 export default function DiveScreen() {
@@ -67,6 +68,7 @@ export default function DiveScreen() {
                   <Ionicons name="trash-outline" size={22} color={colors.muted} />
                 </Pressable>
               )}
+              <HelpIcon topic="logbook" size={22} />
             </View>
           ),
         }}
@@ -156,7 +158,7 @@ export default function DiveScreen() {
       </Card>
       <Button title={tr('Udostępnij kartę nurkowania')} icon="image-outline" variant="secondary" onPress={() => router.push({ pathname: '/dive-card', params: { id: String(dive.id) } })} />
 
-      <SectionTitle>{tr('Wynurzanie')}</SectionTitle>
+      <SectionTitle right={<HelpIcon topic="profile" />}>{tr('Wynurzanie')}</SectionTitle>
       <Card>
         <View style={styles.stats}>
           <Stat

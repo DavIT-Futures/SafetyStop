@@ -3,6 +3,7 @@ import * as Updates from 'expo-updates';
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { HelpIcon } from '@/components/HelpIcon';
 import { Button, Card, SectionTitle } from '@/components/ui';
 import { CloudBackup, cloud, downloadBackup, listCloudBackups, sendLoginLink, signOut, uploadBackup, useSession } from '@/cloud/cloud';
 import {
@@ -126,7 +127,7 @@ function GoogleCloudScreen() {
         </Pressable>
       </Card>
 
-      <SectionTitle>{tr('Kopia na Dysku Google')}</SectionTitle>
+      <SectionTitle right={<HelpIcon topic="backups" />}>{tr('Kopia na Dysku Google')}</SectionTitle>
       <Card style={{ gap: space.s }}>
         <Text style={styles.text}>{tr('Raz dziennie, gdy jest internet, cały logbook (nurkowania, GPS, miejsca, notatki, nazwy zegarków) trafia do folderu „SafetyStop” na Twoim Dysku. Zostaje 30 ostatnich kopii.')}</Text>
         <Text style={styles.status}>
@@ -289,7 +290,7 @@ function EmailCloudScreen() {
         </View>
       </Card>
 
-      <SectionTitle>{tr('Kopia w chmurze')}</SectionTitle>
+      <SectionTitle right={<HelpIcon topic="backups" />}>{tr('Kopia w chmurze')}</SectionTitle>
       <Card style={{ gap: space.s }}>
         <Text style={styles.text}>{tr('Raz dziennie, gdy jest internet, cały logbook (nurkowania, GPS, miejsca, notatki, nazwy zegarków) trafia do Twojej prywatnej kopii. Widzisz ją tylko Ty.')}</Text>
         <Text style={styles.status}>

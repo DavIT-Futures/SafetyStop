@@ -20,6 +20,7 @@ import {
   renameGroup,
   SharedSite,
 } from '@/cloud/groups';
+import { HelpIcon } from '@/components/HelpIcon';
 import { Badge, Button, Card, SectionTitle, Segmented } from '@/components/ui';
 import { listSites } from '@/db/database';
 import { useQuery } from '@/db/store';
@@ -208,7 +209,7 @@ export default function GroupScreen() {
         </Card>
 
         {/* Take from the group */}
-        <SectionTitle>{tr('Od znajomych')}</SectionTitle>
+        <SectionTitle right={<HelpIcon topic="groups" />}>{tr('Od znajomych')}</SectionTitle>
         {friends.length === 0 ? (
           <Card>
             <Text style={styles.muted}>{tr('Nikt jeszcze nic nie udostępnił. Zaproś znajomych i poproś, żeby udostępnili swoje miejsca.')}</Text>
@@ -253,7 +254,7 @@ export default function GroupScreen() {
         )}
 
         {/* My sharing */}
-        <SectionTitle>{tr('Udostępniasz')}</SectionTitle>
+        <SectionTitle right={<HelpIcon topic="groups" />}>{tr('Udostępniasz')}</SectionTitle>
         <Card onPress={() => router.push({ pathname: '/group-share', params: { id: group.id } })}>
           <View style={styles.takeRow}>
             <Ionicons name="share-outline" size={22} color={colors.accent} />

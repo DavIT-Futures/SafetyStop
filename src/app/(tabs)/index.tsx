@@ -4,6 +4,7 @@ import { ComponentProps, useMemo, useState } from 'react';
 import * as Haptics from 'expo-haptics';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { HelpIcon } from '@/components/HelpIcon';
 import { NoFlyCard } from '@/components/NoFlyCard';
 import { WorldMap } from '@/components/WorldMap';
 import { Button, Card, Empty, SectionTitle } from '@/components/ui';
@@ -60,7 +61,7 @@ function WorldSection({ s, world }: { s: Stats; world: ReturnType<typeof worldSt
     <>
       {world && world.points.length + world.visited.size > 0 ? (
         <>
-          <SectionTitle>{tr('Mój świat')}</SectionTitle>
+          <SectionTitle right={<HelpIcon topic="world" />}>{tr('Mój świat')}</SectionTitle>
           <Card style={styles.worldCard}>
             <Pressable onPress={() => router.push('/dive-map')} accessibilityLabel={tr('Mapa moich nurkowań')}>
               <View pointerEvents="none">
@@ -192,7 +193,7 @@ function Dashboard({ s }: { s: Stats }) {
         </>
       ) : null}
 
-      <SectionTitle>{tr('Wynurzanie')}</SectionTitle>
+      <SectionTitle right={<HelpIcon topic="profile" />}>{tr('Wynurzanie')}</SectionTitle>
       <Card onPress={() => router.push('/stats')}>
         <View style={styles.tiles}>
           <Tile

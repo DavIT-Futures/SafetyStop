@@ -3,7 +3,9 @@ import { router, Stack } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { HelpIcon } from '@/components/HelpIcon';
 import { SiteMap, SiteMapHandle } from '@/components/SiteMap';
+
 import { listMapDives, listSites, Site } from '@/db/database';
 import { useQuery } from '@/db/store';
 import { formatDate, formatDepth } from '@/dive/summary';
@@ -61,9 +63,12 @@ export default function DiveMapScreen() {
       <Stack.Screen
         options={{
           headerRight: () => (
-            <Pressable onPress={locateMe} hitSlop={12} accessibilityLabel={tr('Moja pozycja')}>
-              <Ionicons name="locate" size={24} color={colors.accent} />
-            </Pressable>
+            <View style={styles.headerIcons}>
+              <Pressable onPress={locateMe} hitSlop={12} accessibilityLabel={tr('Moja pozycja')}>
+                <Ionicons name="locate" size={24} color={colors.accent} />
+              </Pressable>
+              <HelpIcon topic="sites" size={22} />
+            </View>
           ),
         }}
       />
@@ -100,6 +105,7 @@ export default function DiveMapScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
+  headerIcons: { flexDirection: 'row', gap: 18, alignItems: 'center' },
   legend: {
     position: 'absolute',
     top: space.s,

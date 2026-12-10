@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, Tabs } from 'expo-router';
-import { Pressable } from 'react-native';
+import { Pressable, View } from 'react-native';
 
+import { HeaderHelp } from '@/components/HelpIcon';
 import { BrandTitle } from '@/components/brand/BrandTitle';
 import { colors } from '@/theme';
 
@@ -27,6 +28,7 @@ export default function TabsLayout() {
         options={{
           title: tr('Start'),
           headerTitle: () => <BrandTitle />,
+          headerRight: () => <HeaderHelp topic="start" tab />,
           tabBarIcon: ({ color, size }) => <Ionicons name="speedometer-outline" color={color as string} size={size} />,
         }}
       />
@@ -36,15 +38,18 @@ export default function TabsLayout() {
           title: tr('Logbook'),
           tabBarIcon: ({ color, size }) => <Ionicons name="book-outline" color={color as string} size={size} />,
           headerRight: () => (
-            <Pressable onPress={() => router.push('/logbook-pdf')} hitSlop={12} style={{ marginRight: 16 }} accessibilityLabel={tr('Logbook w PDF')}>
-              <Ionicons name="document-text-outline" size={23} color={colors.accent} />
-            </Pressable>
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+              <Pressable onPress={() => router.push('/logbook-pdf')} hitSlop={12} style={{ marginRight: 18 }} accessibilityLabel={tr('Logbook w PDF')}>
+                <Ionicons name="document-text-outline" size={23} color={colors.accent} />
+              </Pressable>
+              <HeaderHelp topic="logbook" tab />
+            </View>
           ),
         }}
       />
       <Tabs.Screen
         name="sync"
-        options={{ title: tr('Zgraj'), tabBarIcon: ({ color, size }) => <Ionicons name="bluetooth" color={color as string} size={size} /> }}
+        options={{ title: tr('Zgraj'), headerRight: () => <HeaderHelp topic="sync" tab />, tabBarIcon: ({ color, size }) => <Ionicons name="bluetooth" color={color as string} size={size} /> }}
       />
       <Tabs.Screen
         name="sites"

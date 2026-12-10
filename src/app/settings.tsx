@@ -5,6 +5,7 @@ import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { forgetPairing } from '@/ble/download';
 import { communityErrorText, communityStats, isCommunityAdmin, shareAllMine, syncCommunity } from '@/cloud/community';
 import { useEffect, useState } from 'react';
+import { HelpIcon } from '@/components/HelpIcon';
 import { Row, SectionTitle, Segmented } from '@/components/ui';
 import { deviceLabel, listDevices, updateDevice } from '@/db/database';
 import { useQuery } from '@/db/store';
@@ -92,7 +93,7 @@ export default function SettingsScreen() {
         />
       </View>
 
-      <SectionTitle>{tr('Komputery nurkowe')}</SectionTitle>
+      <SectionTitle right={<HelpIcon topic="settings" />}>{tr('Komputery nurkowe')}</SectionTitle>
       <View style={styles.group}>
         {(devices.data ?? []).length === 0 ? <Row icon="watch-outline" label={tr('Brak — zgraj nurkowania w zakładce Zgraj')} /> : null}
         {(devices.data ?? []).map((d) => (
@@ -107,7 +108,7 @@ export default function SettingsScreen() {
       </View>
       <Text style={styles.hint}>{tr('Dotknij komputera, żeby zmienić nazwę, zgrać wszystko od nowa albo zapomnieć parowanie.')}</Text>
 
-      <SectionTitle>{tr('Miejsca od użytkowników')}</SectionTitle>
+      <SectionTitle right={<HelpIcon topic="community" />}>{tr('Miejsca od użytkowników')}</SectionTitle>
       <View style={styles.group}>
         <Row icon="people" label={tr('Moje pokazane wszystkim')} value={String(community.data?.shared ?? 0)} />
         <Row icon="cloud-download-outline" label={tr('Od innych na tym telefonie')} value={String(community.data?.known ?? 0)} onPress={() => syncCommunity({ force: true })} />

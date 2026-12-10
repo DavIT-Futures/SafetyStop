@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { HelpIcon } from '@/components/HelpIcon';
 import { recentDives } from '@/db/database';
 import { useQuery } from '@/db/store';
 import { computeNoFly, formatCountdown } from '@/dive/noFly';
@@ -41,7 +42,10 @@ export function NoFlyCard() {
       {open ? (
         <>
           <Text style={styles.more}>{tr('{hours} h po ostatnim nurkowaniu ({reason})', { hours: noFly.hours, reason: noFly.reason })}</Text>
-          <Text style={styles.hint}>{tr('Minimalne przerwy wg DAN. Ważniejszy jest czas no-fly pokazany przez komputer nurkowy.')}</Text>
+          <View style={styles.helpRow}>
+            <Text style={[styles.hint, { flex: 1 }]}>{tr('Minimalne przerwy wg DAN. Ważniejszy jest czas no-fly pokazany przez komputer nurkowy.')}</Text>
+            <HelpIcon topic="nofly" size={16} />
+          </View>
         </>
       ) : null}
     </Pressable>
@@ -62,5 +66,6 @@ const styles = StyleSheet.create({
   title: { flex: 1, color: colors.text, fontSize: 13, fontWeight: '700' },
   text: { color: colors.muted, fontSize: 12, fontWeight: '500' },
   more: { color: colors.muted, fontSize: 12, marginTop: 4, paddingLeft: 23 },
+  helpRow: { flexDirection: 'row', alignItems: 'center', gap: space.s },
   hint: { color: colors.muted, fontSize: 11, marginTop: 2, paddingLeft: 23, paddingBottom: 2 },
 });

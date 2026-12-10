@@ -8,6 +8,7 @@ import { dailyCloudBackup } from '@/cloud/cloud';
 import { syncCommunity } from '@/cloud/community';
 import { dailyDriveBackup, googleAvailable } from '@/cloud/google';
 import { BrandTitle } from '@/components/brand/BrandTitle';
+import { HeaderHelp } from '@/components/HelpIcon';
 import { LiveUpdateBanner } from '@/components/LiveUpdateBanner';
 import { versionLabel } from '@/components/UpdateBanner';
 import { getDb, dailyBackup, purgeTrash } from '@/db/database';
@@ -53,32 +54,33 @@ export default function RootLayout() {
         <Stack.Screen name="(tabs)" options={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }} />
         <Stack.Screen name="dive/[id]" options={{ title: tr('Nurkowanie') }} />
         <Stack.Screen name="profile" options={{ title: tr('Analiza profilu') }} />
-        <Stack.Screen name="site-picker" options={{ title: tr('Wybierz miejsce'), presentation: 'modal' }} />
-        <Stack.Screen name="site-edit" options={{ title: tr('Miejsce nurkowe'), presentation: 'modal' }} />
-        <Stack.Screen name="diagnostics" options={{ title: tr('Diagnostyka') }} />
-        <Stack.Screen name="map-pick" options={{ title: tr('Wskaż na mapie') }} />
-        <Stack.Screen name="stats" options={{ title: tr('Statystyki') }} />
-        <Stack.Screen name="changelog" options={{ title: tr('Co nowego') }} />
-        <Stack.Screen name="computers" options={{ title: tr('Obsługiwane komputery') }} />
-        <Stack.Screen name="import" options={{ title: tr('Import nurkowań') }} />
-        <Stack.Screen name="backups" options={{ title: tr('Kopie zapasowe') }} />
-        <Stack.Screen name="divecloud" options={{ title: tr('DiverLog+ z DiveCloud') }} />
-        <Stack.Screen name="duplicates" options={{ title: tr('Potencjalne duplikaty') }} />
-        <Stack.Screen name="trash" options={{ title: tr('Kosz') }} />
-        <Stack.Screen name="device-name" options={{ title: tr('Nazwa komputera'), presentation: 'modal' }} />
-        <Stack.Screen name="cloud" options={{ title: tr('Konto i chmura') }} />
-        <Stack.Screen name="moderation" options={{ title: tr('Moderacja miejsc') }} />
+        <Stack.Screen name="site-picker" options={{ headerRight: () => <HeaderHelp topic="gps" />, title: tr('Wybierz miejsce'), presentation: 'modal' }} />
+        <Stack.Screen name="site-edit" options={{ headerRight: () => <HeaderHelp topic="sites" />, title: tr('Miejsce nurkowe'), presentation: 'modal' }} />
+        <Stack.Screen name="diagnostics" options={{ headerRight: () => <HeaderHelp topic="faq" />, title: tr('Diagnostyka') }} />
+        <Stack.Screen name="map-pick" options={{ headerRight: () => <HeaderHelp topic="gps" />, title: tr('Wskaż na mapie') }} />
+        <Stack.Screen name="stats" options={{ headerRight: () => <HeaderHelp topic="world" />, title: tr('Statystyki') }} />
+        <Stack.Screen name="changelog" options={{ headerRight: () => <HeaderHelp topic="updates" />, title: tr('Co nowego') }} />
+        <Stack.Screen name="computers" options={{ headerRight: () => <HeaderHelp topic="sync" />, title: tr('Obsługiwane komputery') }} />
+        <Stack.Screen name="import" options={{ headerRight: () => <HeaderHelp topic="import" />, title: tr('Import nurkowań') }} />
+        <Stack.Screen name="backups" options={{ headerRight: () => <HeaderHelp topic="backups" />, title: tr('Kopie zapasowe') }} />
+        <Stack.Screen name="divecloud" options={{ headerRight: () => <HeaderHelp topic="import" />, title: tr('DiverLog+ z DiveCloud') }} />
+        <Stack.Screen name="duplicates" options={{ headerRight: () => <HeaderHelp topic="duplicates" />, title: tr('Potencjalne duplikaty') }} />
+        <Stack.Screen name="trash" options={{ headerRight: () => <HeaderHelp topic="trash" />, title: tr('Kosz') }} />
+        <Stack.Screen name="device-name" options={{ headerRight: () => <HeaderHelp topic="settings" />, title: tr('Nazwa komputera'), presentation: 'modal' }} />
+        <Stack.Screen name="cloud" options={{ headerRight: () => <HeaderHelp topic="backups" />, title: tr('Konto i chmura') }} />
+        <Stack.Screen name="moderation" options={{ headerRight: () => <HeaderHelp topic="community" />, title: tr('Moderacja miejsc') }} />
         <Stack.Screen name="auth" options={{ title: tr('Logowanie'), headerShown: false }} />
-        <Stack.Screen name="world" options={{ title: tr('Mój świat') }} />
+        <Stack.Screen name="world" options={{ headerRight: () => <HeaderHelp topic="world" />, title: tr('Mój świat') }} />
         <Stack.Screen name="dive-map" options={{ title: tr('Mapa nurkowań') }} />
-        <Stack.Screen name="dive-card" options={{ title: tr('Karta nurkowania') }} />
-        <Stack.Screen name="logbook-pdf" options={{ title: tr('Logbook w PDF') }} />
-        <Stack.Screen name="groups" options={{ title: tr('Grupy znajomych') }} />
-        <Stack.Screen name="group/[id]" options={{ title: tr('Grupa') }} />
-        <Stack.Screen name="group-share" options={{ title: tr('Udostępnij miejsca'), presentation: 'modal' }} />
-        <Stack.Screen name="settings" options={{ title: tr('Ustawienia') }} />
-        <Stack.Screen name="about" options={{ title: tr('Pomoc i informacje') }} />
-        <Stack.Screen name="join" options={{ title: tr('Dołącz do grupy') }} />
+        <Stack.Screen name="dive-card" options={{ headerRight: () => <HeaderHelp topic="card" />, title: tr('Karta nurkowania') }} />
+        <Stack.Screen name="logbook-pdf" options={{ headerRight: () => <HeaderHelp topic="card" />, title: tr('Logbook w PDF') }} />
+        <Stack.Screen name="groups" options={{ headerRight: () => <HeaderHelp topic="groups" />, title: tr('Grupy znajomych') }} />
+        <Stack.Screen name="group/[id]" options={{ headerRight: () => <HeaderHelp topic="groups" />, title: tr('Grupa') }} />
+        <Stack.Screen name="group-share" options={{ headerRight: () => <HeaderHelp topic="groups" />, title: tr('Udostępnij miejsca'), presentation: 'modal' }} />
+        <Stack.Screen name="settings" options={{ headerRight: () => <HeaderHelp topic="settings" />, title: tr('Ustawienia') }} />
+        <Stack.Screen name="about" options={{ headerRight: () => <HeaderHelp topic="updates" />, title: tr('O aplikacji') }} />
+        <Stack.Screen name="help" options={{ title: tr('Pomoc') }} />
+        <Stack.Screen name="join" options={{ headerRight: () => <HeaderHelp topic="groups" />, title: tr('Dołącz do grupy') }} />
       </Stack>
       <LiveUpdateBanner />
     </>

@@ -3,6 +3,7 @@ import * as Haptics from 'expo-haptics';
 import { useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { HelpIcon } from '@/components/HelpIcon';
 import { Button, Card } from '@/components/ui';
 import { applyClockOffset, chooseDiveTime, DiveDetail, listClockDives } from '@/db/database';
 import { useQuery } from '@/db/store';
@@ -60,6 +61,7 @@ export function DiveTimeCard({ dive }: { dive: DiveDetail }) {
         <View style={styles.row}>
           <Ionicons name="warning" size={18} color={colors.warning} />
           <Text style={styles.warnTitle}>{tr('Dwie różne godziny ({offset})', { offset: formatOffset(diff) })}</Text>
+          <HelpIcon topic="time" />
         </View>
         <Text style={styles.hint}>{tr('Która jest prawdziwa? Do czasu wyboru pokazuję godzinę z telefonu.')}</Text>
         <Choice icon="phone-portrait-outline" label={tr('Telefon · {v}', { v: SOURCE[dive.phoneTimeSource ?? ''] ?? 'telefon' })} time={phone!} onPress={() => choose('phone')} />
@@ -92,7 +94,10 @@ export function DiveTimeCard({ dive }: { dive: DiveDetail }) {
       ) : null}
       {fixing ? (
         <Card style={{ gap: space.s, marginTop: space.s }}>
-          <Text style={styles.label}>{tr('Popraw godzinę (zły zegar w komputerze)')}</Text>
+          <View style={styles.row}>
+            <Text style={[styles.label, { flex: 1 }]}>{tr('Popraw godzinę (zły zegar w komputerze)')}</Text>
+            <HelpIcon topic="time" />
+          </View>
           <View style={styles.steps}>
             {[-60, -15, 15, 60].map((m) => (
               <Pressable key={m} onPress={() => setOffset(offset + m)} style={styles.step}>
@@ -136,7 +141,7 @@ function Choice({ icon, label, time, onPress }: { icon: 'phone-portrait-outline'
 
 const styles = StyleSheet.create({
   warn: { borderColor: colors.warning, gap: space.s },
-  warnTitle: { color: colors.warning, fontSize: 15, fontWeight: '700' },
+  warnTitle: { flex: 1, color: colors.warning, fontSize: 15, fontWeight: '700' },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.s },
   date: { color: colors.text, fontSize: 18, fontWeight: '600' },
   hint: { color: colors.muted, fontSize: 12, lineHeight: 17 },

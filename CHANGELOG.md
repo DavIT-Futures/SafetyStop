@@ -7,6 +7,15 @@ https://davit-futures.github.io/SafetyStop/#wersje
 
 Numeracja: `1.1.x` = build APK 1.1.0 + aktualizacje w tle (x). Pierwsze buildy miały domyślny numer 1.0.0 z szablonu, dlatego 0.2.0 jest późniejsza.
 
+## 1.6.36 — Pomoc w aplikacji
+
+_2026-12-10 · aktualizacja w tle_
+
+- Nowy ekran Pomoc (Więcej → Pomoc): 20 rozdziałów, od zgrywania przez Bluetooth i importu z DiverLog+ po kopie, grupy, prywatność oraz problemy i pytania, z wyszukiwarką
+- Ikonka ⓘ przy funkcjach (w nagłówkach ekranów i przy sekcjach) otwiera Pomoc od razu na właściwym rozdziale
+- Instrukcja DiverLog+ w 5 krokach jest też w Pomocy
+- Ekran „Pomoc i informacje” nazywa się teraz „O aplikacji”
+
 ## 1.6.35 — Pomoc: import z DiverLog+ krok po kroku
 
 _2026-12-10 · aktualizacja w tle_

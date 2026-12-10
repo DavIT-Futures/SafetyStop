@@ -6,6 +6,7 @@ import * as Updates from 'expo-updates';
 import { useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { HelpIcon } from '@/components/HelpIcon';
 import { Button, Card, SectionTitle } from '@/components/ui';
 import { Backup, listBackups } from '@/db/backup';
 import { backupNow, exportAll, restoreFromBackup } from '@/db/database';
@@ -98,7 +99,7 @@ export default function BackupsScreen() {
         <Button title={tr('Zrób kopię teraz')} icon="save-outline" onPress={makeNow} loading={busy} />
       </Card>
 
-      <SectionTitle>{tr('Kopie ({length})', { length: list.length })}</SectionTitle>
+      <SectionTitle right={<HelpIcon topic="backups" />}>{tr('Kopie ({length})', { length: list.length })}</SectionTitle>
       {list.map((b, i) => (
         <Card key={b.name} style={styles.row}>
           <Ionicons name={i === 0 ? 'shield-checkmark' : 'archive-outline'} size={20} color={i === 0 ? colors.accent : colors.muted} />

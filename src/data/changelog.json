@@ -1,6 +1,26 @@
 {
-  "current": "1.6.27",
+  "current": "1.6.28",
   "releases": [
+    {
+      "version": "1.6.28",
+      "date": "2026-12-10",
+      "kind": "update",
+      "title": "DiveCloud działa bez ręcznego kroku",
+      "features": [
+        "Pliki pobierane tak, jak robi to sama strona DiveCloud (download.py z zalogowaną sesją): sprawdzone na prawdziwym koncie, 58 z 58 plików",
+        "Bez ręcznego pobierania jednego nurkowania: jeden przycisk pobiera i zapisuje całą historię",
+        "Podgląd nurkowania na stronie nie jest już brany za pobieranie pliku",
+        "Nowy logbook z konta z kilkoma zegarkami: wszystkie nurkowania są widoczne od razu"
+      ],
+      "title_en": "DiveCloud works without a manual step",
+      "features_en": [
+        "Files are downloaded the way the DiveCloud site does it (download.py with the logged-in session): tested on a real account, 58 of 58 files",
+        "No manual download of one dive: one button downloads and saves the whole history",
+        "The site's dive preview is no longer mistaken for a file download",
+        "A new logbook from an account with several watches: all dives are shown right away"
+      ],
+      "commits": []
+    },
     {
       "version": "1.6.27",
       "date": "2026-12-10",

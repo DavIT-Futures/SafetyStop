@@ -7,6 +7,14 @@ https://davit-futures.github.io/SafetyStop/#wersje
 
 Numeracja: `1.1.x` = build APK 1.1.0 + aktualizacje w tle (x). Pierwsze buildy miały domyślny numer 1.0.0 z szablonu, dlatego 0.2.0 jest późniejsza.
 
+## 1.6.11 — Przerwa powierzchniowa mieści się w kafelku
+
+_2026-12-10 · aktualizacja w tle_
+
+- Długa przerwa powierzchniowa w nurkowaniu jest w pełnych godzinach („30 h” zamiast „29 h 56 min”), więc nie łamie się na dwie linie
+- Przerwa dłuższa niż 2 doby ma poprawną odmianę i tłumaczenie („3 dni”, po angielsku „3 days”)
+- Strona projektu: prawdziwe zrzuty aplikacji z emulatora Androida (PL i EN), robione automatycznie w GitHub Actions
+
 ## 1.6.10 — „Nie leć przed” na samej górze Startu
 
 _2026-12-10 · aktualizacja w tle_

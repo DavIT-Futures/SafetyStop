@@ -7,7 +7,7 @@
  *   node scripts/build_site.mjs [outDir]
  */
 import { execSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const OUT = process.argv[2] ?? 'site';
@@ -114,6 +114,20 @@ const icon = (k) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" 
 
 const featureCards = FEATURES.map(([k, t, d], i) => `<div class="entry${i < 2 ? ' big' : ''}"><div class="no">#${String(i + 1).padStart(2, '0')}${icon(k)}</div><h3>${esc(t)}</h3><p>${esc(d)}</p></div>`).join('\n');
 
+// Real screenshots from the Android emulator (workflow "Screenshots", sample logbook).
+const SHOTS = [
+  ['start', T('Start', 'Start'), T('„Nie leć przed” na samej górze, mapa krajów i statystyki.', '"No fly until" at the very top, a country map and statistics.')],
+  ['logbook', T('Logbook', 'Logbook'), T('Miniatury profili, flagi krajów, filtry.', 'Profile thumbnails, country flags, filters.')],
+  ['dive', T('Nurkowanie', 'Dive'), T('Profil, temperatura, butla, miejsce i notatki.', 'Profile, temperature, tank, site and notes.')],
+  ['profile-fast', T('Analiza profilu', 'Profile analysis'), T('Za szybkie wynurzanie zaznaczone na czerwono, zoom i odczyt.', 'Too-fast ascents marked in red, zoom and readout.')],
+  ['dive-map', T('Mapa nurkowań', 'Dive map'), T('Wszystkie Twoje nurkowania na mapie OSM.', 'All your dives on an OSM map.')],
+  ['sites', T('Miejsca', 'Sites'), T('Twoje miejsca i baza miejsc świata offline.', 'Your sites and the offline world database.')],
+  ['world', T('Mój świat', 'My world'), T('Odwiedzone kraje, wyjazdy i wykresy.', 'Visited countries, trips and charts.')],
+  ['stats', T('Statystyki', 'Statistics'), T('Głębokości, czasy, temperatury i prędkość wynurzania.', 'Depths, times, temperatures and ascent rates.')],
+  ['dive-card', T('Karta nurkowania', 'Dive card'), T('Obrazek do wysłania znajomym.', 'An image to send to friends.')],
+].filter(([k]) => existsSync(`assets/screens/${lang}/${k}.webp`));
+const shotsHtml = SHOTS.map(([k, t, d]) => `<figure class="shot"><div class="phone"><img src="${base}screens/${lang}/${k}.webp" width="540" height="1200" loading="lazy" alt="${esc(t)}"></div><figcaption><b>${esc(t)}</b>${esc(d)}</figcaption></figure>`).join('');
+
 const releaseItems = releases
   .map((r) => {
     const kind = r.kind === 'build' ? `<span class="tag build">${T('nowy APK', 'new APK')}${r.build ? ` · build ${r.build}` : ''}</span>` : `<span class="tag update">${T('aktualizacja w tle', 'background update')}</span>`;
@@ -162,7 +176,7 @@ const computersHtml = computers.vendors
 // Section depths: the page is one dive. Descend through the features, reach the
 // bottom at the computers, then ascend through the versions to the 5 m safety stop
 // (download) and surface in the footer.
-const DEPTH = { top: 0, funkcje: 6, jak: 12, komputery: 18, wersje: 15, dev: 9, pobierz: 5, foot: 0 };
+const DEPTH = { top: 0, funkcje: 6, ekrany: 9, jak: 12, komputery: 18, wersje: 15, dev: 9, pobierz: 5, foot: 0 };
 const WATER = [
   [0, [31, 132, 160]],
   [5, [21, 104, 134]],
@@ -336,6 +350,14 @@ const html = `<!DOCTYPE html>
   .dive .marks text { fill: var(--text); font-size: 13px; font-weight: 600; } .dive .t-fast { fill: var(--fast) !important; } .dive .t-stop { fill: var(--stop) !important; font-size: 15px !important; font-weight: 800 !important; }
   .dive .axis text { fill: rgba(226,244,252,.45); font-size: 11px; }
 
+  /* screenshots */
+  .shots { display: flex; gap: 28px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 8px max(24px, calc((100vw - 1120px) / 2 + 28px)) 28px; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.3) transparent; }
+  .shot { flex: 0 0 auto; width: 250px; margin: 0; scroll-snap-align: center; }
+  .shot .phone { border-radius: 30px; padding: 7px; background: #0b1218; box-shadow: 0 0 0 1px rgba(255,255,255,.14), 0 24px 50px rgba(0,0,0,.45); }
+  .shot img { display: block; width: 100%; height: auto; border-radius: 24px; }
+  .shot figcaption { margin-top: 14px; color: var(--soft); font-size: 14px; line-height: 1.45; }
+  .shot figcaption b { display: block; color: var(--text); font: 600 16px var(--display); margin-bottom: 2px; }
+
   /* bubbles */
   .bubbles { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
   .bubbles i { position: absolute; bottom: -20px; width: var(--s); height: var(--s); border-radius: 50%; border: 1px solid rgba(255,255,255,.5); background: radial-gradient(circle at 30% 30%, rgba(255,255,255,.55), rgba(255,255,255,.05) 60%); animation: rise var(--t) linear var(--dl) infinite; }
@@ -453,7 +475,7 @@ ${lang === 'pl' ? `<script>try{var l=localStorage.getItem('lang');if(l==='en'||(
 <nav id="nav"><div class="wrap">
   <a class="brand" href="#"><img src="${base}icon.png" alt="">SafetyStop</a>
   <div class="right">
-    <div class="links"><a href="#funkcje">${T('Funkcje', 'Features')}</a><a href="#jak">${T('Jak działa', 'How it works')}</a><a href="#komputery">${T('Komputery', 'Computers')}</a><a href="#wersje">${T('Wersje', 'Versions')}</a><a href="#pobierz">${T('Pobierz', 'Download')}</a><a href="${REPO}">GitHub</a></div>
+    <div class="links"><a href="#funkcje">${T('Funkcje', 'Features')}</a>${SHOTS.length ? `<a href="#ekrany">${T('Ekrany', 'Screens')}</a>` : ''}<a href="#jak">${T('Jak działa', 'How it works')}</a><a href="#komputery">${T('Komputery', 'Computers')}</a><a href="#wersje">${T('Wersje', 'Versions')}</a><a href="#pobierz">${T('Pobierz', 'Download')}</a><a href="${REPO}">GitHub</a></div>
     <div class="lang" aria-label="Language">${lang === 'pl' ? '<span>PL</span>' : `<a href="${other.href}" onclick="try{localStorage.setItem('lang','pl')}catch(e){}">PL</a>`}${lang === 'en' ? '<span>EN</span>' : `<a href="${other.href}" onclick="try{localStorage.setItem('lang','en')}catch(e){}">EN</a>`}</div>
   </div>
 </div></nav>
@@ -486,12 +508,18 @@ ${lang === 'pl' ? `<script>try{var l=localStorage.getItem('lang');if(l==='en'||(
   </div>
 </header>
 
-<section id="funkcje" data-depth="${DEPTH.funkcje}" style="${sectionBg(4, 11)}"><div class="wrap">
+<section id="funkcje" data-depth="${DEPTH.funkcje}" style="${sectionBg(4, 9)}"><div class="wrap">
   ${depthLabel('funkcje', T('zejście', 'descent'))}
   <h2>${T('Co jest w logbooku', 'What\'s in the logbook')}</h2>
   <p class="sub">${T('Wszystko, czego brakowało w DiverLog+, w jednej aplikacji, która działa też na łodzi bez internetu.', 'Everything DiverLog+ was missing, in one app that also works on the boat without internet.')}</p>
   <div class="log">${featureCards}</div>
 </div></section>
+
+${SHOTS.length ? `<section id="ekrany" data-depth="${DEPTH.ekrany}" style="${sectionBg(9, 11)}"><div class="wrap">
+  ${depthLabel('ekrany', T('rozglądamy się', 'looking around'))}
+  <h2>${T('Tak wygląda w telefonie', 'This is how it looks')}</h2>
+  <p class="sub">${T(`Prawdziwe zrzuty aplikacji z emulatora Androida, z przykładowym logbookiem (29 nurkowań w 5 krajach). Robi je automatycznie GitHub Actions.`, `Real screenshots of the app on an Android emulator, with a sample logbook (29 dives in 5 countries). Taken automatically by GitHub Actions.`)}</p>
+</div><div class="shots" tabindex="0" aria-label="${T('Zrzuty ekranu', 'Screenshots')}">${shotsHtml}</div></section>` : ''}
 
 <section id="jak" data-depth="${DEPTH.jak}" style="${sectionBg(11, 16)}"><div class="wrap">
   ${depthLabel('jak', T('pod spodem', 'under the hood'))}
@@ -660,4 +688,5 @@ writeFileSync(join(OUT, 'index.html'), pl);
 writeFileSync(join(OUT, 'en', 'index.html'), en);
 writeFileSync(join(OUT, '.nojekyll'), '');
 copyFileSync('assets/icon.png', join(OUT, 'icon.png'));
+if (existsSync('assets/screens')) cpSync('assets/screens', join(OUT, 'screens'), { recursive: true });
 console.log(`site: ${join(OUT, 'index.html')} + en/ (${Math.round(pl.length / 1024)} KB, ${commits.length} commits, ${releases.length} releases)`);

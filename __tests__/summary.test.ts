@@ -51,7 +51,9 @@ describe('formatters (Polish)', () => {
   test('formatInterval', () => {
     expect(formatInterval(5)).toBe('5 min');
     expect(formatInterval(85)).toBe('1 h 25 min');
-    expect(formatInterval(47 * 60)).toBe('47 h 0 min');
+    expect(formatInterval(9 * 60 + 56)).toBe('9 h 56 min');
+    expect(formatInterval(29 * 60 + 56)).toBe('30 h');
+    expect(formatInterval(47 * 60)).toBe('47 h');
     expect(formatInterval(72 * 60)).toBe('3 dni');
   });
   test('formatTimestamp shows a UTC time in local time', () => {

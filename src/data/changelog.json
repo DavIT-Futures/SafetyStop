@@ -1,6 +1,24 @@
 {
-  "current": "1.6.10",
+  "current": "1.6.11",
   "releases": [
+    {
+      "version": "1.6.11",
+      "date": "2026-12-10",
+      "kind": "update",
+      "title": "Przerwa powierzchniowa mieści się w kafelku",
+      "features": [
+        "Długa przerwa powierzchniowa w nurkowaniu jest w pełnych godzinach („30 h” zamiast „29 h 56 min”), więc nie łamie się na dwie linie",
+        "Przerwa dłuższa niż 2 doby ma poprawną odmianę i tłumaczenie („3 dni”, po angielsku „3 days”)",
+        "Strona projektu: prawdziwe zrzuty aplikacji z emulatora Androida (PL i EN), robione automatycznie w GitHub Actions"
+      ],
+      "title_en": "The surface interval fits its tile",
+      "features_en": [
+        "A long surface interval on the dive screen is shown in whole hours (“30 h” instead of “29 h 56 min”), so it no longer wraps onto two lines",
+        "Intervals over 2 days are pluralised and translated (“3 days”)",
+        "Project website: real app screenshots from an Android emulator (PL and EN), taken automatically by GitHub Actions"
+      ],
+      "commits": []
+    },
     {
       "version": "1.6.10",
       "date": "2026-12-10",

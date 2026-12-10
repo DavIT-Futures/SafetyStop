@@ -178,6 +178,19 @@ export const HOOK_JS = String.raw`(function(){
     if (!queue.length) return finish();
     pump();
   };
+  /**
+   * "Download all": the files the app already knows plus every file row on the
+   * page right now (the list may have been loaded after the page itself).
+   */
+  window.__ssStartAll = function(known, limit){
+    var seen = {}, all = [];
+    function addItem(it){ if (it && it.name && !seen[it.name]) { seen[it.name] = 1; all.push(it); } }
+    (known || []).forEach(addItem);
+    rows().forEach(function(li){ addItem({ name: li.getAttribute('name'), fpath: li.getAttribute('fpath') || '', manual: li.getAttribute('ismanualdive') === '1' }); });
+    if (!all.length) return post({ type: 'zxuNone' });
+    post({ type: 'zxuStart', items: all });
+    window.__ssDownloadAll(all, limit);
+  };
   window.__ssFetch = function(url){
     rawFetch(url, { credentials: 'include' })
       .then(function(r){ return r.text().then(function(t){ post({ type: 'fetched', url: url, status: r.status, html: t }); }); })

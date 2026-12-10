@@ -187,6 +187,35 @@ describe('DiveCloud / DiverLog+ import plan', () => {
     expect(row("SELECT lat, lon, notes FROM sites WHERE name = 'SS Thistlegorm'")).toEqual({ lat: 1.5, lon: 2.5, notes: 'moje' });
   });
 
+  test('empty logbook, two steps (download all, save all): the whole DiveCloud history with profiles, no watch download', async () => {
+    const { parseZxu } = require('@/import/zxu') as typeof import('@/import/zxu');
+    const { planDiveCloud } = require('@/import/divecloudPlan') as typeof import('@/import/divecloudPlan');
+    const p = (n: number) => String(n).padStart(2, '0');
+    // Step 1, "Download all": 60 files of my watch over two years, 4 of a buddy's.
+    const texts = new Map<import('@/import/zxu').ZxuDive, string>();
+    for (let i = 0; i < 64; i++) {
+      const stamp = `${2023 + (i % 2)}${p(1 + (i % 12))}${p(1 + (i % 28))}${p(8 + (i % 10))}${p(i % 60)}00`;
+      let text = zxuText.split('20231012183100').join(stamp).replace('ABC-123', `D-${i}`);
+      if (i >= 60) text = text.replace('<PDC_SERIAL>209786</PDC_SERIAL>', '<PDC_SERIAL>5555</PDC_SERIAL>');
+      texts.set(parseZxu(text, `${i}.zxu`), text);
+    }
+    // Step 2, "Save all".
+    const plan = planDiveCloud([...texts.keys()], await db.listClockDives(), await db.listDevices());
+    expect(plan.ownSerial).toBe('209786');
+    const r = await apply.applyDiveCloudPlan(plan, texts);
+    expect(snapshot).toHaveBeenCalledWith(expect.anything(), 'before-import-diverlog');
+    expect(r).toMatchObject({ addedOwn: 60, addedOther: 4 });
+    // The logbook shows the whole history of my watch, each dive with its profile.
+    expect((await db.getStats()).dives).toBe(60);
+    const raws = sqlite.rawDatabase().prepare("SELECT raw FROM dives WHERE device_id = (SELECT id FROM devices WHERE serial = 209786)").all() as { raw: string }[];
+    expect(raws).toHaveLength(60);
+    for (const x of raws) expect(JSON.parse(x.raw).samples.length).toBeGreaterThan(5);
+    // Importing again adds nothing.
+    const again = await apply.applyDiveCloudPlan(planDiveCloud([...texts.keys()], await db.listClockDives(), await db.listDevices()), texts);
+    expect(again.addedOwn + again.addedOther).toBe(0);
+    expect((await db.getStats()).dives).toBe(60);
+  });
+
   test('running the same import twice adds nothing new', async () => {
     const { parseZxu } = require('@/import/zxu') as typeof import('@/import/zxu');
     const { planDiveCloud } = require('@/import/divecloudPlan') as typeof import('@/import/divecloudPlan');

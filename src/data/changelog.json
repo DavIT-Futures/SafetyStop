@@ -1,6 +1,24 @@
 {
-  "current": "1.6.23",
+  "current": "1.6.24",
   "releases": [
+    {
+      "version": "1.6.24",
+      "date": "2026-12-10",
+      "kind": "update",
+      "title": "DiveCloud w dwóch krokach",
+      "features": [
+        "Import z DiveCloud to dwa przyciski: „Pobierz wszystkie”, potem „Zapisz wszystkie”",
+        "„Pobierz wszystkie” bierze każdy plik widoczny na liście w chwili stuknięcia, także doczytany po otwarciu strony",
+        "Sprawdzone od pustego logbooka: cała historia z DiveCloud trafia do logbooka z profilami, a ponowny import nic nie dubluje"
+      ],
+      "title_en": "DiveCloud in two steps",
+      "features_en": [
+        "DiveCloud import is two buttons: “Download all”, then “Save all”",
+        "“Download all” takes every file shown on the list when tapped, including ones loaded after the page opened",
+        "Tested from an empty logbook: the whole DiveCloud history lands in the logbook with profiles, and importing again adds no duplicates"
+      ],
+      "commits": []
+    },
     {
       "version": "1.6.23",
       "date": "2026-12-10",

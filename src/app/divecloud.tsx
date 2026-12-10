@@ -90,9 +90,9 @@ export default function DiveCloudScreen() {
     fileQueue.current = [];
     setNeedForm(false);
     setFileRun({ done: 0, total: list.length, failed: 0 });
-    diag('DIVECLOUD', `Downloading ${list.length} dive files, ${FILES_AT_ONCE} at a time`);
-    const items = list.map((f) => ({ name: f.name, fpath: f.fpath ?? '' }));
-    web.current?.injectJavaScript(`window.__ssDownloadAll && window.__ssDownloadAll(${JSON.stringify(items)}, ${FILES_AT_ONCE}); true;`);
+    const items = list.map((f) => ({ name: f.name, fpath: f.fpath ?? '', manual: f.manual }));
+    // The page adds any file rows it shows now and answers with zxuStart (the full list) or zxuNone.
+    web.current?.injectJavaScript(`window.__ssStartAll && window.__ssStartAll(${JSON.stringify(items)}, ${FILES_AT_ONCE}); true;`);
   };
   const resumeFiles = () => startFiles(fileQueue.current.length ? fileQueue.current : mine);
 
@@ -164,6 +164,24 @@ export default function DiveCloudScreen() {
       const n = msg as unknown as { kind?: string; method?: string; url?: string; body?: string };
       diag('DIVECLOUD', `Download request learned (${n.kind ?? 'form'}): ${n.method ?? ''} ${n.url ?? ''} ${n.body ?? ''}`);
       if (needForm) setTimeout(resumeFiles, 300);
+      return;
+    }
+    if (msg.type === 'zxuStart') {
+      const items = (msg as unknown as { items: CloudFile[] }).items ?? [];
+      setFiles((prev) => {
+        const names = new Set(prev.map((f) => f.name));
+        return [...prev, ...items.filter((i) => !names.has(i.name))];
+      });
+      setFileRun({ done: 0, total: items.length, failed: 0 });
+      diag('DIVECLOUD', `Downloading ${items.length} dive files, ${FILES_AT_ONCE} at a time`);
+      return;
+    }
+    if (msg.type === 'zxuNone') {
+      setFileRun(null);
+      if (queue.current.length) {
+        diag('DIVECLOUD', `Crawl start: ${queue.current.length} links`);
+        fetchNext();
+      } else Alert.alert(tr('Otwórz listę nurkowań'), tr('Zaloguj się i przejdź do listy swoich nurkowań w DiveCloud, potem stuknij ponownie.'));
       return;
     }
     if (msg.type === 'zxuEnd') {
@@ -240,15 +258,8 @@ export default function DiveCloudScreen() {
     }
   };
 
-  const startCrawl = () => {
-    if (mine.length) return startFiles(mine);
-    if (!queue.current.length) {
-      Alert.alert(tr('Otwórz listę nurkowań'), tr('Zaloguj się i przejdź do listy swoich nurkowań w DiveCloud, potem stuknij ponownie.'));
-      return;
-    }
-    diag('DIVECLOUD', `Crawl start: ${queue.current.length} links`);
-    fetchNext();
-  };
+  // Step 1, "Download all": every dive file on the list (or, without a file list, the dive pages).
+  const startCrawl = () => startFiles(mine);
 
   const plan = useMemo(
     () => planDiveCloud([...found.values()], clock.data ?? [], devices.data ?? []),
@@ -416,7 +427,7 @@ export default function DiveCloudScreen() {
             <Button title={tr('Pobierz wszystkie')} icon="cloud-download-outline" variant={toSave ? 'secondary' : 'primary'} onPress={startCrawl} disabled={crawling} />
           </View>
           <View style={{ flex: 1 }}>
-            <Button title={crawling ? tr('Zapisz pobrane ({toSave})', { toSave }) : tr('Zapisz ({toSave})', { toSave })} icon="checkmark" onPress={save} disabled={!toSave} loading={saving} />
+            <Button title={crawling ? tr('Zapisz pobrane ({toSave})', { toSave }) : tr('Zapisz wszystkie ({toSave})', { toSave })} icon="checkmark" onPress={save} disabled={!toSave} loading={saving} />
           </View>
         </View>
       </View>

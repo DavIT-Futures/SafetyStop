@@ -190,3 +190,55 @@ describe('DiveCloud account sync helpers', () => {
     expect(jsonShape('<html>')).toBe('<html>');
   });
 });
+
+describe('in-page "Download all" (HOOK_JS)', () => {
+  /** Runs HOOK_JS against a fake page: file rows, and a server where only the direct link without ALL/ works. */
+  function page(rowNames: string[]) {
+    const { HOOK_JS } = require('@/import/divecloudSync') as typeof import('@/import/divecloudSync');
+    const posts: { type: string; [k: string]: unknown }[] = [];
+    const net = { active: 0, peak: 0, calls: 0 };
+    const w: Record<string, unknown> = { ReactNativeWebView: { postMessage: (s: string) => posts.push(JSON.parse(s)) } };
+    const fetch = (url: string) => {
+      net.calls++;
+      net.peak = Math.max(net.peak, ++net.active);
+      return new Promise((resolve) =>
+        setTimeout(() => {
+          net.active--;
+          const ok = /\/dir\/[^/]+\.zxu$/.test(url);
+          resolve({ ok, status: ok ? 200 : 404, arrayBuffer: async () => new TextEncoder().encode('FSH|x').buffer });
+        }, 2),
+      );
+    };
+    const li = (name: string) => ({ getAttribute: (a: string) => (a === 'name' ? name : a === 'fpath' ? '/dir/ALL/' : null), id: '' });
+    const doc = { addEventListener() {}, querySelectorAll: () => rowNames.map(li) };
+    class Xhr {}
+    (Xhr.prototype as unknown as Record<string, unknown>).open = () => {};
+    (Xhr.prototype as unknown as Record<string, unknown>).send = () => {};
+    w.fetch = fetch;
+    w.location = { origin: 'https://d', href: 'https://d/' };
+    new Function('window', 'document', 'XMLHttpRequest', 'HTMLFormElement', 'HTMLIFrameElement', 'location', 'fetch', HOOK_JS)(w, doc, Xhr, class {}, class {}, w.location, fetch);
+    return { w: w as Record<string, (...a: unknown[]) => void>, posts, net };
+  }
+  const settle = () => new Promise((r) => setTimeout(r, 300));
+
+  test('downloads every file on the list plus the known ones, a few at a time, and says when it is done', async () => {
+    const names = Array.from({ length: 30 }, (_, i) => `${i}.zxu`);
+    const { w, posts, net } = page(names.slice(5));
+    w.__ssStartAll(names.slice(0, 10).map((name) => ({ name, fpath: '/dir/ALL/' })), 6);
+    await settle();
+    expect((posts.find((p) => p.type === 'zxuStart')!.items as unknown[]).length).toBe(30);
+    expect(posts.filter((p) => p.type === 'zxu' && p.files).map((p) => p.name).sort()).toEqual([...names].sort());
+    expect(posts.find((p) => p.type === 'zxuEnd')).toEqual({ type: 'zxuEnd', stopped: false, left: [] });
+    expect(net.peak).toBeLessThanOrEqual(6);
+    expect(net.peak).toBeGreaterThan(1);
+    // The failing link is tried only until one way works.
+    expect(net.calls).toBeLessThan(40);
+  });
+
+  test('with no file list it says so (the app then reads the dive pages)', async () => {
+    const { w, posts } = page([]);
+    w.__ssStartAll([], 6);
+    await settle();
+    expect(posts).toEqual([{ type: 'zxuNone' }]);
+  });
+});

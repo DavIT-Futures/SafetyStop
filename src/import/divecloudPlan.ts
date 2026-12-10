@@ -28,7 +28,10 @@ export type DiveCloudPlan = {
   ownSerial: string | null;
 };
 
-const serialOf = (d: DiveCloudDive) => ((d as ZxuDive).serial ? String((d as ZxuDive).serial) : null);
+/** A dive file (with a profile), not a share page or a map point. */
+export const isFile = (d: DiveCloudDive): d is ZxuDive => 'duid' in d;
+/** Files whose computer is unknown (no serial in the file or its name) are grouped under ''. */
+const serialOf = (d: DiveCloudDive) => ((d as ZxuDive).serial ? String((d as ZxuDive).serial) : isFile(d) ? '' : null);
 
 export function planDiveCloud(found: DiveCloudDive[], clock: ClockDive[], devices: Device[]): DiveCloudPlan {
   const plan: DiveCloudPlan = { matches: [], addOwn: [], other: new Map(), learnSerial: [], inTrash: 0, ownSerial: null };
@@ -54,17 +57,17 @@ export function planDiveCloud(found: DiveCloudDive[], clock: ClockDive[], device
       // Unknown serial (or a share page without one): is it the main computer?
       const mainDives = clock.filter((c) => c.deviceId === mainId);
       const tryMain = dives.map((d) => matchDiveCloud(d, mainDives)).filter((m): m is DiveCloudMatch => !!m);
-      const own = serial === null || (tryMain.length >= Math.min(2, dives.length) && tryMain.length >= dives.length * 0.5);
+      const own = serial === null || serial === '' || (tryMain.length >= Math.min(2, dives.length) && tryMain.length >= dives.length * 0.5);
       if (own && mainId !== null) {
         deviceId = mainId;
         candidates = mainDives;
         matches = tryMain;
-        if (serial && !devices.find((d) => d.id === mainId)?.serial) plan.learnSerial.push({ deviceId: mainId, serial });
+        if (serial && serial !== '' && !devices.find((d) => d.id === mainId)?.serial) plan.learnSerial.push({ deviceId: mainId, serial });
       }
     }
 
     if (deviceId === null) {
-      if (serial) plan.other.set(serial, dives.filter((d): d is ZxuDive => 'serial' in d));
+      if (serial !== null) plan.other.set(serial, dives.filter(isFile));
       continue;
     }
     // One logbook dive takes at most one file: the closest.
@@ -80,10 +83,28 @@ export function planDiveCloud(found: DiveCloudDive[], clock: ClockDive[], device
       if (trashed.has(m.diveId)) plan.inTrash++;
       else plan.matches.push(m);
     }
-    for (const d of dives) if (!used.has(d) && 'serial' in d) plan.addOwn.push({ dive: d as ZxuDive, deviceId });
+    for (const d of dives) if (!used.has(d) && isFile(d)) plan.addOwn.push({ dive: d as ZxuDive, deviceId });
   }
   if (mainId === null && !clock.length) {
     plan.ownSerial = [...plan.other.entries()].sort((a, b) => b[1].length - a[1].length)[0]?.[0] ?? null;
   }
   return plan;
+}
+
+/** The same dive seen twice (map point, share page, file) has the same key. */
+export const diveKey = (d: DiveCloudDive) => `${d.at}|${d.durationSec ?? ''}|${d.maxDepth?.toFixed(1) ?? ''}`;
+
+/**
+ * Adds found dives to the list. A dive file (with its profile) always wins over
+ * a map point or a share page of the same dive, keeping their GPS and site if
+ * it has none: otherwise map points seen first would hide the files to save.
+ */
+export function mergeFound(found: Map<string, DiveCloudDive>, dives: DiveCloudDive[]): void {
+  for (const d of dives) {
+    const k = diveKey(d);
+    const prev = found.get(k);
+    if (!prev) found.set(k, d);
+    else if (isFile(d) && !isFile(prev)) found.set(k, d.lat === null && prev.lat !== null ? { ...d, lat: prev.lat, lon: prev.lon, siteName: d.siteName ?? prev.siteName } : d);
+    else if (!isFile(prev) && !isFile(d) && d.lat !== null && prev.lat === null) found.set(k, d);
+  }
 }

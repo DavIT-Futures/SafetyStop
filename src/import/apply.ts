@@ -17,6 +17,7 @@ import {
   setDiveGps,
   setPhoneTime,
   updateDevice,
+  upsertDevice,
 } from '@/db/database';
 import { batchChanges } from '@/db/store';
 import { diag } from '@/diagnostics';
@@ -225,9 +226,10 @@ async function runPlan(plan: DiveCloudPlan, texts: Map<ZxuDive, string>, report?
   });
   let addedOther = 0;
   for (const [serial, dives] of plan.other) {
-    const deviceId = await importedDevice(serial, dives[0]?.model ?? null);
+    // A computer without a known serial: one "DiveCloud" computer for those files.
+    const deviceId = serial ? await importedDevice(serial, dives[0]?.model ?? null) : (await upsertDevice('DiveCloud', `Aqualung ${dives[0]?.model ?? 'komputer'}`)).id;
     await inChunks(dives, async (z) => {
-      onProgress?.(done++, total, serial === plan.ownSerial ? tr('Dodaję nurkowania z Twojego zegarka') : tr('Dodaję nurkowania z innego zegarka ({serial})', { serial }));
+      onProgress?.(done++, total, serial === plan.ownSerial ? tr('Dodaję nurkowania z Twojego zegarka') : tr('Dodaję nurkowania z innego zegarka ({serial})', { serial: serial || '?' }));
       if (!(await add(deviceId, z))) return;
       if (serial === plan.ownSerial) addedOwn++;
       else addedOther++;

@@ -1,6 +1,26 @@
 {
-  "current": "1.6.24",
+  "current": "1.6.25",
   "releases": [
+    {
+      "version": "1.6.25",
+      "date": "2026-12-10",
+      "kind": "update",
+      "title": "DiveCloud jednym przyciskiem",
+      "features": [
+        "Naprawione: pobrane nurkowania z DiveCloud nie zapisywały się, bo punkty z mapy DiveCloud zasłaniały pliki z profilem",
+        "Naprawione: pliki bez numeru seryjnego zegarka (albo z numerem tylko w nazwie pliku) są zapisywane",
+        "Jeden przycisk „Importuj wszystkie nurkowania”: pobiera wszystko i od razu zapisuje do logbooka",
+        "GPS z mapy DiveCloud trafia do nurkowania z pliku, jeśli plik go nie ma"
+      ],
+      "title_en": "DiveCloud with one button",
+      "features_en": [
+        "Fixed: downloaded DiveCloud dives were not saved because DiveCloud map points hid the files with profiles",
+        "Fixed: files without the watch serial (or with it only in the file name) are saved",
+        "One “Import all dives” button: downloads everything and saves it to the logbook right away",
+        "GPS from the DiveCloud map goes to the dive from the file when the file has none"
+      ],
+      "commits": []
+    },
     {
       "version": "1.6.24",
       "date": "2026-12-10",

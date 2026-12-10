@@ -7,6 +7,15 @@ https://davit-futures.github.io/SafetyStop/#wersje
 
 Numeracja: `1.1.x` = build APK 1.1.0 + aktualizacje w tle (x). Pierwsze buildy miały domyślny numer 1.0.0 z szablonu, dlatego 0.2.0 jest późniejsza.
 
+## 1.6.25 — DiveCloud jednym przyciskiem
+
+_2026-12-10 · aktualizacja w tle_
+
+- Naprawione: pobrane nurkowania z DiveCloud nie zapisywały się, bo punkty z mapy DiveCloud zasłaniały pliki z profilem
+- Naprawione: pliki bez numeru seryjnego zegarka (albo z numerem tylko w nazwie pliku) są zapisywane
+- Jeden przycisk „Importuj wszystkie nurkowania”: pobiera wszystko i od razu zapisuje do logbooka
+- GPS z mapy DiveCloud trafia do nurkowania z pliku, jeśli plik go nie ma
+
 ## 1.6.24 — DiveCloud w dwóch krokach
 
 _2026-12-10 · aktualizacja w tle_

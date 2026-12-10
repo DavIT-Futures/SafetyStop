@@ -216,6 +216,46 @@ describe('DiveCloud / DiverLog+ import plan', () => {
     expect((await db.getStats()).dives).toBe(60);
   });
 
+  test('one button from an empty logbook: map points seen first do not hide the files, files without a serial are saved too', async () => {
+    const { parseZxu } = require('@/import/zxu') as typeof import('@/import/zxu');
+    const { planDiveCloud, mergeFound, diveKey } = require('@/import/divecloudPlan') as typeof import('@/import/divecloudPlan');
+    const { fileInfo } = require('@/import/divecloudSync') as typeof import('@/import/divecloudSync');
+    const found = new Map<string, import('@/import/divecloud').DiveCloudDive>();
+    const texts = new Map<string, string>();
+    for (let i = 0; i < 58; i++) {
+      const stamp = `2024${String(1 + (i % 12)).padStart(2, '0')}${String(1 + (i % 28)).padStart(2, '0')}${String(8 + (i % 10)).padStart(2, '0')}${String(i).padStart(2, '0')}00`;
+      // Half the files carry no serial inside, only in their name.
+      let text = zxuText.split('20231012183100').join(stamp).replace('ABC-123', `D-${i}`);
+      if (i % 2) text = text.replace('<PDC_SERIAL>209786</PDC_SERIAL>', '');
+      const name = `7168_209786_${stamp}_1.zxu`;
+      const z = parseZxu(text, name);
+      if (!z.serial) z.serial = fileInfo(name).serial;
+      // The activity map reported the same dive first (no profile, GPS only).
+      mergeFound(found, [{ at: z.at, durationSec: z.durationSec, maxDepth: z.maxDepth, siteName: 'Mapa', region: null, lat: 10, lon: 20, memo: null, pdcNumber: null, model: null, source: 'json' }]);
+      texts.set(diveKey(z), text);
+      mergeFound(found, [{ ...z, lat: null, lon: null }]);
+    }
+    const dives = [...found.values()];
+    expect(dives.filter((d) => 'duid' in d)).toHaveLength(58);
+    const byDive = new Map(dives.map((d) => [d as import('@/import/zxu').ZxuDive, texts.get(diveKey(d))!]));
+    const r = await apply.applyDiveCloudPlan(planDiveCloud(dives, await db.listClockDives(), await db.listDevices()), byDive);
+    expect(r.addedOwn).toBe(58);
+    expect((await db.getStats()).dives).toBe(58);
+    // The map's GPS went along with the file.
+    expect(row('SELECT COUNT(*) AS n FROM dives WHERE lat = 10').n).toBe(58);
+  });
+
+  test('files with no serial at all (not even in the name) still make a logbook', async () => {
+    const { parseZxu } = require('@/import/zxu') as typeof import('@/import/zxu');
+    const { planDiveCloud } = require('@/import/divecloudPlan') as typeof import('@/import/divecloudPlan');
+    const text = zxuText.replace('<PDC_SERIAL>209786</PDC_SERIAL>', '');
+    const z = parseZxu(text, 'x.zxu');
+    expect(z.serial).toBeNull();
+    const r = await apply.applyDiveCloudPlan(planDiveCloud([z], [], []), new Map([[z, text]]));
+    expect(r.addedOwn).toBe(1);
+    expect((await db.getStats()).dives).toBe(1);
+  });
+
   test('running the same import twice adds nothing new', async () => {
     const { parseZxu } = require('@/import/zxu') as typeof import('@/import/zxu');
     const { planDiveCloud } = require('@/import/divecloudPlan') as typeof import('@/import/divecloudPlan');

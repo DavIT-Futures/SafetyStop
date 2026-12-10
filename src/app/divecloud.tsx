@@ -11,7 +11,7 @@ import { useQuery } from '@/db/store';
 import { diag } from '@/diagnostics';
 import { applyDiveCloudPlan, applyTripOffsets, tripOffsets } from '@/import/apply';
 import { DiveCloudDive, formatOffset } from '@/import/divecloud';
-import { planDiveCloud } from '@/import/divecloudPlan';
+import { diveKey as key, isFile, mergeFound, planDiveCloud } from '@/import/divecloudPlan';
 import {
   candidateLinks,
   CloudFile,
@@ -51,7 +51,6 @@ const MAX_FETCH = 600;
 /** Files downloaded at the same time (and pages read while browsing): fast, but polite to the site. */
 const FILES_AT_ONCE = 6;
 const PAGES_AT_ONCE = 4;
-const key = (d: DiveCloudDive) => `${d.at}|${d.durationSec ?? ''}|${d.maxDepth?.toFixed(1) ?? ''}`;
 
 /** Logs into DiveCloud in an in-app browser and imports every DiverLog+ dive at once. */
 export default function DiveCloudScreen() {
@@ -72,6 +71,9 @@ export default function DiveCloudScreen() {
   const fileQueue = useRef<CloudFile[]>([]);
   const inflight = useRef(0);
   const pendingAdd = useRef<DiveCloudDive[]>([]);
+  /** One button: download everything, then save on its own. */
+  const auto = useRef(false);
+  const [finished, setFinished] = useState(0);
   const flushTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const texts = useRef(new Map<string, string>());
 
@@ -104,7 +106,7 @@ export default function DiveCloudScreen() {
     if (!dives.length) return;
     setFound((prev) => {
       const next = new Map(prev);
-      for (const d of dives) if (!next.has(key(d)) || (d.lat !== null && next.get(key(d))!.lat === null)) next.set(key(d), d);
+      mergeFound(next, dives);
       return next;
     });
   }, []);
@@ -139,6 +141,7 @@ export default function DiveCloudScreen() {
       if (flushTimer.current) clearTimeout(flushTimer.current);
       flush();
       setCrawl((c) => (c ? { ...c, total: c.done } : c));
+      setFinished((n) => n + 1);
       diag('DIVECLOUD', `Crawl finished: ${fetched.current.size} pages`);
       return;
     }
@@ -181,7 +184,10 @@ export default function DiveCloudScreen() {
       if (queue.current.length) {
         diag('DIVECLOUD', `Crawl start: ${queue.current.length} links`);
         fetchNext();
-      } else Alert.alert(tr('Otwórz listę nurkowań'), tr('Zaloguj się i przejdź do listy swoich nurkowań w DiveCloud, potem stuknij ponownie.'));
+      } else {
+        auto.current = false;
+        Alert.alert(tr('Otwórz listę nurkowań'), tr('Zaloguj się i przejdź do listy swoich nurkowań w DiveCloud, potem stuknij ponownie.'));
+      }
       return;
     }
     if (msg.type === 'zxuEnd') {
@@ -196,6 +202,7 @@ export default function DiveCloudScreen() {
         diag('DIVECLOUD', `Download form needed, ${end.left.length} files left`);
       } else {
         setFileRun((r) => (r ? { ...r, total: r.done } : r));
+        setFinished((n) => n + 1);
         diag('DIVECLOUD', 'File download finished');
       }
       return;
@@ -211,6 +218,8 @@ export default function DiveCloudScreen() {
         const dives = z.files.filter((f) => isZxu(f.text)).flatMap((f) => {
           try {
             const d = parseZxu(f.text, z.name);
+            // Some files have no serial inside: it is also in the file name ("7168_209786_….zxu").
+            if (!d.serial) d.serial = fileInfo(z.name).serial ?? fileInfo(f.name.split('/').pop() ?? '').serial;
             texts.current.set(key(d), f.text);
             return [d];
           } catch {
@@ -258,8 +267,11 @@ export default function DiveCloudScreen() {
     }
   };
 
-  // Step 1, "Download all": every dive file on the list (or, without a file list, the dive pages).
-  const startCrawl = () => startFiles(mine);
+  // The one button: every dive file on the list (or, without a file list, the dive pages), then saving.
+  const startCrawl = () => {
+    auto.current = true;
+    startFiles(mine);
+  };
 
   const plan = useMemo(
     () => planDiveCloud([...found.values()], clock.data ?? [], devices.data ?? []),
@@ -267,7 +279,7 @@ export default function DiveCloudScreen() {
   );
   const matched = plan.matches;
   const withGps = matched.filter((m) => m.dive.lat !== null).length;
-  const ownNew = plan.ownSerial ? (plan.other.get(plan.ownSerial)?.length ?? 0) : 0;
+  const ownNew = plan.ownSerial !== null ? (plan.other.get(plan.ownSerial)?.length ?? 0) : 0;
   const addOther = [...plan.other.values()].reduce((n, l) => n + l.length, 0) - ownNew;
   const addNew = plan.addOwn.length + ownNew;
   const toSave = matched.length + addNew + addOther;
@@ -307,6 +319,17 @@ export default function DiveCloudScreen() {
       setSaving(false);
     }
   };
+
+  // Everything downloaded: save straight away.
+  useEffect(() => {
+    if (!finished || !auto.current || crawling || needForm || saving) return;
+    auto.current = false;
+    const files = [...found.values()].filter(isFile).length;
+    diag('DIVECLOUD', `Auto save: found ${found.size} (files ${files}), matched ${matched.length}, new ${addNew}, other ${addOther}, own serial ${plan.ownSerial ?? '-'}, logbook ${clock.data?.length ?? '?'}`);
+    if (toSave) setTimeout(save, 0);
+    else setTimeout(() => Alert.alert(tr('Nic do zapisania'), tr('Pobrane: {size}, w tym plików z profilem: {files}. Wyślij mi Diagnostykę (Więcej → O aplikacji).', { size: found.size, files })), 0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [finished, plan]);
 
   if (progress || result) {
     const remaining = progress ? Math.max(0, progress.total - progress.done) : 0;
@@ -411,25 +434,20 @@ export default function DiveCloudScreen() {
                   ? tr('Pobieram nurkowania {done}/{total}…', { done: fileRun.done, total: fileRun.total })
                   : crawl && crawl.done < crawl.total
                     ? tr('Przeglądam strony {done}/{total}…', { done: crawl.done, total: crawl.total })
-                    : mine.length && !fileRun
-                      ? tr('Na liście {length} nurkowań ({join}). Stuknij „Pobierz wszystkie”.', { length: mine.length, join: serialCounts.map(([s, n]) => tr('zegarek {s}: {n}', { s, n })).join(', ') })
-                      : found.size && toSave
-                        ? tr('Gotowe, stuknij „Zapisz”. Dopasowane po czasie trwania i głębokości.{v}', { v: fileRun?.failed ? tr(' Nieudane: {failed}.', { failed: fileRun.failed }) : '' })
-                        : found.size
-                          ? tr('Te nurkowania nie pasują do logbooka i nie mają profilu. Otwórz listę nurkowań w DiveCloud i stuknij „Pobierz wszystkie”, żeby pobrać pliki.')
-                          : tr('Konto DiverLog+. Potem otwórz listę nurkowań i stuknij „Pobierz wszystkie”. Hasło wpisujesz tylko na stronie DiveCloud.')}
+                    : mine.length
+                      ? tr('Na liście {length} nurkowań ({join}). Stuknij „Importuj wszystkie nurkowania”.', { length: mine.length, join: serialCounts.map(([s, n]) => tr('zegarek {s}: {n}', { s, n })).join(', ') })
+                      : tr('Zaloguj się kontem DiverLog+, otwórz listę nurkowań i stuknij „Importuj wszystkie nurkowania”. Hasło wpisujesz tylko na stronie DiveCloud.')}
             </Text>
           </View>
           {loading || crawling ? <ActivityIndicator color={colors.accent} /> : null}
         </View>
-        <View style={styles.buttons}>
-          <View style={{ flex: 1 }}>
-            <Button title={tr('Pobierz wszystkie')} icon="cloud-download-outline" variant={toSave ? 'secondary' : 'primary'} onPress={startCrawl} disabled={crawling} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Button title={crawling ? tr('Zapisz pobrane ({toSave})', { toSave }) : tr('Zapisz wszystkie ({toSave})', { toSave })} icon="checkmark" onPress={save} disabled={!toSave} loading={saving} />
-          </View>
-        </View>
+        <Button
+          title={crawling ? tr('Pobieram…') : tr('Importuj wszystkie nurkowania')}
+          icon="cloud-download-outline"
+          onPress={startCrawl}
+          disabled={crawling || saving}
+          loading={crawling || saving}
+        />
       </View>
     </View>
   );

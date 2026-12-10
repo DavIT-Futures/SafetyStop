@@ -50,7 +50,7 @@ echo "DB dir: $DB"
 adb shell mkdir -p $DB
 adb shell ls -la $DB
 adb push build/seed.db /data/local/tmp/seed.db
-adb shell "cp /data/local/tmp/seed.db $DB/safetystop.db && rm -f $DB/safetystop.db-wal $DB/safetystop.db-shm && chown \$(stat -c %u:%g $DB) $DB/safetystop.db && chmod 660 $DB/safetystop.db && restorecon $DB/safetystop.db"
+adb shell "cp /data/local/tmp/seed.db $DB/safetystop.db && rm -f $DB/safetystop.db-wal $DB/safetystop.db-shm && O=\$(stat -c %u:%g /data/data/$PKG); chown \$O $DB $DB/safetystop.db && chmod 660 $DB/safetystop.db && restorecon -R /data/data/$PKG"
 adb shell ls -laZ $DB
 endlog
 

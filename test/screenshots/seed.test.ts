@@ -179,6 +179,10 @@ test('sample logbook', async () => {
     await db.updateDive(id!, { siteId: siteIds[key], rating: 5, buddy: 'Ania', notes: key === 'elphinstone' ? 'Południowe plateau, młot w błękicie na 30 m!' : null });
   }
 
+  // The same Thailand dive saved twice (watch clock 1 h off): shows "Potencjalne duplikaty".
+  const twin = JSON.parse(sqlite.rawDatabase().prepare('SELECT raw FROM dives WHERE id = 3').get().raw) as RawDive;
+  const shifted = new Date(new Date(`${twin.datetime}Z`).getTime() + 3600 * 1000);
+  await db.insertDive(dev.id, { ...twin, fingerprint: 'dup00001', datetime: iso(shifted) });
   const out = process.env.SEED_OUT ?? 'build/seed.db';
   require('node:fs').mkdirSync(require('node:path').dirname(out), { recursive: true });
   require('node:fs').rmSync(out, { force: true });

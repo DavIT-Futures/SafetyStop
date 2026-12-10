@@ -112,7 +112,15 @@ const ICONS = {
 };
 const icon = (k) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[k]}</svg>`;
 
-const featureCards = FEATURES.map(([k, t, d], i) => `<div class="entry${i < 2 ? ' big' : ''}"><div class="no">#${String(i + 1).padStart(2, '0')}${icon(k)}</div><h3>${esc(t)}</h3><p>${esc(d)}</p></div>`).join('\n');
+// Screenshot for each feature (assets/screens, workflow "Screenshots").
+const FEATURE_SHOT = { bt: 'sync', profile: 'profile-fast', globe: 'sites-map', pin: 'import', import: 'divecloud', drive: 'cloud', dup: 'duplicates', people: 'groups', map: 'dive-map', plane: 'start', stats: 'world', share: 'dive-card', lang: 'settings', cloud: 'changelog' };
+const featureShot = (k, t) => {
+  const f = FEATURE_SHOT[k];
+  if (!f || !existsSync(`assets/screens/${lang}/${f}.webp`)) return '';
+  const src = `${base}screens/${lang}/${f}.webp`;
+  return `<a class="fshot" href="${src}" target="_blank" rel="noopener"><img src="${src}" width="540" height="1200" loading="lazy" alt="${esc(t)}"></a>`;
+};
+const featureCards = FEATURES.map(([k, t, d], i) => `<div class="entry${i < 2 ? ' big' : ''}"><div class="no">#${String(i + 1).padStart(2, '0')}${icon(k)}</div><h3>${esc(t)}</h3><p>${esc(d)}</p>${featureShot(k, t)}</div>`).join('\n');
 
 // Real screenshots from the Android emulator (workflow "Screenshots", sample logbook).
 const SHOTS = [
@@ -381,6 +389,9 @@ const html = `<!DOCTYPE html>
   .entry p { margin: 0; color: var(--soft); font-size: 15px; }
   .entry.big { grid-column: span 2; grid-template-columns: 54px 1fr 1fr; align-items: start; }
   .entry.big h3 { font-size: 28px; } .entry.big p { grid-column: 3; grid-row: 1 / span 2; font-size: 16px; }
+  .entry:has(.fshot) { grid-template-columns: 54px 1fr 104px; } .entry.big:has(.fshot) { grid-template-columns: 54px 1fr 1fr 120px; }
+  .fshot { grid-column: -2; grid-row: 1 / span 2; display: block; border-radius: 16px; padding: 4px; background: #0b1218; box-shadow: 0 0 0 1px rgba(255,255,255,.14), 0 14px 30px rgba(0,0,0,.35); transition: transform .2s; }
+  .fshot:hover { transform: translateY(-3px) rotate(-1deg); } .fshot img { display: block; width: 100%; height: auto; border-radius: 12px; }
 
   /* how it works: a descent line */
   .line-chain { position: relative; display: grid; grid-template-columns: repeat(5, 1fr); gap: 18px; padding-top: 30px; }
@@ -461,7 +472,7 @@ const html = `<!DOCTYPE html>
   @media (max-width: 900px) {
     .hero-grid, .stopgrid { grid-template-columns: 1fr; }
     .computer { width: 260px; } .lcd .dep { font-size: 50px; }
-    .log { grid-template-columns: 1fr; } .entry.big { grid-column: auto; grid-template-columns: 54px 1fr; } .entry.big p { grid-column: 2; grid-row: auto; }
+    .log { grid-template-columns: 1fr; } .entry.big { grid-column: auto; grid-template-columns: 54px 1fr; } .entry.big p { grid-column: 2; grid-row: auto; } .entry.big:has(.fshot), .entry:has(.fshot) { grid-template-columns: 44px 1fr 92px; } .entry.big .fshot { grid-row: 1 / span 2; }
     .line-chain { grid-template-columns: 1fr; padding: 0 0 0 30px; } .line-chain::before { left: 6px; right: auto; top: 0; bottom: 0; border-top: 0; border-left: 2px dashed rgba(255,255,255,.3); }
     .node::before { top: 6px; left: -31px; } .panes { grid-template-columns: 1fr; }
     .chart { right: -320px; opacity: .7; }
@@ -518,7 +529,7 @@ ${lang === 'pl' ? `<script>try{var l=localStorage.getItem('lang');if(l==='en'||(
 ${SHOTS.length ? `<section id="ekrany" data-depth="${DEPTH.ekrany}" style="${sectionBg(9, 11)}"><div class="wrap">
   ${depthLabel('ekrany', T('rozglądamy się', 'looking around'))}
   <h2>${T('Tak wygląda w telefonie', 'This is how it looks')}</h2>
-  <p class="sub">${T(`Prawdziwe zrzuty aplikacji z emulatora Androida, z przykładowym logbookiem (29 nurkowań w 5 krajach). Robi je automatycznie GitHub Actions.`, `Real screenshots of the app on an Android emulator, with a sample logbook (29 dives in 5 countries). Taken automatically by GitHub Actions.`)}</p>
+  <p class="sub">${T(`Prawdziwe zrzuty aplikacji z emulatora Androida, z przykładowym logbookiem (30 nurkowań w 5 krajach). Robi je automatycznie GitHub Actions.`, `Real screenshots of the app on an Android emulator, with a sample logbook (30 dives in 5 countries). Taken automatically by GitHub Actions.`)}</p>
 </div><div class="shots" tabindex="0" aria-label="${T('Zrzuty ekranu', 'Screenshots')}">${shotsHtml}</div></section>` : ''}
 
 <section id="jak" data-depth="${DEPTH.jak}" style="${sectionBg(11, 16)}"><div class="wrap">

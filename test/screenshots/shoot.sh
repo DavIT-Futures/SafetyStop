@@ -67,6 +67,16 @@ open() {
   sleep "${3:-8}"
   snap "$LANGDIR/$1"
 }
+# tap <text>: taps the first element with that exact text (from a UI dump).
+tap() {
+  adb shell uiautomator dump /sdcard/tap.xml >/dev/null 2>&1
+  local b
+  b=$(adb exec-out cat /sdcard/tap.xml | tr '>' '\n' | grep -F "text=\"$1\"" | head -1 | grep -o 'bounds="[^"]*"' | grep -o '[0-9]\+' | tr '\n' ' ')
+  if [ -z "$b" ]; then echo "tap: no '$1'"; return 1; fi
+  set -- $b
+  adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 ))
+  sleep "${TAP_WAIT:-3}"
+}
 swipe() { adb shell input swipe 540 1900 540 ${1:-700} 600; sleep 2; }
 
 shots() {
@@ -91,15 +101,27 @@ shots() {
   open more 'safetystop:///more'
   open settings 'safetystop:///settings'
   open about 'safetystop:///about'
+  open import 'safetystop:///import'
+  open divecloud 'safetystop:///divecloud'
+  open cloud 'safetystop:///cloud'
+  open duplicates 'safetystop:///duplicates' 10
+  open groups 'safetystop:///groups'
+  open changelog 'safetystop:///changelog'
+  open computers 'safetystop:///computers'
+  # Sites: the map with every dive site of the world (offline database).
+  open sites-map 'safetystop:///sites' 6
+  tap "$ALL" || true
+  TAP_WAIT=12 tap "$MAP" || true
+  snap "$LANGDIR/sites-map"
 }
 
 log "Polish"
 adb shell cmd locale set-app-locales $PKG --locales pl-PL || true
-shots pl
+ALL=Wszystkie MAP=Mapa shots pl
 endlog
 log "English"
 adb shell cmd locale set-app-locales $PKG --locales en-US || true
-shots en
+ALL=All MAP=Map shots en
 endlog
 
 adb logcat -d > "$OUT/logcat.txt" || true

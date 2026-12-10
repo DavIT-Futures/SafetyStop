@@ -7,6 +7,12 @@ https://davit-futures.github.io/SafetyStop/#wersje
 
 Numeracja: `1.1.x` = build APK 1.1.0 + aktualizacje w tle (x). Pierwsze buildy miały domyślny numer 1.0.0 z szablonu, dlatego 0.2.0 jest późniejsza.
 
+## 1.6.34 — Licznik „Pokazano X z Y”
+
+_2026-12-10 · aktualizacja w tle_
+
+- Logbook i Miejsca: licznik „Pokazano X z Y” pod filtrami (nurkowań i miejsc), uwzględnia filtry, „bez GPS” i wyszukiwanie
+
 ## 1.6.33 — Filtry w Miejscach
 
 _2026-12-10 · aktualizacja w tle_

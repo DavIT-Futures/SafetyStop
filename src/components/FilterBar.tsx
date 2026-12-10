@@ -5,7 +5,7 @@ import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import type { FilterOption } from '@/dive/filters';
 import { colors, space } from '@/theme';
 
-import { tr } from '@/i18n';
+import { plural, tr } from '@/i18n';
 
 export { countOptions } from '@/dive/filters';
 
@@ -24,13 +24,18 @@ export function FilterBar({
   value,
   onChange,
   shown,
+  total,
+  noun,
   children,
 }: {
   filters: FilterDef[];
   value: Record<string, string | undefined>;
   onChange: (v: Record<string, string | undefined>) => void;
-  /** How many items the filters leave, for „Wyczyść (n)”. */
+  /** How many items are on the list now, out of total („Pokazano 12 z 340 nurkowań”). */
   shown: number;
+  total: number;
+  /** Genitive forms after „z N”: 1, 2–4, 5+ (e.g. nurkowania, nurkowań, nurkowań). */
+  noun: [string, string, string];
   /** More chips after the filters (e.g. „bez GPS”). */
   children?: React.ReactNode;
 }) {
@@ -38,8 +43,9 @@ export function FilterBar({
   // A filter makes sense only with at least two values (or when it is already set).
   const usable = filters.filter((f) => f.options.length > 1 || value[f.key]);
   const active = filters.some((f) => value[f.key]);
-  if (!usable.length && !children) return null;
   return (
+    <View style={styles.wrap}>
+    {usable.length || children ? (
     <View style={styles.chips}>
       {usable.map((f) => {
         const on = value[f.key];
@@ -55,10 +61,13 @@ export function FilterBar({
       {active ? (
         <Pressable onPress={() => onChange({})} style={styles.chip} hitSlop={6}>
           <Ionicons name="close" size={13} color={colors.muted} />
-          <Text style={styles.chipText}>{tr('Wyczyść ({n})', { n: shown })}</Text>
+          <Text style={styles.chipText}>{tr('Wyczyść')}</Text>
         </Pressable>
       ) : null}
       {children}
+    </View>
+    ) : null}
+    <Text style={styles.count}>{tr('Pokazano {shown} z {total} {noun}', { shown, total, noun: plural(total, ...noun) })}</Text>
       <Modal visible={picking !== null} transparent animationType="fade" onRequestClose={() => setPicking(null)}>
         <Pressable style={styles.backdrop} onPress={() => setPicking(null)}>
           <Pressable style={styles.sheet} onPress={() => {}}>
@@ -111,7 +120,9 @@ export const chipStyles = StyleSheet.create({
 
 const styles = StyleSheet.create({
   ...chipStyles,
+  wrap: { gap: space.s },
   chips: { flexDirection: 'row', gap: space.s, flexWrap: 'wrap' },
+  count: { color: colors.muted, fontSize: 12 },
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'center', padding: space.l },
   sheet: { backgroundColor: colors.surface, borderRadius: 16, padding: space.l, gap: space.s },
   sheetTitle: { color: colors.text, fontSize: 18, fontWeight: '700', marginBottom: space.s },

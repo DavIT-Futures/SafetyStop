@@ -854,7 +854,6 @@
  "Kraj": "Country",
  "Rok": "Year",
  "Ustaw GPS miejsca": "Use site's GPS",
- "Wyczyść ({n})": "Clear ({n})",
  "Zamienić GPS nurkowania?": "Replace the dive's GPS?",
  "Zegarek": "Watch",
  "Zostaw mój GPS": "Keep my GPS",
@@ -865,5 +864,7 @@
  "Rodzaj": "Type",
  "Stan": "Status",
  "Z moimi nurkowaniami": "With my dives",
- "Żadne miejsce nie pasuje do filtrów.": "No site matches the filters."
+ "Żadne miejsce nie pasuje do filtrów.": "No site matches the filters.",
+ "Wyczyść": "Clear",
+ "Pokazano {shown} z {total} {noun}": "Showing {shown} of {total} {noun}"
 }

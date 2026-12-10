@@ -36,6 +36,9 @@ type WebState = { query: string; loading: boolean; results: WebPlace[]; error: s
 
 type Scope = 'mine' | 'all';
 
+/** Genitive after „z N”: 1 miejsca, 2–4 miejsc, 5+ miejsc. */
+const SITE_NOUN = (): [string, string, string] => [tr('miejsca'), tr('miejsc'), tr('miejsc')];
+
 /** How many catalog sites of one country the list shows. */
 const COUNTRY_LIMIT = 200;
 
@@ -271,6 +274,10 @@ export default function SitesScreen() {
     return out;
   }, [mySitesShown, divePoints.data, community.data, position, deferredQuery, scope, web, filter, filtering]);
 
+  // „Pokazano X z Y”: rows that are places (not headers or hints); in „Wszystkie” out of my sites, users' sites and the world database.
+  const shownCount = items.filter((i) => i.kind === 'mine' || i.kind === 'catalog' || i.kind === 'community' || i.kind === 'web').length;
+  const allCount = (sites.data?.length ?? 0) + (community.data?.length ?? 0) + catalogInfo().count;
+
   const scopeBar = (
     <View style={styles.bars}>
       <Segmented
@@ -320,7 +327,7 @@ export default function SitesScreen() {
         {header}
         <View style={styles.mapScope}>
           {scopeBar}
-          {scope === 'mine' ? <FilterBar filters={filters} value={filter} onChange={setFilter} shown={mySitesShown.length} /> : null}
+          {scope === 'mine' ? <FilterBar filters={filters} value={filter} onChange={setFilter} shown={mySitesShown.length} total={sites.data?.length ?? 0} noun={SITE_NOUN()} /> : null}
         </View>
         <SiteMap
           ref={map}
@@ -367,7 +374,7 @@ export default function SitesScreen() {
           ) : null}
         </View>
         <View style={styles.filters}>
-          <FilterBar filters={filters} value={filter} onChange={setFilter} shown={scope === 'mine' ? mySitesShown.length : items.filter((i) => i.kind !== 'header' && i.kind !== 'none').length} />
+          <FilterBar filters={filters} value={filter} onChange={setFilter} shown={shownCount} total={scope === 'mine' ? (sites.data?.length ?? 0) : allCount} noun={SITE_NOUN()} />
         </View>
         <FlatList
           style={styles.screen}

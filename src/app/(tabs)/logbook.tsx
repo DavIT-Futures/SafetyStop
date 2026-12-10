@@ -74,7 +74,7 @@ export default function LogbookScreen() {
     </>
   ) : null;
   const filterBar = (dives.data?.length ?? 0) > 0 ? (
-    <FilterBar filters={filters} value={filter} onChange={setFilter} shown={filtered.length}>
+    <FilterBar filters={filters} value={filter} onChange={setFilter} shown={shown.length} total={dives.data?.length ?? 0} noun={[tr('nurkowania'), tr('nurkowań'), tr('nurkowań')]}>
       {gpsChips}
     </FilterBar>
   ) : null;

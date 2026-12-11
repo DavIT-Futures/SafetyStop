@@ -22,7 +22,8 @@
         "Statistics: years, countries and most frequent sites lead to a filtered Logbook",
         "The active filter shows on the funnel icon and in the “Showing X of Y” counter, and the cross clears it",
         "New filter in Marks: Ascent alarms"
-      ]
+      ],
+      "commits": []
     },
     {
       "version": "1.6.38",

@@ -7,6 +7,13 @@ https://davit-futures.github.io/SafetyStop/#wersje
 
 Numeracja: `1.1.x` = build APK 1.1.0 + aktualizacje w tle (x). Pierwsze buildy miały domyślny numer 1.0.0 z szablonu, dlatego 0.2.0 jest późniejsza.
 
+## 1.6.38 — Serduszko na liście nurkowań
+
+_2026-12-11 · aktualizacja w tle_
+
+- Serduszko w rogu miniatury na liście Logbooka: stuknij, żeby dodać nurkowanie do ulubionych albo je usunąć, bez wchodzenia w nurkowanie
+- Przełącznik na ekranie nurkowania zostaje
+
 ## 1.6.37 — Ulubione, „do poprawy” i jedna ikonka filtrów
 
 _2026-12-11 · aktualizacja w tle_

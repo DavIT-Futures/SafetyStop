@@ -6,7 +6,7 @@ import Svg, { Path } from 'react-native-svg';
 
 import { chipStyles, countOptions, FilterBar, FilterDef } from '@/components/FilterBar';
 import { Badge, Button, Empty } from '@/components/ui';
-import { DiveSummary, getVisibility, listDeviceCounts, listDives, setShowOtherComputers } from '@/db/database';
+import { DiveSummary, getVisibility, listDeviceCounts, listDives, setShowOtherComputers, updateDive } from '@/db/database';
 import { useQuery } from '@/db/store';
 import { countDuplicates } from '@/dive/duplicates';
 import { diveCountry, flag } from '@/dive/stats';
@@ -164,7 +164,17 @@ const DiveRow = memo(function DiveRow({ dive, showDate }: { dive: DiveSummary; s
         onLongPress={() => confirmTrash(dive.id)}
         delayLongPress={500}
       >
-        <ProfileThumb thumb={dive.thumb} />
+        <View>
+          <ProfileThumb thumb={dive.thumb} />
+          <Pressable
+            onPress={() => updateDive(dive.id, { favorite: dive.favorite ? 0 : 1 })}
+            style={styles.heart}
+            hitSlop={10}
+            accessibilityLabel={dive.favorite ? tr('Ulubione') : tr('Dodaj do ulubionych')}
+          >
+            <Ionicons name={dive.favorite ? 'heart' : 'heart-outline'} size={15} color={dive.favorite ? colors.error : colors.muted} />
+          </Pressable>
+        </View>
         <View style={styles.main}>
           <Text style={styles.site} numberOfLines={1}>
             <Text style={styles.number}>#{dive.number} </Text>
@@ -180,7 +190,6 @@ const DiveRow = memo(function DiveRow({ dive, showDate }: { dive: DiveSummary; s
             {dive.o2 && dive.o2 > 21.5 ? tr(' · EAN{round}', { round: Math.round(dive.o2) }) : ''}
           </Text>
         </View>
-        {dive.favorite ? <Ionicons name="heart" size={15} color={colors.error} accessibilityLabel={tr('Ulubione')} /> : null}
         {dive.needsFix ? <Ionicons name="flag" size={15} color={colors.warning} accessibilityLabel={tr('Do poprawy')} /> : null}
         {dive.otherComputer ? <Badge text={dive.otherComputer} tone="info" /> : null}
         {!dive.hasGps ? <Ionicons name="navigate-outline" size={15} color={colors.muted} /> : null}
@@ -238,6 +247,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
+  },
+  heart: {
+    position: 'absolute',
+    top: -5,
+    right: -5,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   number: { color: colors.muted, fontSize: 12, fontWeight: '600' },
   main: { flex: 1 },

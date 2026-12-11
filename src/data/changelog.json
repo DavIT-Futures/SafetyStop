@@ -1,6 +1,22 @@
 {
-  "current": "1.6.37",
+  "current": "1.6.38",
   "releases": [
+    {
+      "version": "1.6.38",
+      "date": "2026-12-11",
+      "kind": "update",
+      "title": "Serduszko na liście nurkowań",
+      "features": [
+        "Serduszko w rogu miniatury na liście Logbooka: stuknij, żeby dodać nurkowanie do ulubionych albo je usunąć, bez wchodzenia w nurkowanie",
+        "Przełącznik na ekranie nurkowania zostaje"
+      ],
+      "title_en": "Heart on the dive list",
+      "features_en": [
+        "Heart in the corner of the thumbnail in the Logbook list: tap it to add a dive to favourites or remove it, without opening the dive",
+        "The toggle on the dive screen stays"
+      ],
+      "commits": []
+    },
     {
       "version": "1.6.37",
       "date": "2026-12-11",

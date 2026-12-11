@@ -13,6 +13,8 @@ export { countOptions } from '@/dive/filters';
 
 /** Logbook filters that can be set from other screens (Start, Mój świat, statistics). */
 export const DIVE_FILTER_KEYS = ['country', 'year', 'month', 'period', 'site', 'device', 'mark'] as const;
+/** Country filter value for dives whose country is not known („Inne”). */
+export const NO_COUNTRY = '-';
 export type DiveFilter = Partial<Record<(typeof DIVE_FILTER_KEYS)[number], string>>;
 
 /** Opens the Logbook with exactly these filters (others cleared); the user sees them in the filter bar and can clear them. */

@@ -4,7 +4,7 @@ import { memo, useMemo, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
-import { chipStyles, countOptions, DIVE_FILTER_KEYS, FilterBar, FilterDef } from '@/components/FilterBar';
+import { chipStyles, countOptions, DIVE_FILTER_KEYS, FilterBar, FilterDef, NO_COUNTRY } from '@/components/FilterBar';
 import { Badge, Button, Empty } from '@/components/ui';
 import { DiveSummary, getVisibility, listDeviceCounts, listDives, setShowOtherComputers, updateDive } from '@/db/database';
 import { useQuery } from '@/db/store';
@@ -41,7 +41,7 @@ export default function LogbookScreen() {
     () => ({
       country: (d: DiveSummary) => {
         const c = diveCountry(d);
-        return c ? { key: c.cc ?? c.name, label: `${flag(c.cc)} ${c.name}` } : null;
+        return c ? { key: c.cc ?? c.name, label: `${flag(c.cc)} ${c.name}` } : { key: NO_COUNTRY, label: `🏳️ ${tr('Inne')}` };
       },
       year: (d: DiveSummary) => (d.datetime ? { key: d.datetime.slice(0, 4), label: d.datetime.slice(0, 4) } : null),
       month: (d: DiveSummary) => (d.datetime ? { key: d.datetime.slice(0, 7), label: `${MONTHS[Number(d.datetime.slice(5, 7)) - 1]} ${d.datetime.slice(0, 4)}` } : null),
@@ -65,7 +65,7 @@ export default function LogbookScreen() {
     const period = filter.period?.split('~');
     return [
       { key: 'mark', label: tr('Oznaczenia'), icon: 'heart-outline', options: marks.filter((o) => o.count > 0 || (o.key !== 'nogps' && o.key !== 'alarm') || o.key === filter.mark), total: all.length, always: true },
-      { key: 'country', label: tr('Kraj'), icon: 'flag-outline', options: countOptions(all, valueOf.country), total: all.length },
+      { key: 'country', label: tr('Kraj'), icon: 'flag-outline', options: otherLast(countOptions(all, valueOf.country)), total: all.length },
       { key: 'year', label: tr('Rok'), icon: 'calendar-outline', options: countOptions(all, valueOf.year, true), total: all.length },
       ...only('month', tr('Miesiąc'), 'calendar-outline', filter.month ? `${MONTHS[Number(filter.month.slice(5, 7)) - 1]} ${filter.month.slice(0, 4)}` : '', (d) => valueOf.month(d)?.key === filter.month),
       ...only('period', tr('Wyjazd'), 'airplane-outline', period ? `${formatDate(period[0])} – ${formatDate(period[1])}` : '', (d) => inPeriod(d, filter.period)),
@@ -143,6 +143,11 @@ export default function LogbookScreen() {
 
 type FilterKey = 'country' | 'year' | 'month' | 'site' | 'device';
 const FILTER_KEYS: FilterKey[] = ['country', 'year', 'month', 'site', 'device'];
+
+/** „Inne” (no known country) at the end of the country list. */
+function otherLast<T extends { key: string }>(options: T[]): T[] {
+  return [...options.filter((o) => o.key !== NO_COUNTRY), ...options.filter((o) => o.key === NO_COUNTRY)];
+}
 
 /** Period filter „YYYY-MM-DD~YYYY-MM-DD” (a trip from Start); no period = every dive fits. */
 function inPeriod(d: DiveSummary, period: string | undefined): boolean {

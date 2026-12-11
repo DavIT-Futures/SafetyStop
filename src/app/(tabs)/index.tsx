@@ -4,7 +4,7 @@ import { ComponentProps, useMemo, useState } from 'react';
 import * as Haptics from 'expo-haptics';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { openLogbook } from '@/components/FilterBar';
+import { NO_COUNTRY, openLogbook } from '@/components/FilterBar';
 import { HelpIcon } from '@/components/HelpIcon';
 import { NoFlyCard } from '@/components/NoFlyCard';
 import { WorldMap } from '@/components/WorldMap';
@@ -57,6 +57,8 @@ export default function DashboardScreen() {
 function WorldSection({ s, world }: { s: Stats; world: ReturnType<typeof worldStats> | null }) {
   const [allCountries, setAllCountries] = useState(false);
   const countries = allCountries ? s.countries : s.countries.slice(0, 8);
+  // Dives without a known country: „Inne”, tappable like a country.
+  const other = s.total - s.countries.reduce((n, c) => n + c.dives, 0);
 
   return (
     <>
@@ -84,7 +86,7 @@ function WorldSection({ s, world }: { s: Stats; world: ReturnType<typeof worldSt
         </>
       ) : null}
 
-      {s.countries.length ? (
+      {s.countries.length || other > 0 ? (
         <>
           <SectionTitle>{tr('Kraje')}</SectionTitle>
           <View style={styles.countries}>
@@ -108,6 +110,22 @@ function WorldSection({ s, world }: { s: Stats; world: ReturnType<typeof worldSt
                 <Ionicons name="chevron-forward" size={14} color={colors.muted} />
               </Pressable>
             ))}
+            {other > 0 ? (
+              <Pressable
+                style={({ pressed }) => [styles.country, pressed && { opacity: 0.7 }]}
+                onPress={() => openLogbook({ country: NO_COUNTRY })}
+                accessibilityLabel={tr('Nurkowania bez kraju')}
+              >
+                <Text style={styles.flag}>🏳️</Text>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.countryName} numberOfLines={1}>
+                    {tr('Inne')}
+                  </Text>
+                  <Text style={styles.countryMeta}>{tr('{n} nurk. bez kraju', { n: other })}</Text>
+                </View>
+                <Ionicons name="chevron-forward" size={14} color={colors.muted} />
+              </Pressable>
+            ) : null}
           </View>
           {s.countries.length > 8 ? (
             <Pressable onPress={() => setAllCountries(!allCountries)} hitSlop={8}>

@@ -1,6 +1,22 @@
 {
-  "current": "1.6.40",
+  "current": "1.6.41",
   "releases": [
+    {
+      "version": "1.6.41",
+      "date": "2026-12-11",
+      "kind": "update",
+      "title": "„Inne” w krajach",
+      "features": [
+        "Start: w Krajach jest pozycja „Inne” z liczbą nurkowań bez znanego kraju. Stuknięcie otwiera Logbook z tymi nurkowaniami",
+        "Filtr kraju w Logbooku ma na końcu opcję „Inne”"
+      ],
+      "title_en": "“Other” in countries",
+      "features_en": [
+        "Start: Countries has an “Other” item with the number of dives without a known country. Tapping it opens the Logbook with those dives",
+        "The Logbook country filter has an “Other” option at the end"
+      ],
+      "commits": []
+    },
     {
       "version": "1.6.40",
       "date": "2026-12-11",

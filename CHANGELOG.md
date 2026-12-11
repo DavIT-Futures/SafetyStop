@@ -18,6 +18,13 @@ _2026-12-11 · aktualizacja w tle_
 - Ustawiony filtr widać pod ikonką lejka i w liczniku „Pokazano X z Y”, a krzyżyk go czyści
 - Nowy filtr w Oznaczeniach: Alarmy wynurzania
 
+## 1.6.41 — „Inne” w krajach
+
+_2026-12-11 · aktualizacja w tle_
+
+- Start: w Krajach jest pozycja „Inne” z liczbą nurkowań bez znanego kraju. Stuknięcie otwiera Logbook z tymi nurkowaniami
+- Filtr kraju w Logbooku ma na końcu opcję „Inne”
+
 ## 1.6.40 — Serduszko w rogu wiersza
 
 _2026-12-11 · aktualizacja w tle_

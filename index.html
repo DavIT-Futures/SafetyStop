@@ -1,0 +1,1083 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SafetyStop — logbook nurkowy dla komputerów Aqualung</title>
+<meta name="description" content="Logbook nurkowań: zgrywanie przez Bluetooth, import z DiverLog+, profil z prędkością wynurzania, statystyki, miejsce i GPS do każdego nurkowania (22 500 miejsc świata). Open source.">
+<meta name="theme-color" content="rgb(31,132,160)">
+<link rel="alternate" hreflang="pl" href="https://davit-futures.github.io/SafetyStop/">
+<link rel="alternate" hreflang="en" href="https://davit-futures.github.io/SafetyStop/en/">
+<link rel="icon" href="icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=JetBrains+Mono:wght@400;600;800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root { --text:#F2FBFF; --soft:rgba(226,244,252,.78); --muted:rgba(206,232,244,.6); --line:rgba(255,255,255,.14); --glass:rgba(2,20,32,.28); --stop:#FFB020; --fast:#FF6B5E; --foam:#9FF3E8; --abyss:#02131F;
+    --display:'Bricolage Grotesque', Georgia, serif; --mono:'JetBrains Mono', ui-monospace, monospace; }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; background: var(--abyss); }
+  body { margin: 0; color: var(--text); font: 16px/1.6 'Instrument Sans', system-ui, -apple-system, sans-serif; background: rgb(31,132,160); overflow-x: hidden; }
+  a { color: var(--foam); text-decoration: underline; text-decoration-color: rgba(159,243,232,.4); text-underline-offset: 3px; }
+  a:hover { text-decoration-color: var(--foam); }
+  code { font-family: var(--mono); font-size: .88em; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 28px; position: relative; z-index: 1; }
+
+  /* nav */
+  nav { position: fixed; inset: 0 0 auto; z-index: 20; transition: background .3s; }
+  nav.solid { background: rgba(2,24,38,.82); backdrop-filter: blur(12px); box-shadow: 0 1px 0 var(--line); }
+  nav .wrap { display: flex; align-items: center; gap: 24px; height: 64px; }
+  nav .brand { display: flex; align-items: center; gap: 10px; font: 800 19px var(--display); color: var(--text); text-decoration: none; letter-spacing: -.01em; }
+  nav .brand img { width: 30px; height: 30px; border-radius: 8px; }
+  nav .right { margin-left: auto; display: flex; align-items: center; gap: 22px; }
+  nav .links { display: flex; gap: 20px; font-size: 14px; }
+  nav .links a { color: var(--soft); text-decoration: none; } nav .links a:hover { color: #fff; }
+  .lang { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; font: 600 12px var(--mono); }
+  .lang a, .lang span { padding: 5px 10px; color: var(--soft); text-decoration: none; } .lang span { background: var(--text); color: #04324A; }
+
+  /* surface + hero */
+  header.hero { position: relative; overflow: hidden; padding: 128px 0 40px; background: linear-gradient(180deg, #5BC0D8 0, rgb(31,132,160) 210px, rgb(23,110,139) 100%); }
+  .rays { position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(105deg, transparent 0 70px, rgba(255,255,255,.07) 70px 110px, transparent 110px 190px); -webkit-mask: linear-gradient(180deg, #000, transparent 75%); mask: linear-gradient(180deg, #000, transparent 75%); animation: sway 14s ease-in-out infinite alternate; }
+  @keyframes sway { to { transform: translateX(-60px) skewX(-3deg); } }
+  .waterline { position: absolute; left: 0; right: 0; top: 0; height: 34px; width: 200%; }
+  .waterline path { fill: rgba(255,255,255,.22); }
+  .waterline { animation: drift 18s linear infinite; } @keyframes drift { to { transform: translateX(-50%); } }
+  .chart { position: absolute; right: -180px; top: 40px; width: 860px; pointer-events: none; }
+  .chart path { stroke: rgba(255,255,255,.13); stroke-width: 1.1; }
+  .chart path:nth-child(odd) { stroke-dasharray: 2 5; }
+  .soundings text { font: 11px var(--mono); fill: rgba(255,255,255,.35); }
+  .hero-grid { display: grid; grid-template-columns: 1.35fr .9fr; gap: 48px; align-items: center; }
+  .kicker { font: 600 13px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--foam); margin: 0 0 18px; display: flex; gap: 10px; align-items: center; }
+  .kicker::before { content: ''; width: 28px; height: 2px; background: var(--stop); }
+  .hero h1 { font: 800 clamp(44px, 7.4vw, 88px)/.95 var(--display); letter-spacing: -.035em; margin: 0 0 22px; text-wrap: balance; }
+  .hero h1 em { font-style: normal; color: var(--stop); position: relative; white-space: nowrap; }
+  .hero h1 em::after { content: ''; position: absolute; left: 0; right: 0; bottom: .04em; height: .09em; background: var(--stop); opacity: .35; border-radius: 2px; }
+  .lead { font-size: clamp(17px, 2vw, 20px); color: var(--soft); max-width: 600px; margin: 0 0 30px; }
+  .cta { display: flex; gap: 12px; flex-wrap: wrap; }
+  .btn { display: inline-flex; align-items: center; gap: 10px; padding: 14px 22px; border-radius: 14px; font-weight: 600; font-size: 15px; text-decoration: none; transition: transform .15s, background .15s; }
+  .btn:hover { transform: translateY(-2px); }
+  .btn.primary { background: var(--stop); color: #2B1A00; box-shadow: 0 10px 30px -10px rgba(255,176,32,.7); }
+  .btn.ghost { color: var(--text); border: 1px solid rgba(255,255,255,.3); background: rgba(255,255,255,.06); }
+  .btn svg { width: 18px; height: 18px; }
+  .facts { display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 34px 0 0; padding: 0; list-style: none; font: 13px var(--mono); color: var(--soft); }
+  .facts b { color: var(--text); font-weight: 800; }
+
+  /* the dive computer readout */
+  .computer { position: relative; justify-self: center; width: min(340px, 100%); aspect-ratio: 1; border-radius: 50%; padding: 18px; background: conic-gradient(from 200deg, #3A4A55, #11181D 30%, #5A6C78 52%, #0D1418 75%, #3A4A55); box-shadow: 0 40px 80px -30px rgba(0,0,0,.7), inset 0 0 0 2px rgba(255,255,255,.08); }
+  .computer::before { content: ''; position: absolute; inset: 6px; border-radius: 50%; background: repeating-conic-gradient(from 0deg, rgba(255,255,255,.35) 0 .6deg, transparent .6deg 6deg); -webkit-mask: radial-gradient(circle, transparent 66%, #000 67%, #000 72%, transparent 73%); mask: radial-gradient(circle, transparent 66%, #000 67%, #000 72%, transparent 73%); }
+  .lcd { position: relative; height: 100%; border-radius: 50%; background: radial-gradient(circle at 35% 25%, #0D2A36, #03121A 70%); display: grid; place-content: center; text-align: center; font-family: var(--mono); box-shadow: inset 0 0 30px rgba(0,0,0,.8); overflow: hidden; }
+  .lcd .lbl { font-size: 10px; letter-spacing: .2em; color: rgba(159,243,232,.6); }
+  .lcd .dep { font-size: 64px; font-weight: 800; line-height: 1; color: var(--foam); text-shadow: 0 0 18px rgba(159,243,232,.45); }
+  .lcd .dep small { font-size: 20px; }
+  .lcd .stopbox { margin: 10px auto 0; padding: 4px 12px; border: 1.5px solid var(--stop); border-radius: 8px; color: var(--stop); font-weight: 800; font-size: 20px; text-shadow: 0 0 12px rgba(255,176,32,.5); }
+  .lcd .stopbox span { font-size: 10px; letter-spacing: .18em; font-weight: 600; margin-right: 8px; }
+  .lcd .row { display: flex; justify-content: center; gap: 16px; margin-top: 12px; font-size: 12px; color: rgba(226,244,252,.7); }
+  .asc { position: absolute; left: 13%; top: 30%; bottom: 30%; width: 6px; display: flex; flex-direction: column; gap: 3px; }
+  .asc i { flex: 1; border-radius: 2px; background: rgba(159,243,232,.15); } .asc i.on { background: var(--foam); box-shadow: 0 0 6px var(--foam); }
+
+  .profile-wrap { margin-top: 56px; overflow-x: auto; scrollbar-width: none; }
+  .dive { width: 100%; height: auto; overflow: visible; }
+  .dive .grid line { stroke: rgba(255,255,255,.1); stroke-dasharray: 3 6; } .dive text { font: 12px var(--mono); fill: rgba(226,244,252,.6); }
+  .dive .zone { fill: rgba(255,176,32,.1); } .dive .zlabel { fill: rgba(255,176,32,.85); font-size: 11px; letter-spacing: .06em; }
+  .dive .area { fill: url(#pf); } .dive polyline { fill: none; stroke-linejoin: round; stroke-linecap: round; }
+  .dive .line { stroke: var(--foam); stroke-width: 2.5; stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 3.2s .3s cubic-bezier(.5,0,.2,1) forwards; }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+  .dive .fast { stroke: var(--fast); stroke-width: 5; } .dive .stop { stroke: var(--stop); stroke-width: 6; }
+  .dive .fast, .dive .stop, .dive .marks { opacity: 0; animation: fade .6s 3s forwards; } @keyframes fade { to { opacity: 1; } }
+  .dive .marks circle { fill: var(--foam); stroke: #04324A; stroke-width: 2; } .dive .marks .m-fast { fill: var(--fast); }
+  .dive .marks text { fill: var(--text); font-size: 13px; font-weight: 600; } .dive .t-fast { fill: var(--fast) !important; } .dive .t-stop { fill: var(--stop) !important; font-size: 15px !important; font-weight: 800 !important; }
+  .dive .axis text { fill: rgba(226,244,252,.45); font-size: 11px; }
+
+  /* screenshots */
+  .shots { display: flex; gap: 28px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 8px max(24px, calc((100vw - 1120px) / 2 + 28px)) 28px; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.3) transparent; }
+  .shot { flex: 0 0 auto; width: 250px; margin: 0; scroll-snap-align: center; }
+  .shot .phone { border-radius: 30px; padding: 7px; background: #0b1218; box-shadow: 0 0 0 1px rgba(255,255,255,.14), 0 24px 50px rgba(0,0,0,.45); }
+  .shot img { display: block; width: 100%; height: auto; border-radius: 24px; }
+  .shot figcaption { margin-top: 14px; color: var(--soft); font-size: 14px; line-height: 1.45; }
+  .shot figcaption b { display: block; color: var(--text); font: 600 16px var(--display); margin-bottom: 2px; }
+
+  /* bubbles */
+  .bubbles { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  .bubbles i { position: absolute; bottom: -20px; width: var(--s); height: var(--s); border-radius: 50%; border: 1px solid rgba(255,255,255,.5); background: radial-gradient(circle at 30% 30%, rgba(255,255,255,.55), rgba(255,255,255,.05) 60%); animation: rise var(--t) linear var(--dl) infinite; }
+  @keyframes rise { 0% { transform: translate(0,0); opacity: 0; } 10% { opacity: .9; } 50% { transform: translate(var(--dx), -55vh); } 100% { transform: translate(0, -115vh); opacity: 0; } }
+
+  /* sections = depth layers */
+  section { position: relative; padding: 96px 0; }
+  .depth { display: flex; align-items: baseline; gap: 14px; margin-bottom: 14px; font-family: var(--mono); }
+  .depth .dm { font-size: 13px; font-weight: 800; color: #04324A; background: var(--foam); padding: 3px 9px; border-radius: 6px; }
+  .depth .dl { font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+  h2 { font: 800 clamp(32px, 4.6vw, 54px)/1 var(--display); letter-spacing: -.03em; margin: 0 0 16px; text-wrap: balance; }
+  .sub { color: var(--soft); max-width: 680px; margin: 0 0 44px; font-size: 17px; }
+  .note { color: var(--muted); font-size: 14px; }
+
+  /* features as a logbook */
+  .log { display: grid; grid-template-columns: repeat(2, 1fr); column-gap: 56px; counter-reset: dive; }
+  .entry { display: grid; grid-template-columns: 54px 1fr; gap: 4px 16px; padding: 22px 0; border-top: 1px solid var(--line); }
+  .entry .no { font: 600 12px var(--mono); color: var(--muted); grid-row: span 2; padding-top: 4px; }
+  .entry .no svg { display: block; width: 26px; height: 26px; margin-top: 8px; color: var(--foam); }
+  .entry h3 { margin: 0; font: 600 21px/1.2 var(--display); letter-spacing: -.01em; }
+  .entry p { margin: 0; color: var(--soft); font-size: 15px; }
+  .entry.big { grid-column: span 2; grid-template-columns: 54px 1fr 1fr; align-items: start; }
+  .entry.big h3 { font-size: 28px; } .entry.big p { grid-column: 3; grid-row: 1 / span 2; font-size: 16px; }
+  .entry:has(.fshot) { grid-template-columns: 54px 1fr 104px; } .entry.big:has(.fshot) { grid-template-columns: 54px 1fr 1fr 120px; }
+  .fshot { grid-column: -2; grid-row: 1 / span 2; display: block; border-radius: 16px; padding: 4px; background: #0b1218; box-shadow: 0 0 0 1px rgba(255,255,255,.14), 0 14px 30px rgba(0,0,0,.35); transition: transform .2s; }
+  .fshot:hover { transform: translateY(-3px) rotate(-1deg); } .fshot img { display: block; width: 100%; height: auto; border-radius: 12px; }
+
+  /* how it works: a descent line */
+  .line-chain { position: relative; display: grid; grid-template-columns: repeat(5, 1fr); gap: 18px; padding-top: 30px; }
+  .line-chain::before { content: ''; position: absolute; left: 0; right: 0; top: 8px; border-top: 2px dashed rgba(255,255,255,.3); }
+  .node { position: relative; }
+  .node::before { content: ''; position: absolute; top: -29px; left: 0; width: 14px; height: 14px; border-radius: 50%; background: var(--stop); box-shadow: 0 0 0 4px rgba(255,176,32,.2); }
+  .node .k { font: 600 11px var(--mono); color: var(--muted); letter-spacing: .1em; }
+  .node h4 { margin: 4px 0 6px; font: 600 18px var(--display); }
+  .node p { margin: 0; font-size: 14px; color: var(--soft); }
+  .panes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 56px; }
+  .pane { border-left: 2px solid var(--line); padding: 2px 0 2px 18px; }
+  .pane h4 { margin: 0 0 6px; font: 600 17px var(--display); }
+
+  /* computers */
+  .legend { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 26px; }
+  .vendors { columns: 3 300px; column-gap: 32px; }
+  .vendor { break-inside: avoid; padding: 16px 0 18px; border-top: 1px solid var(--line); }
+  .vendor h4 { margin: 0 0 10px; font: 600 17px var(--display); display: flex; justify-content: space-between; }
+  .vendor h4 .note { font-family: var(--mono); }
+  .models { display: flex; flex-wrap: wrap; gap: 6px; }
+  .model { font: 12px var(--mono); padding: 3px 8px; border-radius: 6px; border: 1px solid; color: var(--soft); }
+  .model.ok { border-color: var(--foam); color: #04324A; background: var(--foam); font-weight: 600; } .model.exp { border-color: rgba(159,243,232,.5); }
+  .model.wip { border-color: rgba(255,176,32,.6); } .model.no { border-color: rgba(255,107,94,.5); color: var(--muted); }
+
+  /* versions as a logbook rope */
+  .timeline { position: relative; padding-left: 34px; }
+  .timeline::before { content: ''; position: absolute; left: 9px; top: 10px; bottom: 10px; width: 3px; background: repeating-linear-gradient(180deg, rgba(255,255,255,.35) 0 8px, rgba(255,255,255,.12) 8px 12px); border-radius: 2px; }
+  .release { position: relative; padding: 18px 0 22px; border-top: 1px solid var(--line); }
+  .release .dot { position: absolute; left: -31px; top: 24px; width: 15px; height: 15px; border-radius: 50%; background: var(--abyss); border: 3px solid var(--foam); }
+  .rhead { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .rhead h3 { margin: 0; font: 800 26px var(--mono); letter-spacing: -.03em; }
+  .rdate { margin-left: auto; color: var(--muted); font: 13px var(--mono); }
+  .rtitle { font: 600 19px/1.3 var(--display); margin: 8px 0 6px; }
+  .rfeat { margin: 0; padding-left: 20px; color: var(--soft); font-size: 15px; } .rfeat li { margin: 3px 0; }
+  .tag { display: inline-block; font: 600 10px var(--mono); padding: 2px 8px; margin-right: 4px; border-radius: 999px; border: 1px solid; text-transform: uppercase; letter-spacing: .06em; vertical-align: middle; }
+  .tag.build { color: #9CC9FF; border-color: #9CC9FF; } .tag.update { color: var(--foam); border-color: var(--foam); } .tag.sites { color: var(--stop); border-color: var(--stop); }
+  .tag.current { color: #2B1A00; background: var(--stop); border-color: var(--stop); } .tag.bot { color: var(--muted); border-color: var(--line); }
+  details { margin-top: 10px; } summary { cursor: pointer; color: var(--muted); font: 13px var(--mono); }
+  .older > summary { font-size: 15px; color: var(--foam); padding: 18px 0; border-top: 1px solid var(--line); list-style: none; }
+  .older > summary::before { content: '+ '; } .older[open] > summary::before { content: '− '; }
+  .commits { list-style: none; padding: 0; margin: 10px 0 0; font-size: 14px; } .commits li { padding: 6px 0; border-top: 1px dashed var(--line); color: var(--soft); }
+  .commits code { color: var(--foam); } .when { color: var(--muted); font: 12px var(--mono); margin: 0 6px; }
+  .commits a { text-decoration: none; }
+
+  /* developers */
+  .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 28px; }
+  pre { margin: 0; background: rgba(0,10,18,.55); border: 1px solid var(--line); border-radius: 14px; padding: 20px; overflow-x: auto; font: 14px/1.7 var(--mono); color: var(--soft); }
+
+  /* download = the safety stop */
+  #pobierz { overflow: hidden; }
+  .stopband { position: absolute; left: 0; right: 0; top: 50%; height: 180px; transform: translateY(-50%); background: linear-gradient(180deg, transparent, rgba(255,176,32,.09) 30%, rgba(255,176,32,.09) 70%, transparent); pointer-events: none; }
+  .stopgrid { display: grid; grid-template-columns: 1.1fr 1fr; gap: 48px; align-items: start; }
+  .timer { font: 800 clamp(72px, 12vw, 140px)/.9 var(--mono); color: var(--stop); letter-spacing: -.05em; text-shadow: 0 0 40px rgba(255,176,32,.35); margin: 6px 0 10px; }
+  .steps { padding: 0; margin: 22px 0 0; list-style: none; counter-reset: s; }
+  .steps li { counter-increment: s; position: relative; padding: 10px 0 10px 44px; border-top: 1px solid var(--line); color: var(--soft); font-size: 15px; }
+  .steps li::before { content: counter(s, decimal-leading-zero); position: absolute; left: 0; top: 10px; font: 600 13px var(--mono); color: var(--stop); }
+  .side h4 { margin: 0 0 6px; font: 600 18px var(--display); } .side + .side { margin-top: 26px; }
+  .side { border-left: 2px solid var(--line); padding-left: 18px; }
+
+  /* surface */
+  footer { position: relative; padding: 90px 0 60px; color: var(--soft); font-size: 13px; background: linear-gradient(180deg, rgb(25,115,144), #3AA6C2); overflow: hidden; }
+  footer .waterline { top: auto; bottom: 0; transform: scaleY(-1); animation: none; }
+  footer p { margin: 6px 0; max-width: 820px; } footer b { color: var(--text); }
+  footer .surf { font: 800 clamp(28px, 4vw, 44px) var(--display); color: var(--text); letter-spacing: -.02em; margin-bottom: 18px; }
+  footer a { color: var(--text); }
+
+  /* depth gauge (desktop) */
+  .gauge { position: fixed; right: 22px; top: 50%; transform: translateY(-50%); z-index: 15; height: 46vh; width: 44px; font-family: var(--mono); pointer-events: none; }
+  .gauge .rail { position: absolute; right: 6px; top: 0; bottom: 0; width: 2px; background: rgba(255,255,255,.22); }
+  .gauge .band { position: absolute; right: 0; width: 14px; background: rgba(255,176,32,.35); border-radius: 2px; }
+  .gauge .tick { position: absolute; right: 12px; font-size: 10px; color: rgba(255,255,255,.5); transform: translateY(-50%); }
+  .gauge .me { position: absolute; right: 0; transform: translateY(-50%); display: flex; align-items: center; gap: 6px; transition: top .12s linear; }
+  .gauge .me b { font-size: 12px; color: #04324A; background: var(--foam); padding: 2px 6px; border-radius: 5px; white-space: nowrap; }
+  .gauge .me i { width: 14px; height: 14px; border-radius: 50%; background: var(--foam); box-shadow: 0 0 0 4px rgba(159,243,232,.25); }
+  .gauge.stop .me b { background: var(--stop); color: #2B1A00; } .gauge.stop .me i { background: var(--stop); box-shadow: 0 0 0 4px rgba(255,176,32,.3); }
+
+  @media (max-width: 1240px) { .gauge { display: none; } }
+  @media (max-width: 900px) {
+    .hero-grid, .stopgrid { grid-template-columns: 1fr; }
+    .computer { width: 260px; } .lcd .dep { font-size: 50px; }
+    .log { grid-template-columns: 1fr; } .entry.big { grid-column: auto; grid-template-columns: 54px 1fr; } .entry.big p { grid-column: 2; grid-row: auto; } .entry.big:has(.fshot), .entry:has(.fshot) { grid-template-columns: 44px 1fr 92px; } .entry.big .fshot { grid-row: 1 / span 2; }
+    .line-chain { grid-template-columns: 1fr; padding: 0 0 0 30px; } .line-chain::before { left: 6px; right: auto; top: 0; bottom: 0; border-top: 0; border-left: 2px dashed rgba(255,255,255,.3); }
+    .node::before { top: 6px; left: -31px; } .panes { grid-template-columns: 1fr; }
+    .chart { right: -320px; opacity: .7; }
+  }
+  @media (max-width: 680px) { .dive { min-width: 720px; } nav .links { display: none; } .rdate { margin-left: 0; width: 100%; } section { padding: 72px 0; } .wrap { padding: 0 20px; } .dive .marks text { font-size: 18px; } }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } .dive .line { stroke-dashoffset: 0; } .dive .fast, .dive .stop, .dive .marks { opacity: 1; } .bubbles { display: none; } }
+</style>
+<script>try{var l=localStorage.getItem('lang');if(l==='en'||(!l&&!/^pl/i.test(navigator.language||'')))location.replace('en/'+location.hash)}catch(e){}</script>
+</head>
+<body>
+<nav id="nav"><div class="wrap">
+  <a class="brand" href="#"><img src="icon.png" alt="">SafetyStop</a>
+  <div class="right">
+    <div class="links"><a href="#funkcje">Funkcje</a><a href="#ekrany">Ekrany</a><a href="#jak">Jak działa</a><a href="#komputery">Komputery</a><a href="#wersje">Wersje</a><a href="#pobierz">Pobierz</a><a href="https://github.com/DavIT-Futures/SafetyStop">GitHub</a></div>
+    <div class="lang" aria-label="Language"><span>PL</span><a href="en/" onclick="try{localStorage.setItem('lang','en')}catch(e){}">EN</a></div>
+  </div>
+</div></nav>
+
+<div class="gauge" id="gauge" aria-hidden="true"><div class="rail"></div><div class="band" style="top:15%;height:15%"></div><span class="tick" style="top:0%">0</span><span class="tick" style="top:25%">5</span><span class="tick" style="top:50%">10</span><span class="tick" style="top:75%">15</span><span class="tick" style="top:100%">20</span><div class="me" id="me" style="top:0"><b id="meval">0.0 m</b><i></i></div></div>
+
+<header class="hero" data-depth="0">
+  <div class="rays"></div>
+  <svg class="waterline" viewBox="0 0 2400 34" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0V14Q30 4 60 14Q90 26 120 14Q150 4 180 14Q210 26 240 14Q270 4 300 14Q330 26 360 14Q390 4 420 14Q450 26 480 14Q510 4 540 14Q570 26 600 14Q630 4 660 14Q690 26 720 14Q750 4 780 14Q810 26 840 14Q870 4 900 14Q930 26 960 14Q990 4 1020 14Q1050 26 1080 14Q1110 4 1140 14Q1170 26 1200 14Q1230 4 1260 14Q1290 26 1320 14Q1350 4 1380 14Q1410 26 1440 14Q1470 4 1500 14Q1530 26 1560 14Q1590 4 1620 14Q1650 26 1680 14Q1710 4 1740 14Q1770 26 1800 14Q1830 4 1860 14Q1890 26 1920 14Q1950 4 1980 14Q2010 26 2040 14Q2070 4 2100 14Q2130 26 2160 14Q2190 4 2220 14Q2250 26 2280 14Q2310 4 2340 14Q2370 26 2400 14Q2430 4 2460 14V0Z"/></svg>
+  <svg class="chart" viewBox="0 0 600 600" aria-hidden="true"><g fill="none"><path d="M361.4,300.0L364.1,303.4L365.7,306.9L365.7,310.5L364.2,313.8L361.5,316.7L358.2,319.3L354.9,321.6L351.8,323.9L349.3,326.4L347.2,329.0L345.3,331.8L343.1,334.5L340.4,336.8L337.1,338.7L333.3,339.9L329.3,340.5L325.2,340.9L321.3,341.2L317.6,341.6L314.1,342.2L310.7,342.9L307.1,343.4L303.6,343.4L300.0,342.7L296.6,341.4L293.5,339.6L290.6,337.8L287.8,336.4L284.8,335.7L281.4,335.9L277.4,336.7L272.7,337.8L267.5,338.9L262.3,339.3L257.4,338.9L253.1,337.6L249.5,335.4L246.7,332.7L244.3,329.7L242.3,326.6L240.6,323.5L239.0,320.2L238.0,316.8L237.7,313.3L238.6,309.8L240.4,306.3L243.2,303.0L246.4,300.0L249.4,297.3L251.6,294.9L252.9,292.5L253.1,289.9L252.6,287.1L252.0,284.1L251.7,281.0L252.2,277.9L253.7,275.3L256.0,273.0L258.8,271.1L261.8,269.4L264.5,267.7L267.1,265.7L269.4,263.4L271.8,260.9L274.3,258.4L277.3,256.2L280.7,254.5L284.4,253.3L288.2,252.7L292.1,252.2L296.0,251.6L300.0,250.7L304.1,249.6L308.5,248.4L313.0,247.6L317.6,247.5L321.8,248.6L325.4,250.9L328.2,254.2L330.2,258.2L331.4,262.4L332.3,266.3L333.2,269.7L334.4,272.5L336.0,274.8L337.9,276.7L340.0,278.6L341.9,280.6L343.7,282.8L345.3,285.0L346.9,287.3L348.8,289.5L351.3,291.8L354.5,294.3L358.0,297.0L361.4,300.0Z"/><path d="M418.7,300.0L420.2,306.3L418.8,312.5L414.8,318.3L409.2,323.4L402.9,327.9L397.0,332.1L391.9,336.3L387.7,340.5L384.2,345.0L380.5,349.4L376.3,353.5L371.2,357.0L365.3,359.6L358.9,361.4L352.4,362.8L346.3,364.1L340.5,365.8L335.2,367.9L329.9,370.5L324.4,372.9L318.6,374.7L312.4,375.4L306.1,374.8L300.0,373.1L294.2,370.8L288.7,368.8L283.1,367.8L277.2,368.0L270.5,369.5L262.8,371.8L254.3,374.1L245.5,375.6L236.8,375.6L229.0,374.0L222.3,370.9L216.8,366.6L212.3,361.5L208.4,356.2L204.9,350.8L201.8,345.3L199.5,339.7L198.3,333.7L198.8,327.5L201.1,321.2L205.1,315.1L210.1,309.5L214.9,304.5L218.7,300.0L220.6,295.8L220.5,291.6L218.7,287.1L216.0,282.0L213.5,276.5L212.2,270.9L212.5,265.5L214.5,260.5L217.9,256.1L221.9,252.0L226.0,248.0L229.8,243.9L233.5,239.3L237.2,234.5L241.3,229.7L246.3,225.5L252.1,222.3L258.6,220.1L265.6,219.0L272.7,218.4L279.6,217.8L286.3,216.8L293.0,215.1L300.0,213.1L307.3,211.2L314.8,210.2L322.2,210.9L329.0,213.5L334.8,218.0L339.4,224.0L342.8,230.6L345.5,237.0L348.0,242.6L350.8,247.1L354.2,250.6L358.2,253.4L362.7,256.0L367.1,258.8L371.2,261.9L375.0,265.3L378.8,268.9L383.1,272.5L388.2,276.1L394.3,279.8L401.3,283.9L408.3,288.6L414.5,294.0L418.7,300.0Z"/><path d="M474.5,300.0L470.2,308.9L462.7,317.1L453.7,324.5L444.6,331.0L436.5,337.1L429.9,343.0L424.5,349.1L419.6,355.2L414.3,361.1L408.1,366.3L400.8,370.7L392.8,374.3L384.7,377.3L377.0,380.3L370.1,383.9L363.9,388.5L357.8,393.8L351.5,399.4L344.3,404.4L336.2,408.0L327.2,409.6L318.0,409.2L308.8,407.6L300.0,405.6L291.5,404.2L282.8,404.4L273.6,406.3L263.4,409.4L252.1,412.9L240.2,415.5L228.2,416.4L217.0,415.0L207.1,411.3L198.7,405.7L191.6,398.9L185.5,391.6L180.0,384.2L174.9,376.8L170.5,369.2L167.5,361.2L166.6,352.6L168.1,343.7L172.0,334.8L177.6,326.2L183.5,318.5L188.2,311.8L190.4,305.7L189.5,300.0L185.8,294.0L180.2,287.4L174.2,280.0L169.3,272.0L166.6,263.8L166.6,255.8L168.9,248.3L172.7,241.2L177.3,234.4L182.0,227.6L186.5,220.4L191.3,213.0L196.8,205.8L203.5,199.4L211.8,194.4L221.4,191.0L231.8,189.3L242.4,188.8L252.7,188.5L262.4,187.7L271.6,186.0L280.8,183.2L290.2,180.1L300.0,177.6L310.1,176.7L320.0,178.4L329.2,182.7L337.1,189.2L343.7,197.0L349.2,204.9L354.3,211.9L359.5,217.6L365.4,221.7L372.2,224.8L379.5,227.5L387.0,230.4L394.2,233.9L401.0,238.0L407.5,242.5L414.4,247.2L422.2,251.8L431.4,256.5L441.9,261.5L452.9,267.2L463.0,274.1L470.8,282.0L474.8,290.8L474.5,300.0Z"/><path d="M514.6,300.0L503.4,310.7L491.3,320.2L480.3,328.7L471.1,336.7L463.9,344.5L458.0,352.4L452.2,360.1L445.7,367.3L438.1,373.8L429.5,379.5L420.7,384.7L412.5,390.0L405.4,396.2L399.4,403.6L393.9,412.4L388.0,422.0L380.9,431.2L371.9,438.9L361.2,444.1L349.1,446.5L336.4,446.5L323.9,445.1L311.8,443.7L300.0,443.6L288.1,445.3L275.5,448.7L262.0,452.9L247.6,456.5L232.8,458.3L218.6,457.3L205.5,453.3L194.0,446.8L184.2,438.7L175.5,429.8L167.6,420.8L160.0,412.0L153.0,403.1L147.2,393.8L143.5,383.7L142.6,372.7L144.8,361.2L149.4,349.9L155.0,339.4L159.7,330.1L161.6,322.0L159.7,314.8L153.7,307.7L144.6,300.0L134.2,291.3L124.5,281.5L117.4,270.9L113.7,260.1L113.6,249.4L116.2,239.1L120.4,229.1L125.3,219.3L130.5,209.4L136.0,199.3L142.6,189.5L150.9,180.7L161.5,173.6L174.2,168.8L188.3,166.3L203.0,165.6L217.2,165.7L230.3,165.5L242.2,163.9L253.3,160.6L264.2,156.2L275.6,151.6L287.6,148.3L300.0,147.6L312.3,149.9L323.8,155.2L334.2,162.6L343.3,170.6L351.8,178.0L360.2,183.8L369.1,187.8L379.0,190.5L389.7,192.5L400.8,194.9L411.5,198.3L421.6,202.7L431.2,208.0L440.7,213.6L451.1,219.2L463.1,224.7L476.7,230.3L491.3,236.6L505.4,244.2L517.1,253.5L524.5,264.3L526.5,276.1L522.9,288.3L514.6,300.0Z"/><path d="M534.3,300.0L520.9,311.6L509.7,322.1L501.1,332.0L494.6,341.7L489.1,351.4L483.3,360.8L476.4,369.6L468.5,377.8L460.1,385.6L452.4,393.6L446.1,402.5L441.4,413.1L437.7,425.6L433.7,439.4L428.2,453.4L419.9,466.1L408.5,476.0L394.4,482.2L378.4,484.9L361.9,484.8L345.7,483.7L330.1,483.1L315.1,484.2L300.0,487.2L284.3,491.4L267.8,495.5L250.8,498.0L233.8,497.5L217.8,493.6L203.3,486.7L190.5,477.6L179.0,467.7L168.2,457.8L157.7,448.3L147.5,439.1L138.0,429.6L130.3,419.0L125.5,407.1L124.1,394.0L125.8,380.5L129.4,367.3L132.7,355.4L133.6,345.2L130.2,336.4L121.9,328.3L109.3,320.1L94.3,310.8L79.3,300.0L66.9,287.8L58.6,274.6L54.8,261.0L55.2,247.5L58.3,234.4L63.0,221.5L68.4,208.6L74.4,195.8L81.8,183.4L91.4,172.0L104.0,162.5L119.7,155.7L137.7,151.9L156.7,150.6L175.4,150.8L192.4,150.9L207.3,149.5L220.2,146.0L232.2,140.2L244.2,133.3L256.9,126.7L270.7,122.2L285.3,121.0L300.0,123.2L314.1,128.2L327.2,134.7L339.5,141.0L351.6,145.9L364.1,149.0L377.5,150.4L391.7,151.2L406.5,152.4L421.0,155.1L434.7,159.5L447.5,165.5L459.7,172.2L472.4,179.0L486.5,185.5L502.4,191.8L519.8,198.5L537.5,206.3L553.1,216.1L564.4,228.2L569.7,242.2L568.1,257.3L560.4,272.6L548.3,287.0L534.3,300.0Z"/><path d="M544.3,300.0L535.3,312.3L529.2,324.1L524.9,335.8L520.9,347.4L516.0,358.7L509.9,369.6L503.1,380.1L496.9,390.9L492.2,402.7L489.6,416.4L488.6,432.3L487.8,450.3L485.3,469.0L479.3,486.9L468.7,502.0L453.7,512.9L435.1,519.2L414.6,521.3L393.8,521.0L373.7,520.0L354.7,520.1L336.6,522.1L318.5,525.8L300.0,529.8L280.9,532.6L261.7,532.7L243.0,529.2L225.5,522.4L209.6,513.0L195.0,502.7L181.2,492.7L167.5,483.6L153.6,475.3L139.9,466.9L127.3,457.6L117.1,446.3L110.4,433.0L107.4,418.2L107.1,403.1L107.6,388.9L106.4,376.4L101.2,365.9L90.6,356.9L74.9,348.3L55.7,338.9L35.7,327.8L17.8,314.8L4.3,300.0L-3.6,284.1L-6.2,267.8L-4.7,251.5L-0.7,235.6L4.7,219.8L11.0,204.2L18.8,189.1L29.2,174.9L43.2,162.7L61.2,153.4L82.6,147.5L106.0,144.8L129.2,144.2L150.5,144.2L168.7,142.8L183.7,138.8L196.3,131.7L208.0,122.2L220.2,111.9L233.9,102.8L249.4,96.4L266.1,93.8L283.2,94.7L300.0,97.8L316.3,101.6L332.2,104.4L348.4,105.5L365.3,105.1L383.2,104.0L401.7,103.6L420.1,105.2L437.5,109.5L453.6,116.1L468.6,124.2L483.3,132.8L499.0,140.8L516.4,148.2L535.8,155.3L556.1,163.1L575.3,172.9L590.7,185.3L600.1,200.6L601.9,218.0L596.5,236.4L585.3,254.6L571.1,271.5L556.6,286.5L544.3,300.0Z"/><path d="M562.0,300.0L560.2,313.6L559.2,327.3L557.5,341.0L554.4,354.5L550.3,368.0L546.2,381.6L543.7,396.1L543.6,412.5L545.9,431.4L548.9,452.8L550.5,475.7L548.0,498.4L539.8,518.8L525.2,534.8L504.9,545.3L480.8,550.6L455.2,551.7L429.9,550.9L406.1,550.1L384.0,550.9L363.0,553.5L342.3,557.0L321.3,560.0L300.0,560.7L278.9,558.0L258.6,551.8L239.6,543.1L221.9,533.3L204.9,524.1L188.0,516.4L170.4,510.3L152.3,504.7L134.4,498.3L118.1,489.6L104.9,478.0L95.5,463.6L89.6,447.6L85.7,431.5L81.3,416.9L73.7,404.5L61.1,394.2L42.9,385.2L20.4,375.9L-3.8,365.1L-26.6,352.0L-44.9,336.3L-57.2,318.7L-63.0,300.0L-63.5,280.9L-60.5,262.0L-55.5,243.4L-49.3,225.1L-41.6,207.2L-31.2,190.2L-16.9,175.0L2.4,162.5L26.2,153.6L53.1,148.4L80.6,146.0L106.1,144.9L127.7,142.9L144.7,138.1L157.7,129.6L168.3,117.6L178.8,103.3L190.7,89.0L205.2,76.7L222.3,67.9L241.1,63.1L260.7,61.3L280.4,61.1L300.0,60.7L319.7,59.1L340.1,56.1L361.5,52.7L383.6,50.3L405.8,50.6L427.1,54.5L446.8,61.8L464.8,71.7L481.6,82.6L498.6,93.0L517.0,102.1L537.4,110.1L559.5,117.9L581.6,127.2L601.0,139.1L615.0,154.5L621.7,173.1L620.4,193.8L612.2,215.2L599.9,235.7L586.4,254.4L574.7,271.1L566.5,286.0L562.0,300.0Z"/><path d="M598.7,300.0L601.4,315.8L602.4,331.9L601.7,348.0L600.3,364.4L600.2,381.5L602.5,400.3L607.8,421.4L614.7,445.3L620.7,471.4L622.8,498.1L618.1,523.2L605.3,544.3L584.6,559.6L557.7,568.7L527.4,572.3L496.6,572.4L467.3,571.4L440.4,571.1L415.7,572.6L392.3,575.6L369.3,578.7L346.1,580.3L322.9,578.9L300.0,574.3L278.1,567.0L257.4,558.7L237.5,551.4L217.5,546.2L196.7,543.5L174.6,542.2L151.7,540.6L129.2,536.6L108.9,528.7L92.2,516.7L79.4,501.2L69.7,484.3L60.9,467.7L50.4,453.2L35.8,441.2L15.8,431.3L-8.9,421.9L-36.2,411.4L-62.7,398.5L-85.2,382.6L-101.4,363.9L-110.4,343.2L-113.1,321.7L-111.3,300.0L-107.1,278.7L-101.5,257.7L-94.7,237.2L-85.5,217.4L-72.2,198.9L-53.4,182.9L-29.0,170.2L-0.2,161.3L30.4,155.9L59.5,152.4L84.3,148.7L103.3,142.6L116.4,132.6L125.5,118.0L133.0,100.0L141.6,80.5L153.3,61.9L168.7,46.4L187.5,34.8L208.5,27.0L230.8,21.7L253.5,17.2L276.4,12.2L300.0,6.3L324.6,0.2L350.1,-4.4L376.0,-5.7L401.3,-2.4L424.9,5.6L446.3,17.5L465.7,31.2L484.2,44.7L503.4,56.5L524.4,66.0L547.5,74.2L571.7,82.6L594.7,93.2L613.7,107.4L626.1,125.7L630.7,147.3L627.9,170.6L619.8,194.0L609.6,215.9L600.6,235.6L595.0,253.1L593.5,269.1L595.4,284.5L598.7,300.0Z"/><path d="M653.4,300.0L656.7,318.7L658.3,337.7L660.3,357.3L664.5,378.1L671.9,401.0L681.9,426.6L692.1,454.7L698.8,484.2L698.6,513.1L688.9,538.7L669.1,558.9L640.7,572.5L606.6,579.7L570.4,581.9L535.2,581.6L502.9,581.2L474.0,582.2L447.5,584.9L422.4,588.6L397.6,591.5L372.6,592.1L347.7,589.8L323.4,585.0L300.0,579.4L277.5,574.9L255.0,573.2L231.6,575.0L206.5,579.2L179.5,584.0L151.7,586.4L124.7,584.4L100.4,576.6L79.9,563.5L63.3,546.8L49.1,528.9L34.9,512.1L18.0,497.8L-3.2,486.1L-29.1,475.9L-58.0,465.4L-87.0,452.7L-112.6,436.7L-132.1,417.3L-144.1,395.2L-149.1,371.5L-149.0,347.3L-145.9,323.4L-141.6,300.0L-136.6,277.1L-129.9,254.7L-119.5,233.3L-103.5,213.5L-80.9,196.6L-52.6,183.2L-20.9,173.4L10.3,166.2L37.6,159.7L58.2,151.5L71.4,139.6L78.5,122.8L82.4,101.5L86.4,77.3L93.5,52.8L105.4,30.4L122.3,11.8L143.3,-2.6L166.9,-13.7L191.9,-22.9L217.5,-31.7L243.9,-40.7L271.4,-49.6L300.0,-56.6L329.5,-59.7L358.8,-57.3L386.7,-48.8L412.2,-35.1L435.1,-18.3L455.9,-1.1L476.3,14.0L497.9,25.8L521.6,34.7L547.3,42.2L573.3,50.7L597.0,62.4L615.8,78.5L627.5,99.0L631.9,122.6L630.5,147.4L626.0,171.4L621.9,193.3L620.7,212.9L623.8,230.6L630.6,247.4L639.2,264.3L647.4,281.8L653.4,300.0Z"/></g><g class="soundings"><text x="371" y="261">10</text><text x="449" y="218">20</text><text x="553" y="162">30</text><text x="625" y="122">40</text><text x="120" y="80">32</text><text x="510" y="140">27</text><text x="80" y="470">41</text><text x="470" y="540">38</text><text x="300" y="306">3</text></g></svg>
+  <div class="bubbles"><i style="left:25.2%;--s:11px;--t:13.3s;--dl:-9.7s;--dx:3px"></i><i style="left:67.8%;--s:11px;--t:12.3s;--dl:-7.5s;--dx:14px"></i><i style="left:70.3%;--s:10px;--t:11.1s;--dl:-5.1s;--dx:-6px"></i><i style="left:69.1%;--s:9px;--t:10.3s;--dl:-9.6s;--dx:2px"></i><i style="left:60.3%;--s:14px;--t:9.8s;--dl:-7.9s;--dx:-11px"></i><i style="left:59.1%;--s:8px;--t:9.4s;--dl:-3.8s;--dx:-1px"></i><i style="left:17.9%;--s:9px;--t:8.3s;--dl:-3.8s;--dx:-2px"></i><i style="left:53.9%;--s:11px;--t:9.5s;--dl:-11.9s;--dx:4px"></i><i style="left:45.6%;--s:7px;--t:11.9s;--dl:-6.7s;--dx:9px"></i><i style="left:98.1%;--s:10px;--t:11.3s;--dl:-8.8s;--dx:-11px"></i><i style="left:60.0%;--s:5px;--t:8.9s;--dl:-0.7s;--dx:-6px"></i><i style="left:36.3%;--s:7px;--t:11.3s;--dl:-7.6s;--dx:9px"></i><i style="left:4.6%;--s:11px;--t:7.4s;--dl:-7.5s;--dx:-5px"></i><i style="left:48.8%;--s:7px;--t:15.2s;--dl:-2.9s;--dx:-7px"></i><i style="left:30.8%;--s:9px;--t:14.1s;--dl:-11.4s;--dx:-14px"></i><i style="left:68.3%;--s:13px;--t:11.9s;--dl:-5.5s;--dx:6px"></i></div>
+  <div class="wrap">
+    <div class="hero-grid">
+      <div>
+        <p class="kicker">Logbook nurkowy · Android</p>
+        <h1>Każde nurkowanie kończy się na <em>5 metrach</em>.</h1>
+        <p class="lead">SafetyStop to logbook Twoich nurkowań. Zgrywa je z komputera przez Bluetooth albo importuje z DiverLog+, pokazuje, gdzie wynurzałeś się za szybko, i do każdego nurkowania sam podpowiada miejsce spośród 22 500 miejsc na świecie. Kopia trafia na Twój Dysk Google. Bez wpisywania „Manta Point” po raz dziesiąty.</p>
+        <div class="cta"><a class="btn primary" href="https://github.com/DavIT-Futures/SafetyStop/releases/latest/download/SafetyStop.apk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg>Pobierz APK</a><a class="btn ghost" href="#wersje">Co nowego w 1.6.47</a></div>
+        <ul class="facts"><li>v<b>1.6.47</b></li><li><b>115</b> komputerów</li><li><b>22 500</b> miejsc offline</li><li>PL · EN</li><li>open source</li></ul>
+      </div>
+      <div class="computer" aria-hidden="true"><div class="lcd">
+        <div class="asc"><i></i><i></i><i class="on"></i><i class="on"></i></div>
+        <div class="lbl">GŁĘBOKOŚĆ</div>
+        <div class="dep">5.0<small>m</small></div>
+        <div class="stopbox"><span>STOP</span><b id="stop">3:00</b></div>
+        <div class="row"><span>MAX 18.4</span><span>47'</span><span>27°C</span></div>
+      </div></div>
+    </div>
+    <div class="profile-wrap"><svg class="dive" viewBox="0 0 1200 260" role="img" aria-label="Przykładowy profil nurkowania: 18,4 m, 47 minut, przystanek bezpieczeństwa na 5 m">
+  <defs><linearGradient id="pf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9FF3E8" stop-opacity=".28"/><stop offset="1" stop-color="#9FF3E8" stop-opacity="0"/></linearGradient></defs>
+  <g class="grid"><line x1="70" x2="1160" y1="30" y2="30"/><text x="58" y="34" text-anchor="end">0 m</text><line x1="70" x2="1160" y1="80" y2="80"/><text x="58" y="84" text-anchor="end">5 m</text><line x1="70" x2="1160" y1="130" y2="130"/><text x="58" y="134" text-anchor="end">10 m</text><line x1="70" x2="1160" y1="180" y2="180"/><text x="58" y="184" text-anchor="end">15 m</text><line x1="70" x2="1160" y1="230" y2="230"/><text x="58" y="234" text-anchor="end">20 m</text></g>
+  <rect class="zone" x="70" y="60" width="1090" height="30"/>
+  <text class="zlabel" x="76" y="104">strefa przystanku 3–6 m</text>
+  <polygon class="area" points="70,30 70.0,30.0 102.7,34.0 135.4,100.0 168.1,172.0 200.8,206.0 244.4,214.0 288.0,201.0 331.6,209.0 375.2,192.0 440.6,198.0 506.0,181.0 571.4,189.0 636.8,164.0 702.2,158.0 767.6,142.0 833.0,136.0 876.6,131.0 898.4,128.0 924.6,94.0 942.0,84.0 952.9,81.0 1018.3,80.0 1029.2,74.0 1072.8,44.0 1094.6,30.0 1094.6,30"/>
+  <polyline class="line" pathLength="1" points="70.0,30.0 102.7,34.0 135.4,100.0 168.1,172.0 200.8,206.0 244.4,214.0 288.0,201.0 331.6,209.0 375.2,192.0 440.6,198.0 506.0,181.0 571.4,189.0 636.8,164.0 702.2,158.0 767.6,142.0 833.0,136.0 876.6,131.0 898.4,128.0 924.6,94.0 942.0,84.0 952.9,81.0 1018.3,80.0 1029.2,74.0 1072.8,44.0 1094.6,30.0 1160,30"/>
+  <polyline class="fast" points="898.4,128.0 924.6,94.0"/>
+  <polyline class="stop" points="952.9,81.0 1018.3,80.0"/>
+  <g class="marks">
+    <circle cx="244.4" cy="214" r="5"/><text x="244.4" y="236" text-anchor="middle">max 18,4 m</text>
+    <circle class="m-fast" cx="911.48" cy="111" r="5"/><text class="t-fast" x="899.48" y="115" text-anchor="end">za szybko · 12 m/min</text>
+    <text class="t-stop" x="985.6" y="66" text-anchor="middle">5 m · 3:00</text>
+  </g>
+  <g class="axis"><text x="70" y="256">0:00</text><text x="397" y="256">15:00</text><text x="724" y="256">30:00</text><text x="1051" y="256">45:00</text></g>
+</svg></div>
+  </div>
+</header>
+
+<section id="funkcje" data-depth="6" style="background:linear-gradient(180deg,rgb(23,110,139),rgb(14,78,107))"><div class="wrap">
+  <div class="depth"><span class="dm">06 m</span><span class="dl">zejście</span></div>
+  <h2>Co jest w logbooku</h2>
+  <p class="sub">Wszystko, czego brakowało w DiverLog+, w jednej aplikacji, która działa też na łodzi bez internetu.</p>
+  <div class="log"><div class="entry big"><div class="no">#01<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l10 10-5 5V2l5 5L7 17"/></svg></div><h3>Zgrywanie przez Bluetooth</h3><p>115 modeli: Aqualung, Shearwater, Suunto, Mares, Scubapro, Cressi i inne. Parowanie raz, potem tylko nowe nurkowania.</p><a class="fshot" href="screens/pl/sync.webp" target="_blank" rel="noopener"><img src="screens/pl/sync.webp" width="540" height="1200" loading="lazy" alt="Zgrywanie przez Bluetooth"></a></div>
+<div class="entry big"><div class="no">#02<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4h3l4 12h4l3-5h2l1-3h3"/><path d="M2 20h20" opacity=".4"/></svg></div><h3>Profil i prędkość wynurzania</h3><p>Wykres głębokości z odcinkami za szybkiego wynurzania (limit 9/18 m/min), alarmami komputera i strefą 3–6 m.</p><a class="fshot" href="screens/pl/profile-fast.webp" target="_blank" rel="noopener"><img src="screens/pl/profile-fast.webp" width="540" height="1200" loading="lazy" alt="Profil i prędkość wynurzania"></a></div>
+<div class="entry"><div class="no">#03<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v3h16v-3"/></svg></div><h3>Import nurkowań</h3><p>Nurkowania z DiverLog+ pobierasz jednym stuknięciem po zalogowaniu do DiveCloud w aplikacji, razem z godziną z telefonu, GPS, miejscem i notatkami. Pliki UDDF i Subsurface uzupełniają nurkowania o miejsca.</p><a class="fshot" href="screens/pl/divecloud.webp" target="_blank" rel="noopener"><img src="screens/pl/divecloud.webp" width="540" height="1200" loading="lazy" alt="Import nurkowań"></a></div>
+<div class="entry"><div class="no">#04<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="12" height="12" rx="2"/><path d="M9 7V5a2 2 0 012-2h8a2 2 0 012 2v8a2 2 0 01-2 2h-4"/></svg></div><h3>Duplikaty i dwie godziny</h3><p>Wykrywa to samo nurkowanie zapisane dwa razy po profilu, nie po dacie. Zegarek i telefon mają osobne godziny, a Ty wybierasz prawdziwą.</p><a class="fshot" href="screens/pl/duplicates.webp" target="_blank" rel="noopener"><img src="screens/pl/duplicates.webp" width="540" height="1200" loading="lazy" alt="Duplikaty i dwie godziny"></a></div>
+<div class="entry"><div class="no">#05<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></div><h3>Mój świat i statystyki</h3><p>Mapa świata z odwiedzonymi krajami i miejscami, wykresy nurkowań w czasie, głębokości, długości i temperatury wody, rekordy i bieżący wyjazd.</p><a class="fshot" href="screens/pl/world.webp" target="_blank" rel="noopener"><img src="screens/pl/world.webp" width="540" height="1200" loading="lazy" alt="Mój świat i statystyki"></a></div>
+<div class="entry"><div class="no">#06<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></div><h3>Karta nurkowania i PDF</h3><p>Obrazek nurkowania z profilem i przystankiem 5 m do wysłania znajomym oraz logbook w PDF z polem na podpis partnera albo pieczątkę centrum.</p><a class="fshot" href="screens/pl/dive-card.webp" target="_blank" rel="noopener"><img src="screens/pl/dive-card.webp" width="540" height="1200" loading="lazy" alt="Karta nurkowania i PDF"></a></div>
+<div class="entry"><div class="no">#07<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 21l2-6.5L20 12l-7.5-2.5-2-6.5h-1l.5 6.5L4 11l-1-2H2l1 3-1 3h1l1-2 6 1.5-.5 6.5z"/></svg></div><h3>Nie leć przed…</h3><p>Odliczanie do bezpiecznego lotu po nurkowaniach według minimalnych przerw DAN.</p><a class="fshot" href="screens/pl/start.webp" target="_blank" rel="noopener"><img src="screens/pl/start.webp" width="540" height="1200" loading="lazy" alt="Nie leć przed…"></a></div>
+<div class="entry"><div class="no">#08<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s7-7.2 7-12a7 7 0 10-14 0c0 4.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg></div><h3>GPS i miejsce do każdego nurkowania</h3><p>Położenie telefonu przy zgrywaniu, z osi czasu Google, ze zdjęcia, z łodzi albo z DiverLog+. Miejsca bez GPS znajdzie po nazwie.</p><a class="fshot" href="screens/pl/import.webp" target="_blank" rel="noopener"><img src="screens/pl/import.webp" width="540" height="1200" loading="lazy" alt="GPS i miejsce do każdego nurkowania"></a></div>
+<div class="entry"><div class="no">#09<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 010 18M12 3a14 14 0 000 18"/></svg></div><h3>22 500 miejsc do wyboru</h3><p>Miejsce nurkowania wybierasz z wbudowanej bazy świata z OpenStreetMap, GeoNames i Wikidata: działa offline. Czego nie ma w bazie, znajdziesz w internecie (OpenStreetMap). W zakładce Miejsca przełączasz Moje / Wszystkie.</p><a class="fshot" href="screens/pl/sites-map.webp" target="_blank" rel="noopener"><img src="screens/pl/sites-map.webp" width="540" height="1200" loading="lazy" alt="22 500 miejsc do wyboru"></a></div>
+<div class="entry"><div class="no">#10<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg></div><h3>Mapa i satelita</h3><p>OpenStreetMap i zdjęcia satelitarne raf, klastry tysięcy miejsc, Twoje miejsca i wybór punktu jednym stuknięciem.</p><a class="fshot" href="screens/pl/dive-map.webp" target="_blank" rel="noopener"><img src="screens/pl/dive-map.webp" width="540" height="1200" loading="lazy" alt="Mapa i satelita"></a></div>
+<div class="entry"><div class="no">#11<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0113 0"/><circle cx="17" cy="9" r="2.8"/><path d="M15.5 14.2A5.5 5.5 0 0121.5 20"/></svg></div><h3>Grupy ze znajomymi</h3><p>Wspólna baza miejsc z ekipą, z którą nurkujesz. Zapraszasz kodem albo linkiem, sam wybierasz, co udostępniasz, a miejsca bez GPS dostają pozycję od znajomych.</p><a class="fshot" href="screens/pl/groups.webp" target="_blank" rel="noopener"><img src="screens/pl/groups.webp" width="540" height="1200" loading="lazy" alt="Grupy ze znajomymi"></a></div>
+<div class="entry"><div class="no">#12<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3h8l6 11-4 7H6l-4-7z"/><path d="M8 3l6 11H22M16 3L6 21M2 14h12"/></svg></div><h3>Kopia na Dysku Google</h3><p>Logowanie kontem Google i codzienna kopia logbooka w widocznym folderze „SafetyStop” na Twoim Dysku. Nowy telefon? Zaloguj się i przywróć.</p><a class="fshot" href="screens/pl/cloud.webp" target="_blank" rel="noopener"><img src="screens/pl/cloud.webp" width="540" height="1200" loading="lazy" alt="Kopia na Dysku Google"></a></div>
+<div class="entry"><div class="no">#13<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h8M8 3v2M6 5c0 4 3 7 6 8M10 5c0 4-3 7-6 8"/><path d="M13 21l4-10 4 10M14.5 17.5h5"/></svg></div><h3>Polski i angielski, jasny i ciemny</h3><p>Język i motyw zmieniasz w Więcej → Ustawienia. Domyślnie jasny motyw i język telefonu.</p><a class="fshot" href="screens/pl/settings.webp" target="_blank" rel="noopener"><img src="screens/pl/settings.webp" width="540" height="1200" loading="lazy" alt="Polski i angielski, jasny i ciemny"></a></div>
+<div class="entry"><div class="no">#14<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a5 5 0 01-.5-10A6 6 0 0118 9a4.5 4.5 0 01-1 9H7z"/><path d="M12 11v6M9.5 14.5L12 17l2.5-2.5"/></svg></div><h3>Aktualizacje w tle</h3><p>Nowe funkcje przychodzą bez reinstalacji, z banerem u góry aplikacji. Nowy APK tylko przy zmianach natywnych.</p><a class="fshot" href="screens/pl/changelog.webp" target="_blank" rel="noopener"><img src="screens/pl/changelog.webp" width="540" height="1200" loading="lazy" alt="Aktualizacje w tle"></a></div></div>
+</div></section>
+
+<section id="ekrany" data-depth="9" style="background:linear-gradient(180deg,rgb(14,78,107),rgb(11,67,94))"><div class="wrap">
+  <div class="depth"><span class="dm">09 m</span><span class="dl">rozglądamy się</span></div>
+  <h2>Tak wygląda w telefonie</h2>
+  <p class="sub">Prawdziwe zrzuty aplikacji z emulatora Androida, z przykładowym logbookiem (30 nurkowań w 5 krajach). Robi je automatycznie GitHub Actions.</p>
+</div><div class="shots" tabindex="0" aria-label="Zrzuty ekranu"><figure class="shot"><div class="phone"><img src="screens/pl/start.webp" width="540" height="1200" loading="lazy" alt="Start"></div><figcaption><b>Start</b>„Nie leć przed” na samej górze, mapa krajów i statystyki.</figcaption></figure><figure class="shot"><div class="phone"><img src="screens/pl/logbook.webp" width="540" height="1200" loading="lazy" alt="Logbook"></div><figcaption><b>Logbook</b>Miniatury profili, flagi krajów, filtry.</figcaption></figure><figure class="shot"><div class="phone"><img src="screens/pl/dive.webp" width="540" height="1200" loading="lazy" alt="Nurkowanie"></div><figcaption><b>Nurkowanie</b>Profil, temperatura, butla, miejsce i notatki.</figcaption></figure><figure class="shot"><div class="phone"><img src="screens/pl/profile-fast.webp" width="540" height="1200" loading="lazy" alt="Analiza profilu"></div><figcaption><b>Analiza profilu</b>Za szybkie wynurzanie zaznaczone na czerwono, zoom i odczyt.</figcaption></figure><figure class="shot"><div class="phone"><img src="screens/pl/stats.webp" width="540" height="1200" loading="lazy" alt="Statystyki"></div><figcaption><b>Statystyki</b>Głębokości, czasy, temperatury i prędkość wynurzania.</figcaption></figure><figure class="shot"><div class="phone"><img src="screens/pl/world.webp" width="540" height="1200" loading="lazy" alt="Mój świat"></div><figcaption><b>Mój świat</b>Odwiedzone kraje, wyjazdy i wykresy.</figcaption></figure><figure class="shot"><div class="phone"><img src="screens/pl/dive-card.webp" width="540" height="1200" loading="lazy" alt="Karta nurkowania"></div><figcaption><b>Karta nurkowania</b>Obrazek do wysłania znajomym.</figcaption></figure><figure class="shot"><div class="phone"><img src="screens/pl/dive-map.webp" width="540" height="1200" loading="lazy" alt="Mapa nurkowań"></div><figcaption><b>Mapa nurkowań</b>Wszystkie Twoje nurkowania na mapie OSM.</figcaption></figure><figure class="shot"><div class="phone"><img src="screens/pl/sites.webp" width="540" height="1200" loading="lazy" alt="Miejsca"></div><figcaption><b>Miejsca</b>Twoje miejsca i baza miejsc świata offline.</figcaption></figure></div></section>
+
+<section id="jak" data-depth="12" style="background:linear-gradient(180deg,rgb(11,67,94),rgb(6,41,63))"><div class="wrap">
+  <div class="depth"><span class="dm">12 m</span><span class="dl">pod spodem</span></div>
+  <h2>Od zegarka do Dysku</h2>
+  <p class="sub">Aplikacja prowadzi połączenie Bluetooth, a protokół komputera nurkowego obsługuje sprawdzona biblioteka libdivecomputer (ta sama, której używa Subsurface).</p>
+  <div class="line-chain">
+    <div class="node"><span class="k">01</span><h4>Zegarek</h4><p>Aqualung i330R / i770R ogłasza się po Bluetooth LE jako GD… / FQ…</p></div>
+    <div class="node"><span class="k">02</span><h4>Bluetooth</h4><p>react-native-ble-plx: skan, połączenie, MTU 517, zapis i powiadomienia GATT.</p></div>
+    <div class="node"><span class="k">03</span><h4>Rdzeń (C)</h4><p>libdivecomputer + warstwa SafetyStop: kolejka pakietów, PIN i kod dostępu, eksport nurkowań do JSON, log odporny na crash.</p></div>
+    <div class="node"><span class="k">04</span><h4>Moduł Expo</h4><p>Kotlin + JNI na Androidzie, Swift na iOS. Pobieranie na osobnym wątku.</p></div>
+    <div class="node"><span class="k">05</span><h4>Aplikacja</h4><p>Expo Router, SQLite, wykresy SVG, mapa Leaflet (OSM + satelita), kopia na Dysku Google, aktualizacje EAS Update.</p></div>
+  </div>
+  <div class="panes">
+    <div class="pane"><h4>Dane miejsc nurkowych</h4><p class="note">Miejsca oznaczone jako nurkowe w OpenStreetMap, nazwane rafy, wraki (także z map morskich) i cenoty z OpenStreetMap, GeoNames i Wikidata jako kandydaci, ręcznie sprawdzone miejsca z aliasami nazw. Wyszukiwanie online na żądanie: Photon (komoot) na danych OpenStreetMap. Kraje z Natural Earth. Baza budowana automatycznie przez GitHub Actions (stan: 2026-12-10).</p></div>
+    <div class="pane"><h4>Import z DiverLog+ krok po kroku</h4><ol class="note"><li>W DiverLog+ zgraj nurkowania z komputera, jak zwykle.</li><li>W DiverLog+ zaloguj się do DiveCloud (w ustawieniach konta) i zsynchronizuj logbook.</li><li>Na divecloud.net, w „Files &amp; folders”, sprawdź, że widać wszystkie nurkowania.</li><li>W SafetyStop: Więcej → Import nurkowań → „Zaloguj do DiveCloud i pobierz wszystko”. Logujesz się raz, potem aplikacja robi to sama.</li><li>Poczekaj: cała historia z profilami, GPS i miejscami trafia do logbooka. Zgrywanie z zegarka nie jest potrzebne.</li></ol></div>
+    <div class="pane"><h4>Twoje dane</h4><p class="note">Logbook jest w telefonie. Kopia idzie na Twój własny Dysk Google (aplikacja widzi tylko swoje pliki). Do grupy trafiają tylko miejsca, które sam zaznaczysz; nurkowania zostają prywatne.</p></div>
+    <div class="pane"><h4>Aktualizacje</h4><p class="note">Wersja <b>1.6.47</b> = APK 1.6.0 + aktualizacje w tle. Nowy APK jest potrzebny tylko przy zmianach w kodzie natywnym; wersja wykonawcza liczona z fingerprintu pilnuje zgodności.</p></div>
+  </div>
+</div></section>
+
+<section id="komputery" data-depth="18" style="background:linear-gradient(180deg,rgb(6,41,63),rgb(4,30,48))"><div class="wrap">
+  <div class="depth"><span class="dm">18 m</span><span class="dl">dno</span></div>
+  <h2>Wspierane komputery</h2>
+  <p class="sub">115 komputerów nurkowych z Bluetooth od 21 producentów. Protokoły pochodzą z libdivecomputer, tej samej biblioteki, której używa Subsurface. Aqualung i330R jest sprawdzony na prawdziwym sprzęcie (53 nurkowania za pierwszym razem); pozostałe czekają na pierwszy test.</p>
+  <div class="legend"><span class="model ok">działa · 1</span><span class="model exp">powinien działać (ten sam protokół) · 16</span><span class="model wip">eksperymentalnie · 81</span><span class="model no">jeszcze nie (OSTC, Cressi) · 17</span></div>
+  <div class="vendors"><div class="card vendor"><h4>Aqualung <span class="note">8</span></h4><div class="models"><span class="model exp" title="powinien działać">i750TC</span><span class="model exp" title="powinien działać">i300C</span><span class="model exp" title="powinien działać">i200C</span><span class="model exp" title="powinien działać">i770R</span><span class="model exp" title="powinien działać">i550C</span><span class="model exp" title="powinien działać">i470TC</span><span class="model ok" title="działa">i330R</span><span class="model exp" title="powinien działać">i330R Console</span></div></div>
+<div class="card vendor"><h4>Shearwater <span class="note">12</span></h4><div class="models"><span class="model wip" title="eksperymentalnie">Petrel 2</span><span class="model wip" title="eksperymentalnie">Perdix</span><span class="model wip" title="eksperymentalnie">Perdix AI</span><span class="model wip" title="eksperymentalnie">Nerd 2</span><span class="model wip" title="eksperymentalnie">Teric</span><span class="model wip" title="eksperymentalnie">Peregrine</span><span class="model wip" title="eksperymentalnie">Petrel 3</span><span class="model wip" title="eksperymentalnie">Perdix 2</span><span class="model wip" title="eksperymentalnie">Tern</span><span class="model wip" title="eksperymentalnie">Tern TX</span><span class="model wip" title="eksperymentalnie">Peregrine TX</span><span class="model wip" title="eksperymentalnie">Perdix 3</span></div></div>
+<div class="card vendor"><h4>Suunto <span class="note">4</span></h4><div class="models"><span class="model wip" title="eksperymentalnie">EON Steel</span><span class="model wip" title="eksperymentalnie">EON Core</span><span class="model wip" title="eksperymentalnie">D5</span><span class="model wip" title="eksperymentalnie">EON Steel Black</span></div></div>
+<div class="card vendor"><h4>Mares <span class="note">17</span></h4><div class="models"><span class="model wip" title="eksperymentalnie">Smart</span><span class="model wip" title="eksperymentalnie">Smart Apnea</span><span class="model wip" title="eksperymentalnie">Puck Pro</span><span class="model wip" title="eksperymentalnie">Puck Pro +</span><span class="model wip" title="eksperymentalnie">Genius</span><span class="model wip" title="eksperymentalnie">Quad Air</span><span class="model wip" title="eksperymentalnie">Smart Air</span><span class="model wip" title="eksperymentalnie">Quad</span><span class="model wip" title="eksperymentalnie">Puck Air 2</span><span class="model wip" title="eksperymentalnie">Sirius</span><span class="model wip" title="eksperymentalnie">Quad Ci</span><span class="model wip" title="eksperymentalnie">Quad 2</span><span class="model wip" title="eksperymentalnie">Sirius L</span><span class="model wip" title="eksperymentalnie">Puck 4</span><span class="model wip" title="eksperymentalnie">Puck Lite</span><span class="model wip" title="eksperymentalnie">Puck Pro EZ</span><span class="model wip" title="eksperymentalnie">Puck Pro Ultra</span></div></div>
+<div class="card vendor"><h4>Scubapro <span class="note">11</span></h4><div class="models"><span class="model wip" title="eksperymentalnie">Aladin Sport Matrix</span><span class="model wip" title="eksperymentalnie">Aladin H Matrix</span><span class="model wip" title="eksperymentalnie">Aladin A1</span><span class="model wip" title="eksperymentalnie">Aladin A2</span><span class="model wip" title="eksperymentalnie">G2 TEK</span><span class="model wip" title="eksperymentalnie">G2</span><span class="model wip" title="eksperymentalnie">G2 Console</span><span class="model wip" title="eksperymentalnie">G3</span><span class="model wip" title="eksperymentalnie">G2 HUD</span><span class="model wip" title="eksperymentalnie">Luna 2.0 AI</span><span class="model wip" title="eksperymentalnie">Luna 2.0</span></div></div>
+<div class="card vendor"><h4>Oceanic <span class="note">5</span></h4><div class="models"><span class="model exp" title="powinien działać">Pro Plus X</span><span class="model exp" title="powinien działać">Geo 4.0</span><span class="model exp" title="powinien działać">Veo 4.0</span><span class="model exp" title="powinien działać">Pro Plus 4</span><span class="model exp" title="powinien działać">Geo Air</span></div></div>
+<div class="card vendor"><h4>Cressi <span class="note">8</span></h4><div class="models"><span class="model no" title="jeszcze nie">Cartesio</span><span class="model no" title="jeszcze nie">Goa</span><span class="model no" title="jeszcze nie">Leonardo 2.0</span><span class="model no" title="jeszcze nie">Donatello</span><span class="model no" title="jeszcze nie">Michelangelo</span><span class="model no" title="jeszcze nie">Raffaello</span><span class="model no" title="jeszcze nie">Neon</span><span class="model no" title="jeszcze nie">Nepto</span></div></div>
+<div class="card vendor"><h4>Apeks <span class="note">1</span></h4><div class="models"><span class="model exp" title="powinien działać">DSX</span></div></div>
+<div class="card vendor"><h4>Sherwood <span class="note">3</span></h4><div class="models"><span class="model exp" title="powinien działać">Sage</span><span class="model exp" title="powinien działać">Wisdom 4</span><span class="model exp" title="powinien działać">Beacon</span></div></div>
+<div class="card vendor"><h4>Ratio <span class="note">25</span></h4><div class="models"><span class="model wip" title="eksperymentalnie">iX3M 2021 GPS Fancy</span><span class="model wip" title="eksperymentalnie">iX3M 2021 GPS Easy</span><span class="model wip" title="eksperymentalnie">iX3M 2021 GPS Pro</span><span class="model wip" title="eksperymentalnie">iX3M 2021 GPS Deep</span><span class="model wip" title="eksperymentalnie">iX3M 2021 GPS Tech+</span><span class="model wip" title="eksperymentalnie">iX3M 2021 GPS Reb</span><span class="model wip" title="eksperymentalnie">iDive 2 Free</span><span class="model wip" title="eksperymentalnie">iDive 2 Fancy</span><span class="model wip" title="eksperymentalnie">iDive 2 Easy</span><span class="model wip" title="eksperymentalnie">iDive 2 Pro</span><span class="model wip" title="eksperymentalnie">iDive 2 Deep</span><span class="model wip" title="eksperymentalnie">iDive 2 Tech</span><span class="model wip" title="eksperymentalnie">iDive 2 Reb</span><span class="model wip" title="eksperymentalnie">iX3M 2 GPS Gauge</span><span class="model wip" title="eksperymentalnie">iX3M 2 GPS Easy</span><span class="model wip" title="eksperymentalnie">iX3M 2 GPS Pro</span><span class="model wip" title="eksperymentalnie">iX3M 2 GPS Deep</span><span class="model wip" title="eksperymentalnie">iX3M 2 GPS Tech</span><span class="model wip" title="eksperymentalnie">iX3M 2 GPS Reb</span><span class="model wip" title="eksperymentalnie">ATOM</span><span class="model wip" title="eksperymentalnie">iX3M 2 Gauge</span><span class="model wip" title="eksperymentalnie">iX3M 2 Easy</span><span class="model wip" title="eksperymentalnie">iX3M 2 Pro</span><span class="model wip" title="eksperymentalnie">iX3M 2 Deep</span><span class="model wip" title="eksperymentalnie">iX3M 2 Tech+</span></div></div>
+<div class="card vendor"><h4>Heinrichs Weikamp <span class="note">9</span></h4><div class="models"><span class="model no" title="jeszcze nie">OSTC 2</span><span class="model no" title="jeszcze nie">OSTC 2 TR</span><span class="model no" title="jeszcze nie">OSTC 3</span><span class="model no" title="jeszcze nie">OSTC cR</span><span class="model no" title="jeszcze nie">OSTC Plus</span><span class="model no" title="jeszcze nie">OSTC Sport</span><span class="model no" title="jeszcze nie">OSTC Nano</span><span class="model no" title="jeszcze nie">OSTC 4</span><span class="model no" title="jeszcze nie">OSTC 5</span></div></div>
+<div class="card vendor"><h4>Divesoft <span class="note">2</span></h4><div class="models"><span class="model wip" title="eksperymentalnie">Freedom</span><span class="model wip" title="eksperymentalnie">Liberty</span></div></div>
+<div class="card vendor"><h4>Halcyon <span class="note">2</span></h4><div class="models"><span class="model wip" title="eksperymentalnie">Symbios HUD</span><span class="model wip" title="eksperymentalnie">Symbios Handset</span></div></div>
+<div class="card vendor"><h4>Crest <span class="note">1</span></h4><div class="models"><span class="model wip" title="eksperymentalnie">CR-4</span></div></div>
+<div class="card vendor"><h4>Deep Six <span class="note">1</span></h4><div class="models"><span class="model wip" title="eksperymentalnie">Excursion</span></div></div>
+<div class="card vendor"><h4>Deepblu <span class="note">1</span></h4><div class="models"><span class="model wip" title="eksperymentalnie">Cosmiq+</span></div></div>
+<div class="card vendor"><h4>Genesis <span class="note">1</span></h4><div class="models"><span class="model wip" title="eksperymentalnie">Centauri</span></div></div>
+<div class="card vendor"><h4>McLean <span class="note">1</span></h4><div class="models"><span class="model wip" title="eksperymentalnie">Extreme</span></div></div>
+<div class="card vendor"><h4>Oceans <span class="note">1</span></h4><div class="models"><span class="model wip" title="eksperymentalnie">S1</span></div></div>
+<div class="card vendor"><h4>Scorpena <span class="note">1</span></h4><div class="models"><span class="model wip" title="eksperymentalnie">Alpha</span></div></div>
+<div class="card vendor"><h4>Seac <span class="note">1</span></h4><div class="models"><span class="model wip" title="eksperymentalnie">Tablet</span></div></div></div>
+  <p class="note" style="margin-top:16px">Masz komputer „eksperymentalny”? Spróbuj zgrać nurkowania, a jeśli się nie uda, włącz szczegółowy log w Diagnostyce i <a href="https://github.com/DavIT-Futures/SafetyStop/issues">wyślij go w zgłoszeniu</a>.</p>
+</div></section>
+
+<section id="wersje" data-depth="15" style="background:linear-gradient(180deg,rgb(4,30,48),rgb(12,72,100))"><div class="wrap">
+  <div class="depth"><span class="dm">15 m</span><span class="dl">wynurzanie · 9 m/min</span></div>
+  <h2>Historia wersji</h2>
+  <p class="sub">Każda wersja z listą funkcji i commitami. „Nowy APK” wymaga instalacji, „aktualizacja w tle” przychodzi sama po uruchomieniu aplikacji. Pierwsze buildy miały domyślny numer 1.0.0 z szablonu, dlatego 0.2.0 jest późniejsza.</p>
+  <div class="timeline"><article class="release" id="v1.6.47">
+  <div class="dot"></div>
+  <div class="card">
+    <div class="rhead"><h3>1.6.47</h3><span class="tag update">aktualizacja w tle</span><span class="tag current">aktualna</span><span class="rdate">11 grudnia 2026</span></div>
+    <p class="rtitle">Podpowiedzi tylko ze zgodną nazwą</p>
+    <ul class="rfeat"><li>Podpowiedzi miejsca na górze to tylko miejsca, których nazwa ma choć jeden wyraz wspólny z nazwą nurkowania, najlepiej pasujące pierwsze, najwyżej 10. Pod nimi jest cała zwykła lista</li><li>Wyraz z krajem jest pomijany i zawęża podpowiedzi do tego kraju, np. „Malediwy Bathala Thila” szuka „Bathala” i „Thila” na Malediwach</li><li>Charakterystyczne wyrazy ważą więcej niż ogólne (thila, reef, point); miejsca z okolicy GPS i z wyjazdu bez zgodności nazwy nie trafiają już na górę</li></ul>
+    <details><summary>105 commitów</summary><ul class="commits"><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/32fef20b2f27790fbd65541148207ff849f499ee"><code>32fef20</code></a> <span class="when">2026-12-11 11:02</span> 1.6.47: Podpowiedzi tylko ze zgodną nazwą <span class="tag update">aktualizacja</span></li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/d8ae6898f1c7dcb336016c117b6f2f01eafb462e"><code>d8ae689</code></a> <span class="when">2026-12-11 10:44</span> 1.6.46: Jedna lista podpowiedzi i filtr wyjazdu <span class="tag update">aktualizacja</span></li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/ef5ec1d7c300c3dfa3c7958becd11e4e1f245084"><code>ef5ec1d</code></a> <span class="when">2026-12-11 10:37</span> 1.6.45: Podpowiedzi z miejscami użytkowników <span class="tag update">aktualizacja</span></li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/d75c28e65efdc64dd5bfa6190fb2c8f3245c3f70"><code>d75c28e</code></a> <span class="when">2026-12-11 10:24</span> 1.6.44: Podpowiedzi miejsca zawsze <span class="tag update">aktualizacja</span></li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/49e55987f90f97b16c901e54e34b239364d7ffed"><code>49e5598</code></a> <span class="when">2026-12-11 10:06</span> 1.6.43: Podpowiedzi miejsca z nazwy <span class="tag update">aktualizacja</span></li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/1ccb1560c3f60e4c6c83b86b2bedcc06b0541b29"><code>1ccb156</code></a> <span class="when">2026-12-11 05:04</span> 1.6.42: Wybór miejsca z ekranu Miejsc i stałe menu <span class="tag update">aktualizacja</span></li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/1a9e45c5ee144318e5cffbaf0d0af097977c0d97"><code>1a9e45c</code></a> <span class="when">2026-12-11 04:25</span> 1.6.41: „Inne” w krajach <span class="tag update">aktualizacja</span></li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/3b70c67c1454976dac67439839408eb32de9abb0"><code>3b70c67</code></a> <span class="when">2026-12-11 04:16</span> 1.6.40: Serduszko w rogu wiersza <span class="tag update">aktualizacja</span></li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/eb658e9fb2f44308c89b92c214e06d18adf4cbc0"><code>eb658e9</code></a> <span class="when">2026-12-11 04:04</span> Changelog 1.6.39: brakujące pole commits (naprawa budowania strony) </li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/5e979ea7c1dd6f58018923830cf92ee727f514b9"><code>5e979ea</code></a> <span class="when">2026-12-11 03:59</span> 1.6.39: Klikalne kraje i statystyki na Starcie <span class="tag update">aktualizacja</span></li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/3f0d2854d3ffe8ca60dd2a36fa7c4bee0e9b26d4"><code>3f0d285</code></a> <span class="when">2026-12-11 03:57</span> 1.6.38: Serduszko na liście nurkowań <span class="tag update">aktualizacja</span></li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/6c0fd34c3984cf8de4ca4f3fe33d268a8a56757f"><code>6c0fd34</code></a> <span class="when">2026-12-11 03:16</span> 1.6.37: Ulubione, „do poprawy” i jedna ikonka filtrów <span class="tag update">aktualizacja</span></li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/fb127e4cf16726a504064f28ff91b740c175769b"><code>fb127e4</code></a> <span class="when">2026-12-10 19:27</span> 1.6.36: Pomoc w aplikacji <span class="tag update">aktualizacja</span></li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/dd8b485aa49782ed749c8196f4a4a7505ef10727"><code>dd8b485</code></a> <span class="when">2026-12-10 18:41</span> 1.6.35: Pomoc, import z DiverLog+ krok po kroku <span class="tag update">aktualizacja</span></li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/e6bfdf978e57d25d62e5648319af849daae154ba"><code>e6bfdf9</code></a> <span class="when">2026-12-10 17:48</span> 1.6.34: Licznik „Pokazano X z Y” <span class="tag update">aktualizacja</span></li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/0e848b0badbed0bcd2b86d7d092c1652ca56f662"><code>0e848b0</code></a> <span class="when">2026-12-10 17:42</span> 1.6.33: Filtry w Miejscach <span class="tag update">aktualizacja</span></li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/cede57fe728cdf494d3840a7f4e6b5afe27cf6c8"><code>cede57f</code></a> <span class="when">2026-12-10 17:03</span> 1.6.32: Wybór miejsca ustawia GPS, filtry w Logbooku <span class="tag update">aktualizacja</span></li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/b026dae2ad0b7ce8216664cf831a228f3e7a5f83"><code>b026dae</code></a> <span class="when">2026-12-10 16:49</span> 1.6.31: Small Maagiri pod lokalną nazwą <span class="tag update">aktualizacja</span></li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/edfae6805825f2f6b8d8b109ddd466db94c3e538"><code>edfae68</code></a> <span class="when">2026-12-10 16:41</span> 1.6.30: DiveCloud, zaloguj się raz i czekaj <span class="tag update">aktualizacja</span></li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/2af29188578b447ae198891bcf686c0f842e2b74"><code>2af2918</code></a> <span class="when">2026-12-10 16:31</span> 1.6.29: Maagiri w bazie miejsc <span class="tag update">aktualizacja</span></li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/c019a793c6a3c7b941910eecfb2af3594ef95803"><code>c019a79</code></a> <span class="when">2026-12-10 15:42</span> 1.6.28: DiveCloud bez ręcznego kroku <span class="tag update">aktualizacja</span></li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/a65163914eeb4774b5c73778d5619833b5ab2f96"><code>a651639</code></a> <span class="when">2026-12-10 14:43</span> 1.6.27: DiveCloud, pobieranie u nowych kont <span class="tag update">aktualizacja</span></li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/a015221a9b6620fbbddc3d05443f86333abbe90b"><code>a015221</code></a> <span class="when">2026-12-10 14:36</span> 1.6.26: DiveCloud, podpowiedź po zalogowaniu <span class="tag update">aktualizacja</span></li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/3f58ae77e3fbc163cd0a1923d5816c6b1d435e52"><code>3f58ae7</code></a> <span class="when">2026-12-10 14:28</span> 1.6.25: DiveCloud jednym przyciskiem <span class="tag update">aktualizacja</span></li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/9c47a9efb416e410592bbf5b76f05211edcc3f03"><code>9c47a9e</code></a> <span class="when">2026-12-10 14:00</span> 1.6.24: DiveCloud w dwóch krokach <span class="tag update">aktualizacja</span></li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/c50e6bbce173a3081dd9dc98037bb5d1f2aa190d"><code>c50e6bb</code></a> <span class="when">2026-12-10 13:55</span> 1.6.23: DiveCloud bez zgrywania z zegarka <span class="tag update">aktualizacja</span></li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/0bef6d1a11792301d524ba8d71214ab8fde16ff5"><code>0bef6d1</code></a> <span class="when">2026-12-10 13:46</span> 1.6.22: DiveCloud, jasne „Zapisz” <span class="tag update">aktualizacja</span></li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/d9aca843988366ee8677db9e7d7b5390440ab432"><code>d9aca84</code></a> <span class="when">2026-12-10 13:36</span> 1.6.21: Szybszy import z DiveCloud <span class="tag update">aktualizacja</span></li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/2258e42dd383a1cb14c3ffd63cc0da34bbd224ef"><code>2258e42</code></a> <span class="when">2026-12-10 13:21</span> 1.6.20: Import nurkowań, nurkowania jako główna oś <span class="tag update">aktualizacja</span></li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/9aec5ef1bbe21a5a51c439113e4e8d52c1280ae9"><code>9aec5ef</code></a> <span class="when">2026-12-10 12:11</span> 1.6.19: usuwanie nurkowania z analizy profilu i z listy <span class="tag update">aktualizacja</span></li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/f50aa79af0c3c37e54312907f8cbf4f5ab392d4c"><code>f50aa79</code></a> <span class="when">2026-12-10 09:10</span> 1.6.18: kosz na usunięte nurkowania <span class="tag update">aktualizacja</span></li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/0c3845fd62d995d853cacd43daf05df4df7479da"><code>0c3845f</code></a> <span class="when">2026-12-10 08:29</span> Zrzuty ekranu aplikacji (workflow Screenshots) <span class="tag bot">bot</span></li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/7bf01907c1a30b531b1b6ef2761b3f32157302df"><code>7bf0190</code></a> <span class="when">2026-12-10 08:23</span> 1.6.17: większa baza miejsc i szukanie w internecie <span class="tag update">aktualizacja</span></li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/3452a49a308c00731dbfeb22c4c03268127748f7"><code>3452a49</code></a> <span class="when">2026-12-10 08:02</span> Zrzuty: tylko ciepłe morza w przykładowym logbooku (22–30 °C, Malediwy zamiast jezior) </li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/a414c81e20bff683e3ddde457da0b04d0e47fd3f"><code>a414c81</code></a> <span class="when">2026-12-10 06:16</span> Zrzuty ekranu aplikacji (workflow Screenshots) <span class="tag bot">bot</span></li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/5259c105330eddcfc7d864be3e8445875609fcde"><code>5259c10</code></a> <span class="when">2026-12-10 05:46</span> 1.6.16: tłumaczenie „eksperymentalnie” na liście komputerów <span class="tag update">aktualizacja</span></li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/eabcb8ce8ecb85843430a3a57327ce4998b0bf60"><code>eabcb8c</code></a> <span class="when">2026-12-10 05:44</span> Zrzuty ekranu aplikacji (workflow Screenshots) <span class="tag bot">bot</span></li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/2ccf573ce2f15a7fab732b96397e4670b57e78d0"><code>2ccf573</code></a> <span class="when">2026-12-10 05:14</span> Screenshots: zapis tylko assets/screens (konflikt rebase na test/screenshots/out) </li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/beb4021573048cf2d85fd751b5d205ed60897a42"><code>beb4021</code></a> <span class="when">2026-12-10 05:09</span> 1.6.15: wybór miejsca: 5 najbliższych, „Pokaż kolejne 30” i „Zwiń” <span class="tag update">aktualizacja</span></li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/39509c9fa44052b0c36ab9f4b30acf0badc57089"><code>39509c9</code></a> <span class="when">2026-12-10 04:53</span> 1.6.14: przyciski nad paskiem nawigacji Androida <span class="tag update">aktualizacja</span></li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/8d76743aed1f48cc6c5dbff3da8644bbb06a2a73"><code>8d76743</code></a> <span class="when">2026-12-10 04:36</span> 1.6.13: miejsca od użytkowników dla wszystkich, „Pokaż więcej” przy wyborze miejsca <span class="tag update">aktualizacja</span></li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/a681555fbd4e81dbb962be8b965882a1c68f8679"><code>a681555</code></a> <span class="when">2026-12-10 04:35</span> Zrzuty ekranu aplikacji (workflow Screenshots) <span class="tag bot">bot</span></li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/bdc734af1a14b457157d6cf2b04e2c447e28bb39"><code>bdc734a</code></a> <span class="when">2026-12-10 04:34</span> Strona: zrzut ekranu przy każdej funkcji w „Co jest w logbooku” </li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/081afa03a22e6bb252d045fd37e765b6fac12b54"><code>081afa0</code></a> <span class="when">2026-12-10 04:31</span> 1.6.12: liczby w kafelkach w jednej linii, realistyczne profile na zrzutach <span class="tag update">aktualizacja</span></li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/36bf79ae4cda3d4f5ac262b99fef98ee11891eaa"><code>36bf79a</code></a> <span class="when">2026-12-10 04:21</span> Zrzuty ekranu aplikacji (workflow Screenshots) <span class="tag bot">bot</span></li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/d9c17d2e60883e6ae66572debd3485b4391a6c13"><code>d9c17d2</code></a> <span class="when">2026-12-10 03:57</span> Screenshots: po zapisie zrzutów na main przebudowa strony </li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/8f1a15b84eb0e5d4020a5249dd447cbe6fa5c890"><code>8f1a15b</code></a> <span class="when">2026-12-10 03:53</span> 1.6.11: przerwa powierzchniowa w kafelku, prawdziwe zrzuty na stronie <span class="tag update">aktualizacja</span></li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/285c043447c30954798c7575f117e1f5401d195c"><code>285c043</code></a> <span class="when">2026-12-10 01:43</span> 1.6.10: „Nie leć przed” na samej górze Startu <span class="tag update">aktualizacja</span></li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/44b1c27f43d60ee97c6bf0ce8caf06af8174db2a"><code>44b1c27</code></a> <span class="when">2026-12-09 17:19</span> 1.6.9: pełnoekranowa mapa moich nurkowań z zoomem <span class="tag update">aktualizacja</span></li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/174c501a8ff4c74a1b09c29e2cfc62ca0acf4c91"><code>174c501</code></a> <span class="when">2026-12-09 17:14</span> 1.6.8: testy jednostkowe, test 116 komputerów BLE i poprawki z nich <span class="tag update">aktualizacja</span></li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/9b3d79b1d0b277e3a84cea04db6d3b42c03fdbfa"><code>9b3d79b</code></a> <span class="when">2026-12-09 16:56</span> Strona projektu w nurkowym klimacie </li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/3cb6b01945d3741ec3fed1b801f4fca16ea4c2e0"><code>3cb6b01</code></a> <span class="when">2026-12-09 16:30</span> 1.6.7: niebieski znacznik mojej pozycji na mapie <span class="tag update">aktualizacja</span></li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/19bc63fa4fe68183609026e35e68dc388012cc80"><code>19bc63f</code></a> <span class="when">2026-12-09 15:26</span> 1.6.6: podpisy Lista/Mapa w Miejscach <span class="tag update">aktualizacja</span></li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/49dfabfe6fb932341fd86be29aad703aeada4686"><code>49dfabf</code></a> <span class="when">2026-12-09 13:57</span> 1.6.5: mapa i kraje na początku Startu <span class="tag update">aktualizacja</span></li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/a63e1603f2fd75105e1f44f51998c45bc91cb74c"><code>a63e160</code></a> <span class="when">2026-12-09 13:43</span> 1.6.4: pełnoekranowa analiza profilu <span class="tag update">aktualizacja</span></li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/c153fb4ccd3e6411ed063113df0d2a758b9bc889"><code>c153fb4</code></a> <span class="when">2026-12-09 13:42</span> 1.6.3: miniatura profilu i kraj na liście nurkowań <span class="tag update">aktualizacja</span></li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/22c916816200d8882a6f0276da3b2eaffbdccc48"><code>22c9168</code></a> <span class="when">2026-12-09 13:28</span> 1.6.2: krótsze menu „Więcej” <span class="tag update">aktualizacja</span></li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/e2cee38da9e6b88c6a11f33faf88b7517015054e"><code>e2cee38</code></a> <span class="when">2026-12-09 18:08</span> 1.6.1: mały pasek „Nie leć przed”, raport zgrywania otwiera nurkowanie <span class="tag update">aktualizacja</span></li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/2320e88c146d59efb8e57ceeaecdafd2cdec18cc"><code>2320e88</code></a> <span class="when">2026-12-09 17:36</span> 1.6.0 (build 5): karta nurkowania, logbook PDF, logo i nagłówek <span class="tag build">build APK</span></li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/043d26536e7a5cede97f12599478836529c193fb"><code>043d265</code></a> <span class="when">2026-12-09 17:17</span> 1.5.0: Mój świat, mapa odwiedzonych krajów i wykresy <span class="tag update">aktualizacja</span></li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/af84a9aac4c6e2cf4c96abb2d8208208d921f08a"><code>af84a9a</code></a> <span class="when">2026-12-09 14:52</span> 1.4.0: grupy ze znajomymi, wspólne miejsca na żądanie <span class="tag update">aktualizacja</span></li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/13028a9b2ee78f44c79f50080df7f1274ae2ea16"><code>13028a9</code></a> <span class="when">2026-12-09 14:40</span> 1.3.0: polski i angielski, Miejsca Moje / Wszystkie, strona PL/EN <span class="tag update">aktualizacja</span></li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/71c60faa36f9382194803db6c1079e9177d4730a"><code>71c60fa</code></a> <span class="when">2026-12-09 10:20</span> Provisioning: stan logowania Google jako adnotacja </li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/08f130ad1ca9df29daa9891695567220807be59a"><code>08f130a</code></a> <span class="when">2026-12-08 22:41</span> 1.2.1: Client ID Google (Web) w konfiguracji <span class="tag update">aktualizacja</span></li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/b3ca3a1d8decedc00cacb4b799c6c3152545d06c"><code>b3ca3a1</code></a> <span class="when">2026-12-08 21:11</span> 1.2.0 (build 4): logowanie Google, kopia na Dysku Google <span class="tag build">build APK</span></li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/d17b72ae7e1b65f4e03323013bd4aca5e007f4d7"><code>d17b72a</code></a> <span class="when">2026-12-08 20:58</span> Supabase: uprawnienia dla zalogowanych użytkowników </li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/cf09f161ebef48bf024ea4bf85e6e6c5fee601d2"><code>cf09f16</code></a> <span class="when">2026-12-08 20:56</span> 1.1.19: konto i kopia logbooka w chmurze Supabase <span class="tag update">aktualizacja</span></li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/686bd73dd91a94b2ea65c9cc64833930b576eb17"><code>686bd73</code></a> <span class="when">2026-12-08 15:52</span> Supabase: konfiguracja projektu dla aplikacji <span class="tag bot">bot</span></li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/dd7dff01c8b3ba2d15352226bf1b1eee60cfbded"><code>dd7dff0</code></a> <span class="when">2026-12-08 20:52</span> Supabase: założenie chmury SafetyStop </li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/4782e99944944b2149181bea2ebc9365ae3709ce"><code>4782e99</code></a> <span class="when">2026-12-08 20:46</span> 1.1.18: jasny motyw z przełącznikiem, przygotowanie chmury Supabase <span class="tag update">aktualizacja</span></li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/fb461c39afa98b724d8a8e92a880af63ac33c685"><code>fb461c3</code></a> <span class="when">2026-12-08 17:16</span> 1.1.17: GPS po nazwie miejsca <span class="tag update">aktualizacja</span></li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/0d7d38a54ea757533baafe9e45f8ac9f8fc6ccc1"><code>0d7d38a</code></a> <span class="when">2026-12-08 17:00</span> 1.1.16: czytelny stan GPS na ekranie importu <span class="tag update">aktualizacja</span></li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/8f06b985e9b1757b7b6aa4885f0f804e09602703"><code>8f06b98</code></a> <span class="when">2026-12-08 16:52</span> 1.1.15: zapis importu bez zawieszania <span class="tag update">aktualizacja</span></li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/9aab737b6b0b8a0e2749ef714e01f300497e7404"><code>9aab737</code></a> <span class="when">2026-12-08 16:48</span> 1.1.14: ekran postępu zapisu importu z DiveCloud <span class="tag update">aktualizacja</span></li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/a771fb587c6102f459f860bcfac4e999f355ee82"><code>a771fb5</code></a> <span class="when">2026-12-08 14:36</span> 1.1.13: DiveCloud - nauka sposobu pobierania z jednego ręcznego pobrania <span class="tag update">aktualizacja</span></li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/e6158785ee4381995b64021bc8faf82ac6c193ae"><code>e615878</code></a> <span class="when">2026-12-08 14:27</span> 1.1.12: nazwy zegarków, zdarzenia nurkowe w osobnej kategorii <span class="tag update">aktualizacja</span></li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/9d6a20bb917cebbad77bd1afd820724227ca2009"><code>9d6a20b</code></a> <span class="when">2026-12-08 14:16</span> 1.1.11: inne zegarki pod przełącznikiem, potencjalne duplikaty <span class="tag update">aktualizacja</span></li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/3a9f0a52c4eff2ecf43a29fbe997c5e2f624b887"><code>3a9f0a5</code></a> <span class="when">2026-12-08 14:04</span> 1.1.10: pliki DiverLog+ (.zxu) z DiveCloud jednym przyciskiem <span class="tag update">aktualizacja</span></li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/de93720ffa037da6319c2e1cd355e0f39c01cef6"><code>de93720</code></a> <span class="when">2026-12-08 13:45</span> 1.1.9: pobieranie całego DiverLog+ z DiveCloud <span class="tag update">aktualizacja</span></li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/73f52a205dfb3af390cbf87119dd38dc2277dc28"><code>73f52a2</code></a> <span class="when">2026-12-08 13:24</span> 1.1.8: DiverLog+ (DiveCloud), dwie godziny nurkowania, kopie zapasowe <span class="tag update">aktualizacja</span></li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/00fc30ebb670adb7444c816ba4e1c02ba7f7aaab"><code>00fc30e</code></a> <span class="when">2026-12-08 10:15</span> 1.1.7: import GPS i miejsc (oś czasu Google, UDDF, Subsurface) <span class="tag update">aktualizacja</span></li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/234af9d463896afb6a51236bebb9bb2ff927a94e"><code>234af9d</code></a> <span class="when">2026-12-08 09:35</span> 1.1.6: baner o nowej wersji u góry aplikacji <span class="tag update">aktualizacja</span></li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/75dfbfa268d3385ec53481d120fe38725ee92f04"><code>75dfbfa</code></a> <span class="when">2026-12-08 09:28</span> Release APK: zainstaluj zależności przed eas build:list </li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/fc7cb03f8a19c0f8af95c5c5759c3ff447dfa826"><code>fc7cb03</code></a> <span class="when">2026-12-08 09:26</span> 1.1.5: 115 komputerów nurkowych, pobieranie APK <span class="tag update">aktualizacja</span></li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/ac3ecb6b12d5051d329ad852a5cc7399cb84fe12"><code>ac3ecb6</code></a> <span class="when">2026-12-08 09:20</span> 1.1.4: ekran Start, wyszukiwarka miejsc, mapa bez klucza API <span class="tag update">aktualizacja</span></li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/1c679c50e5ff4ccf904f12459d845fd9b9cd2514"><code>1c679c5</code></a> <span class="when">2026-12-08 00:05</span> 1.1.3: no-fly, statystyki, zdjęcia, Co nowego + strona projektu <span class="tag update">aktualizacja</span></li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/a1de3eea5af201d091d8a3652f9c8dfdb5840b5b"><code>a1de3ee</code></a> <span class="when">2026-12-07 23:30</span> Baza ~20 tys. miejsc: GeoNames, Lankan Manta Point z aliasami, szybsze wyszukiwanie <span class="tag update">aktualizacja</span></li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/51c005f581fbfab4f49555b7cfd74ce8dcb657d5"><code>51c005f</code></a> <span class="when">2026-12-07 18:29</span> Baza miejsc nurkowych z OpenStreetMap: 19771 miejsc <span class="tag bot">bot</span></li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/df648e798d50c9582c916d9b6f1a3683a9aab052"><code>df648e7</code></a> <span class="when">2026-12-07 23:25</span> Baza miejsc: GeoNames (rafy, wraki) i ręcznie sprawdzone miejsca z aliasami <span class="tag sites">baza miejsc</span></li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/37e6208208e05b596885830d5026cd9d23c1134f"><code>37e6208</code></a> <span class="when">2026-12-07 23:00</span> Miejsca nurkowe świata, GPS nurkowań, podpowiedzi i mapa OSM <span class="tag update">aktualizacja</span></li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/0f91401eda435bfd577a552c3e00a08710005fb6"><code>0f91401</code></a> <span class="when">2026-12-07 17:58</span> Baza miejsc nurkowych z OpenStreetMap: 9487 miejsc <span class="tag bot">bot</span></li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/2c2410e40e9887e0e62d9100381aa08ba3c10b71"><code>2c2410e</code></a> <span class="when">2026-12-07 22:54</span> Baza miejsc: także nazwane rafy i wraki z OSM jako kandydaci <span class="tag sites">baza miejsc</span></li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/bffeff3ac55de769b5effa3c93387779378d43a7"><code>bffeff3</code></a> <span class="when">2026-12-07 17:52</span> Baza miejsc nurkowych z OpenStreetMap: 3386 miejsc <span class="tag bot">bot</span></li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/e564a2f607709bac2bd19a37e21a094e440b54f6"><code>e564a2f</code></a> <span class="when">2026-12-07 22:49</span> Skrypt bazy miejsc nurkowych z OpenStreetMap <span class="tag sites">baza miejsc</span></li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/5d00faaf26c75197bcea587be121e6841a45b1a1"><code>5d00faa</code></a> <span class="when">2026-12-07 20:09</span> SafetyStop 1.1.0: moduły natywne na zapas, wersjonowanie 1.x <span class="tag build">build APK</span></li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/d81cc262740f13feed10393714f22367ffc1627c"><code>d81cc26</code></a> <span class="when">2026-12-07 19:46</span> SafetyStop 0.2.0: logbook, profil, miejsca z GPS, diagnostyka <span class="tag build">build APK</span></li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/f6ccc6108bfaf29e15c24bd44f4f9a002dd42cd1"><code>f6ccc61</code></a> <span class="when">2026-12-07 18:49</span> Ponowienie buildu po chwilowym błędzie rejestru npm <span class="tag build">build APK</span></li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/0d2d168bb05a812318742333bd056df1e315be7e"><code>0d2d168</code></a> <span class="when">2026-12-07 18:48</span> Naprawa crasha przy starcie zgrywania + aktualizacje OTA <span class="tag build">build APK</span></li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/3922c46b2e761ce145da41c8ae75748519ee8245"><code>3922c46</code></a> <span class="when">2026-12-07 17:45</span> Diagnostyka crashy: log odporny na awarie + backtrace natywny <span class="tag build">build APK</span></li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/84556071f365c0009c860032dc0ea7c3dd6ed9a2"><code>8455607</code></a> <span class="when">2026-12-07 14:43</span> EAS build: poprawny link do buildu w podsumowaniu </li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/0a6fd3ea9a044a174a3dc271c3bf0c13b9151d3d"><code>0a6fd3e</code></a> <span class="when">2026-12-07 14:41</span> EAS build: uruchamianie commitem z na main <span class="tag build">build APK</span></li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/c1f3ce986e100b3fd524d47cd61c3d05134e1920"><code>c1f3ce9</code></a> <span class="when">2026-12-07 14:41</span> EAS build: uruchamianie także tagiem build-* </li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/4a082f93d7197252d865fd7ff5892762fc127ca3"><code>4a082f9</code></a> <span class="when">2026-12-07 14:26</span> Build w chmurze Expo: eas.json + workflow GitHub Actions </li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/ba575c12a138c576716da5d0e6463f49c661de4b"><code>ba575c1</code></a> <span class="when">2026-12-07 14:21</span> Zgrywanie nurkowań przez BLE: libdivecomputer + moduł Expo + ekran testowy </li><li><a href="https://github.com/DavIT-Futures/SafetyStop/commit/f6caa43a9e9ef12a7cf4f14bfd7a397ce27be2e1"><code>f6caa43</code></a> <span class="when">2026-12-07 14:06</span> Szkielet projektu SafetyStop: Expo + TypeScript, README z planem MVP </li></ul></details>
+  </div>
+</article>
+<article class="release" id="v1.6.46">
+  <div class="dot"></div>
+  <div class="card">
+    <div class="rhead"><h3>1.6.46</h3><span class="tag update">aktualizacja w tle</span><span class="rdate">11 grudnia 2026</span></div>
+    <p class="rtitle">Jedna lista podpowiedzi i filtr wyjazdu</p>
+    <ul class="rfeat"><li>Podpowiedzi przy wyborze miejsca to jedna lista bez podziału na sekcje, a skąd jest miejsce, widać po ikonce</li><li>Nowy filtr w Miejscach pod lejkiem: Wyjazd → Obecny wyjazd (miejsca z ostatniego wyjazdu), także na ekranie wyboru miejsca</li></ul>
+    
+  </div>
+</article>
+<article class="release" id="v1.6.45">
+  <div class="dot"></div>
+  <div class="card">
+    <div class="rhead"><h3>1.6.45</h3><span class="tag update">aktualizacja w tle</span><span class="rdate">11 grudnia 2026</span></div>
+    <p class="rtitle">Podpowiedzi z miejscami użytkowników</p>
+    <ul class="rfeat"><li>Podpowiedzi miejsca szukają też w miejscach od innych użytkowników (fioletowe), tak jak wyszukiwarka: z nazwy i w pobliżu GPS nurkowania</li><li>Miejsca użytkowników, które już masz u siebie, nie powtarzają się</li></ul>
+    
+  </div>
+</article>
+<article class="release" id="v1.6.44">
+  <div class="dot"></div>
+  <div class="card">
+    <div class="rhead"><h3>1.6.44</h3><span class="tag update">aktualizacja w tle</span><span class="rdate">11 grudnia 2026</span></div>
+    <p class="rtitle">Podpowiedzi miejsca zawsze</p>
+    <ul class="rfeat"><li>Podpowiedzi przy wyborze miejsca są zawsze, także gdy nurkowanie ma GPS albo już ma miejsce</li><li>Trzy źródła: z nazwy nurkowania (kraj po polsku lub angielsku + nazwa, a gdy cała nazwa nie pasuje, pojedyncze charakterystyczne wyrazy), w pobliżu GPS nurkowania i z innych nurkowań z tego samego wyjazdu (±4 dni)</li><li>Gdy nic nie pasuje, widać krótkie wyjaśnienie dlaczego</li></ul>
+    
+  </div>
+</article>
+<article class="release" id="v1.6.43">
+  <div class="dot"></div>
+  <div class="card">
+    <div class="rhead"><h3>1.6.43</h3><span class="tag update">aktualizacja w tle</span><span class="rdate">11 grudnia 2026</span></div>
+    <p class="rtitle">Podpowiedzi miejsca z nazwy</p>
+    <ul class="rfeat"><li>Nurkowanie bez GPS: przy wyborze miejsca na górze są „Podpowiedzi z nazwy”. Słowo z nazwą kraju (po polsku lub angielsku, też „w Egipcie”) zawęża wyszukiwanie do kraju, reszta nazwy jest dopasowana do nazw miejsc z bazy i Twoich</li><li>To tylko podpowiedź: miejsce przypisze się dopiero po stuknięciu</li></ul>
+    
+  </div>
+</article>
+<article class="release" id="v1.6.42">
+  <div class="dot"></div>
+  <div class="card">
+    <div class="rhead"><h3>1.6.42</h3><span class="tag update">aktualizacja w tle</span><span class="rdate">11 grudnia 2026</span></div>
+    <p class="rtitle">Wybór miejsca z ekranu Miejsc i stałe menu</p>
+    <ul class="rfeat"><li>Stuknięcie miejsca albo „Gdzie to było?” na nurkowaniu otwiera pełny ekran Miejsc: Moje/Wszystkie, lista i mapa, filtry i licznik. Stuknięte miejsce trafia do nurkowania</li><li>Miejsca z bazy świata, od użytkowników i z internetu wybierasz jednym stuknięciem (same dodają się do Twoich)</li><li>Ręcznie wpisany GPS nurkowania zmienia się dopiero po pytaniu, jak dotąd</li><li>Dolne menu z 5 zakładkami jest widoczne na każdym ekranie, także na nurkowaniu, profilu, mapie i w pomocy</li></ul>
+    
+  </div>
+</article><details class="older"><summary>Starsze wersje (69)</summary><article class="release" id="v1.6.41">
+  <div class="dot"></div>
+  <div class="card">
+    <div class="rhead"><h3>1.6.41</h3><span class="tag update">aktualizacja w tle</span><span class="rdate">11 grudnia 2026</span></div>
+    <p class="rtitle">„Inne” w krajach</p>
+    <ul class="rfeat"><li>Start: w Krajach jest pozycja „Inne” z liczbą nurkowań bez znanego kraju. Stuknięcie otwiera Logbook z tymi nurkowaniami</li><li>Filtr kraju w Logbooku ma na końcu opcję „Inne”</li></ul>
+    
+  </div>
+</article>
+<article class="release" id="v1.6.40">
+  <div class="dot"></div>
+  <div class="card">
+    <div class="rhead"><h3>1.6.40</h3><span class="tag update">aktualizacja w tle</span><span class="rdate">11 grudnia 2026</span></div>
+    <p class="rtitle">Serduszko w rogu wiersza</p>
+    <ul class="rfeat"><li>Serduszko na liście Logbooka jest teraz w prawym dolnym rogu wiersza nurkowania, a nie na miniaturze profilu</li></ul>
+    
+  </div>
+</article>
+<article class="release" id="v1.6.39">
+  <div class="dot"></div>
+  <div class="card">
+    <div class="rhead"><h3>1.6.39</h3><span class="tag update">aktualizacja w tle</span><span class="rdate">11 grudnia 2026</span></div>
+    <p class="rtitle">Klikalne kraje i statystyki na Starcie</p>
+    <ul class="rfeat"><li>Start: stuknij kraj na liście, a od razu otworzy się Logbook z nurkowaniami z tego kraju</li><li>Klikalne są też inne elementy Startu: kafelki (najgłębsze nurkowanie, kraje, miejsca, dni), ostatni wyjazd (nurkowania z wyjazdu), ulubione miejsca (nurkowania w miejscu) i wynurzanie (nurkowania z alarmem, rekordy)</li><li>Mój świat: stuknięcie kraju na mapie otwiera jego nurkowania, a przy wybranym słupku miesiąca lub roku jest link „Pokaż nurkowania”</li><li>Statystyki: lata, kraje i najczęstsze miejsca prowadzą do przefiltrowanego Logbooka</li><li>Ustawiony filtr widać pod ikonką lejka i w liczniku „Pokazano X z Y”, a krzyżyk go czyści</li><li>Nowy filtr w Oznaczeniach: Alarmy wynurzania</li></ul>
+    
+  </div>
+</article>
+<article class="release" id="v1.6.38">
+  <div class="dot"></div>
+  <div class="card">
+    <div class="rhead"><h3>1.6.38</h3><span class="tag update">aktualizacja w tle</span><span class="rdate">11 grudnia 2026</span></div>
+    <p class="rtitle">Serduszko na liście nurkowań</p>
+    <ul class="rfeat"><li>Serduszko w rogu miniatury na liście Logbooka: stuknij, żeby dodać nurkowanie do ulubionych albo je usunąć, bez wchodzenia w nurkowanie</li><li>Przełącznik na ekranie nurkowania zostaje</li></ul>
+    
+  </div>
+</article>
+<article class="release" id="v1.6.37">
+  <div class="dot"></div>
+  <div class="card">
+    <div class="rhead"><h3>1.6.37</h3><span class="tag update">aktualizacja w tle</span><span class="rdate">11 grudnia 2026</span></div>
+    <p class="rtitle">Ulubione, „do poprawy” i jedna ikonka filtrów</p>
+    <ul class="rfeat"><li>Serduszko na ekranie nurkowania: dodaj nurkowanie do ulubionych</li><li>Flaga „Do poprawy”: zaznacz nurkowanie, w którym jest coś do uzupełnienia</li><li>Na liście w Logbooku ulubione mają czerwone serduszko, a „do poprawy” pomarańczową flagę</li><li>Filtry w Logbooku i w Miejscach są teraz pod jedną ikonką lejka, która otwiera okienko. Liczba na ikonce pokazuje, ile filtrów jest włączonych, a licznik „Pokazano X z Y” zostaje</li><li>Nowy filtr Oznaczenia w Logbooku: Ulubione, Do poprawy i Bez GPS</li><li>Oznaczenia są w kopiach (telefon i Dysk Google) i przechodzą na zostawione nurkowanie przy scalaniu duplikatów</li><li>Pomoc: nowa część „Ulubione i do poprawy” w rozdziale Logbook</li></ul>
+    
+  </div>
+</article>
+<article class="release" id="v1.6.36">
+  <div class="dot"></div>
+  <div class="card">
+    <div class="rhead"><h3>1.6.36</h3><span class="tag update">aktualizacja w tle</span><span class="rdate">10 grudnia 2026</span></div>
+    <p class="rtitle">Pomoc w aplikacji</p>
+    <ul class="rfeat"><li>Nowy ekran Pomoc (Więcej → Pomoc): 20 rozdziałów, od zgrywania przez Bluetooth i importu z DiverLog+ po kopie, grupy, prywatność oraz problemy i pytania, z wyszukiwarką</li><li>Ikonka ⓘ przy funkcjach (w nagłówkach ekranów i przy sekcjach) otwiera Pomoc od razu na właściwym rozdziale</li><li>Instrukcja DiverLog+ w 5 krokach jest też w Pomocy</li><li>Ekran „Pomoc i informacje” nazywa się teraz „O aplikacji”</li></ul>
+    
+  </div>
+</article>
+<article class="release" id="v1.6.35">
+  <div class="dot"></div>
+  <div class="card">
+    <div class="rhead"><h3>1.6.35</h3><span class="tag update">aktualizacja w tle</span><span class="rdate">10 grudnia 2026</span></div>
+    <p class="rtitle">Pomoc: import z DiverLog+ krok po kroku</p>
+    <ul class="rfeat"><li>Import nurkowań: przy DiverLog+ (DiveCloud) instrukcja w 5 krokach, od synchronizacji w DiverLog+ do gotowego logbooka</li><li>Ekran logowania DiveCloud: „Jak to zrobić? Krok po kroku”</li><li>Te same kroki na stronie projektu (sekcja „Jak działa”)</li></ul>
+    
+  </div>
+</article>
+<article class="release" id="v1.6.34">
+  <div class="dot"></div>
+  <div class="card">
+    <div class="rhead"><h3>1.6.34</h3><span class="tag update">aktualizacja w tle</span><span class="rdate">10 grudnia 2026</span></div>
+    <p class="rtitle">Licznik „Pokazano X z Y”</p>
+    <ul class="rfeat"><li>Logbook i Miejsca: licznik „Pokazano X z Y” pod filtrami (nurkowań i miejsc), uwzględnia filtry, „bez GPS” i wyszukiwanie</li></ul>
+    
+  </div>
+</article>
+<article class="release" id="v1.6.33">
+  <div class="dot"></div>
+  <div class="card">
+    <div class="rhead"><h3>1.6.33</h3><span class="tag update">aktualizacja w tle</span><span class="rdate">10 grudnia 2026</span></div>
+    <p class="rtitle">Filtry w Miejscach</p>
+    <ul class="rfeat"><li>Miejsca: filtr Kraj na liście „Moje” i „Wszystkie”; w „Wszystkie” pokazuje całą bazę miejsc wybranego kraju (najbliższe pierwsze)</li><li>Moje miejsca: filtr Stan (z moimi nurkowaniami, bez nurkowań, bez GPS), działa też na mapie</li><li>Wszystkie miejsca: filtr Rodzaj (wrak, rafa, jaskinia, z brzegu) z liczbą miejsc</li></ul>
+    
+  </div>
+</article>
+<article class="release" id="v1.6.32">
+  <div class="dot"></div>
+  <div class="card">
+    <div class="rhead"><h3>1.6.32</h3><span class="tag update">aktualizacja w tle</span><span class="rdate">10 grudnia 2026</span></div>
+    <p class="rtitle">Wybór miejsca ustawia GPS, filtry w Logbooku</p>
+    <ul class="rfeat"><li>Wybór miejsca z bazy w nurkowaniu ustawia też jego GPS, gdy dotychczasowy GPS był w innym miejscu (ponad 10 km). GPS wpisany ręcznie albo ze zdjęcia zmieniam dopiero po pytaniu</li><li>Import z DiveCloud/DiverLog+: GPS w innym kraju niż podany w pliku (np. Yolanda Reef w Egipcie z GPS w USA) jest pomijany, a miejsce bierze GPS z bazy miejsc</li><li>Nurkowanie z GPS w innym kraju niż kraj miejsca pokazuje ostrzeżenie; stuknięcie otwiera wyszukiwarkę z nazwą miejsca</li><li>Kraj nurkowania na liście bierze się najpierw z kraju miejsca, a dopiero potem z GPS</li><li>Logbook: filtry Kraj, Rok i Zegarek (z liczbą nurkowań), łączą się z filtrem „bez GPS”</li></ul>
+    
+  </div>
+</article>
+<article class="release" id="v1.6.31">
+  <div class="dot"></div>
+  <div class="card">
+    <div class="rhead"><h3>1.6.31</h3><span class="tag update">aktualizacja w tle</span><span class="rdate">10 grudnia 2026</span></div>
+    <p class="rtitle">Small Maagiri pod lokalną nazwą</p>
+    <ul class="rfeat"><li>Miejsce przy Furanafushi (North Malé) nazywa się teraz „Small Maagiri”, jak mówią lokalni nurkowie; „Maagiri” zostaje jako druga nazwa w wyszukiwaniu</li></ul>
+    
+  </div>
+</article>
+<article class="release" id="v1.6.30">
+  <div class="dot"></div>
+  <div class="card">
+    <div class="rhead"><h3>1.6.30</h3><span class="tag update">aktualizacja w tle</span><span class="rdate">10 grudnia 2026</span></div>
+    <p class="rtitle">DiveCloud: zaloguj się raz i czekaj</p>
+    <ul class="rfeat"><li>Po zalogowaniu strona DiveCloud chowa się, a import rusza sam, gdy lista nurkowań się wczyta</li><li>Logowanie zapamiętane tylko na tym telefonie (bezpieczny magazyn Androida): następnym razem aplikacja loguje się sama, z opcją „Zapomnij”</li><li>Zapis pokazuje „X/58 zapisane nurkowania” z paskiem, a na końcu „Wszystkie nurkowania zapisane. Jeszcze chwila”</li><li>Sprawdzone na prawdziwym koncie: automatyczne logowanie i 58 plików pobranych w około 5 sekund</li></ul>
+    
+  </div>
+</article>
+<article class="release" id="v1.6.29">
+  <div class="dot"></div>
+  <div class="card">
+    <div class="rhead"><h3>1.6.29</h3><span class="tag update">aktualizacja w tle</span><span class="rdate">10 grudnia 2026</span></div>
+    <p class="rtitle">Maagiri w bazie miejsc</p>
+    <ul class="rfeat"><li>Maagiri (North Malé, Malediwy) w bazie miejsc; znajdziesz je też jako „Small Maagiri”, „Maa Giri” albo „Maagiri Thila”</li></ul>
+    
+  </div>
+</article>
+<article class="release" id="v1.6.28">
+  <div class="dot"></div>
+  <div class="card">
+    <div class="rhead"><h3>1.6.28</h3><span class="tag update">aktualizacja w tle</span><span class="rdate">10 grudnia 2026</span></div>
+    <p class="rtitle">DiveCloud działa bez ręcznego kroku</p>
+    <ul class="rfeat"><li>Pliki pobierane tak, jak robi to sama strona DiveCloud (download.py z zalogowaną sesją): sprawdzone na prawdziwym koncie, 58 z 58 plików</li><li>Bez ręcznego pobierania jednego nurkowania: jeden przycisk pobiera i zapisuje całą historię</li><li>Podgląd nurkowania na stronie nie jest już brany za pobieranie pliku</li><li>Nowy logbook z konta z kilkoma zegarkami: wszystkie nurkowania są widoczne od razu</li></ul>
+    
+  </div>
+</article>
+<article class="release" id="v1.6.27">
+  <div class="dot"></div>
+  <div class="card">
+    <div class="rhead"><h3>1.6.27</h3><span class="tag update">aktualizacja w tle</span><span class="rdate">10 grudnia 2026</span></div>
+    <p class="rtitle">DiveCloud: pobieranie u nowych kont</p>
+    <ul class="rfeat"><li>Naprawione: na niektórych kontach aplikacja brała zwykłe zapytanie strony DiveCloud za pobieranie pliku i wszystkie pliki kończyły się błędem („Pobrane: 0”)</li><li>Gdy DiveCloud nie daje plików bezpośrednio, aplikacja prosi o jedno ręczne pobranie (Options → Download), a potem sama pobiera i zapisuje resztę</li><li>Szczegółowe logi pobierania w Diagnostyce, a w komunikacie „Nic do zapisania” widać przyczynę</li></ul>
+    
+  </div>
+</article>
+<article class="release" id="v1.6.26">
+  <div class="dot"></div>
+  <div class="card">
+    <div class="rhead"><h3>1.6.26</h3><span class="tag update">aktualizacja w tle</span><span class="rdate">10 grudnia 2026</span></div>
+    <p class="rtitle">DiveCloud: koniec z „Zaloguj się” po zalogowaniu</p>
+    <ul class="rfeat"><li>Po zalogowaniu do DiveCloud znika podpowiedź „Zaloguj się”, a w jej miejscu jest „Zalogowano do DiveCloud” i następny krok</li></ul>
+    
+  </div>
+</article>
+<article class="release" id="v1.6.25">
+  <div class="dot"></div>
+  <div class="card">
+    <div class="rhead"><h3>1.6.25</h3><span class="tag update">aktualizacja w tle</span><span class="rdate">10 grudnia 2026</span></div>
+    <p class="rtitle">DiveCloud jednym przyciskiem</p>
+    <ul class="rfeat"><li>Naprawione: pobrane nurkowania z DiveCloud nie zapisywały się, bo punkty z mapy DiveCloud zasłaniały pliki z profilem</li><li>Naprawione: pliki bez numeru seryjnego zegarka (albo z numerem tylko w nazwie pliku) są zapisywane</li><li>Jeden przycisk „Importuj wszystkie nurkowania”: pobiera wszystko i od razu zapisuje do logbooka</li><li>GPS z mapy DiveCloud trafia do nurkowania z pliku, jeśli plik go nie ma</li></ul>
+    
+  </div>
+</article>
+<article class="release" id="v1.6.24">
+  <div class="dot"></div>
+  <div class="card">
+    <div class="rhead"><h3>1.6.24</h3><span class="tag update">aktualizacja w tle</span><span class="rdate">10 grudnia 2026</span></div>
+    <p class="rtitle">DiveCloud w dwóch krokach</p>
+    <ul class="rfeat"><li>Import z DiveCloud to dwa przyciski: „Pobierz wszystkie”, potem „Zapisz wszystkie”</li><li>„Pobierz wszystkie” bierze każdy plik widoczny na liście w chwili stuknięcia, także doczytany po otwarciu strony</li><li>Sprawdzone od pustego logbooka: cała historia z DiveCloud trafia do logbooka z profilami, a ponowny import nic nie dubluje</li></ul>
+    
+  </div>
+</article>
+<article class="release" id="v1.6.23">
+  <div class="dot"></div>
+  <div class="card">
+    <div class="rhead"><h3>1.6.23</h3><span class="tag update">aktualizacja w tle</span><span class="rdate">10 grudnia 2026</span></div>
+    <p class="rtitle">DiveCloud bez zgrywania z zegarka</p>
+    <ul class="rfeat"><li>Przy pustym logbooku import z DiveCloud tworzy pełne nurkowania z profilem, bez wcześniejszego zgrywania z zegarka</li><li>Zegarek z największą liczbą plików w DiveCloud jest traktowany jako Twój, a jego nurkowania liczą się jako „nowe”, nie „inne zegarki”</li><li>Duplikaty przy późniejszym zgraniu z zegarka wykrywają się jak dotąd</li></ul>
+    
+  </div>
+</article>
+<article class="release" id="v1.6.22">
+  <div class="dot"></div>
+  <div class="card">
+    <div class="rhead"><h3>1.6.22</h3><span class="tag update">aktualizacja w tle</span><span class="rdate">10 grudnia 2026</span></div>
+    <p class="rtitle">DiveCloud: jasne „Zapisz”</p>
+    <ul class="rfeat"><li>Po wejściu na listę nurkowań podpowiedź mówi, żeby stuknąć „Pobierz wszystkie” (wcześniej wyglądało to jak trwające dopasowanie)</li><li>Gdy znalezione nurkowania nie dają się zapisać (np. tylko punkty z mapy, bez profilu), aplikacja mówi, co zrobić</li><li>„Zapisz pobrane” działa też w trakcie pobierania</li><li>Szybsze dopasowanie po czasie trwania i głębokości przy dużym logbooku</li></ul>
+    
+  </div>
+</article>
+<article class="release" id="v1.6.21">
+  <div class="dot"></div>
+  <div class="card">
+    <div class="rhead"><h3>1.6.21</h3><span class="tag update">aktualizacja w tle</span><span class="rdate">10 grudnia 2026</span></div>
+    <p class="rtitle">Szybszy import z DiveCloud</p>
+    <ul class="rfeat"><li>Pliki nurkowań z DiveCloud pobierają się po 6 naraz zamiast po jednym</li><li>Aplikacja zapamiętuje, który sposób pobierania działa, i nie próbuje już dla każdego pliku tych, które zawodzą</li><li>Przeglądanie stron DiveCloud idzie po 4 strony naraz</li><li>Zapis do logbooka w paczkach (transakcje SQLite), dużo szybszy przy setkach nurkowań</li><li>Kopia logbooka przed importem i ochrona ręcznie wpisanych danych bez zmian</li></ul>
+    
+  </div>
+</article>
+<article class="release" id="v1.6.20">
+  <div class="dot"></div>
+  <div class="card">
+    <div class="rhead"><h3>1.6.20</h3><span class="tag update">aktualizacja w tle</span><span class="rdate">10 grudnia 2026</span></div>
+    <p class="rtitle">Import nurkowań</p>
+    <ul class="rfeat"><li>„Import GPS i miejsc” nazywa się teraz „Import nurkowań” i jest pierwszy w Więcej → Nurkowania</li><li>Ekran importu zaczyna się od nurkowań (DiverLog+, pliki UDDF i Subsurface), a GPS i miejsca są niżej jako uzupełnienie</li><li>Pusty Start i Logbook mają przycisk „Import nurkowań” obok „Zgraj nurkowania”</li><li>Logbook, filtr „bez GPS”: przycisk „Uzupełnij GPS”</li></ul>
+    
+  </div>
+</article>
+<article class="release" id="v1.6.19">
+  <div class="dot"></div>
+  <div class="card">
+    <div class="rhead"><h3>1.6.19</h3><span class="tag update">aktualizacja w tle</span><span class="rdate">10 grudnia 2026</span></div>
+    <p class="rtitle">Usuwanie nurkowania z analizy i z listy</p>
+    <ul class="rfeat"><li>Ikona kosza także w pełnoekranowej analizie profilu (dla nurkowania w koszu: przycisk Przywróć)</li><li>Logbook: przytrzymaj nurkowanie na liście, żeby przenieść je do kosza</li></ul>
+    
+  </div>
+</article>
+<article class="release" id="v1.6.18">
+  <div class="dot"></div>
+  <div class="card">
+    <div class="rhead"><h3>1.6.18</h3><span class="tag update">aktualizacja w tle</span><span class="rdate">10 grudnia 2026</span></div>
+    <p class="rtitle">Kosz na usunięte nurkowania</p>
+    <ul class="rfeat"><li>Ikona kosza na ekranie nurkowania przenosi je do kosza zamiast kasować</li><li>Więcej → Kosz: lista usuniętych nurkowań, przywracanie i usuwanie na zawsze; po roku kosz usuwa je sam</li><li>Przy przywracaniu aplikacja sprawdza profil i ostrzega, jeśli w logbooku jest już to samo nurkowanie (np. zgrane ponownie albo z DiverLog+)</li><li>Nurkowania w koszu nie liczą się do statystyk, numeracji, map, Mojego świata, PDF i eksportu JSON</li><li>Zgrywanie z komputera i import z DiverLog+ nie przywracają nurkowań z kosza jako nowych</li><li>Kopia logbooka przed przeniesieniem do kosza, przywróceniem i usunięciem na zawsze</li></ul>
+    
+  </div>
+</article>
+<article class="release" id="v1.6.17">
+  <div class="dot"></div>
+  <div class="card">
+    <div class="rhead"><h3>1.6.17</h3><span class="tag update">aktualizacja w tle</span><span class="rdate">10 grudnia 2026</span></div>
+    <p class="rtitle">Większa baza miejsc i szukanie w internecie</p>
+    <ul class="rfeat"><li>Baza świata: 22 499 miejsc (było 19 771): doszły znane wraki, rafy i cenoty z Wikidata (CC0) oraz nazwane wraki z map morskich OpenStreetMap</li><li>Shark Tank (Hulhumalé, Malediwy) w bazie; znajdziesz go też jako „Tiger Port” albo „Foah Male”</li><li>Miejsca → Wszystkie: gdy czegoś nie ma w bazie, „Szukaj w internecie (OpenStreetMap)” pokazuje miejsca spoza baz nurkowych z osobną pomarańczową ikonką; „+” dodaje je do moich miejsc</li><li>Przy miejscach spoza oznaczonych miejsc nurkowych widać źródło (Wikidata, GeoNames, OSM)</li><li>„Znajdź GPS po nazwie” przy imporcie: gdy baza i mapy telefonu nic nie znajdą, pyta wyszukiwarkę OpenStreetMap</li><li>Atrybucja licencji: Wikidata (CC0), Photon (komoot) / © OpenStreetMap contributors</li></ul>
+    
+  </div>
+</article>
+<article class="release" id="v1.6.16">
+  <div class="dot"></div>
+  <div class="card">
+    <div class="rhead"><h3>1.6.16</h3><span class="tag update">aktualizacja w tle</span><span class="rdate">10 grudnia 2026</span></div>
+    <p class="rtitle">Poprawka tłumaczenia listy komputerów</p>
+    <ul class="rfeat"><li>Lista obsługiwanych komputerów po angielsku pokazuje „experimental” zamiast polskiego „eksperymentalnie”</li><li>Strona projektu: zrzut ekranu przy każdej funkcji w „Co jest w logbooku”</li></ul>
+    
+  </div>
+</article>
+<article class="release" id="v1.6.15">
+  <div class="dot"></div>
+  <div class="card">
+    <div class="rhead"><h3>1.6.15</h3><span class="tag update">aktualizacja w tle</span><span class="rdate">10 grudnia 2026</span></div>
+    <p class="rtitle">Wybór miejsca: 5 najbliższych, potem po 30</p>
+    <ul class="rfeat"><li>Przy wyborze miejsca nurkowania widać 5 najbliższych miejsc, „Pokaż kolejne 30” dokłada po 30, a „Zwiń” wraca do 5 (na ekranie nurkowania i w „Wybierz miejsce”)</li></ul>
+    
+  </div>
+</article>
+<article class="release" id="v1.6.14">
+  <div class="dot"></div>
+  <div class="card">
+    <div class="rhead"><h3>1.6.14</h3><span class="tag update">aktualizacja w tle</span><span class="rdate">10 grudnia 2026</span></div>
+    <p class="rtitle">Przyciski nad paskiem nawigacji Androida</p>
+    <ul class="rfeat"><li>Dolne przyciski (np. „Udostępnij kartę nurkowania”) i końce list nie chowają się już pod 3 przyciskami nawigacji Androida ani pod paskiem gestów</li></ul>
+    
+  </div>
+</article>
+<article class="release" id="v1.6.13">
+  <div class="dot"></div>
+  <div class="card">
+    <div class="rhead"><h3>1.6.13</h3><span class="tag update">aktualizacja w tle</span><span class="rdate">10 grudnia 2026</span></div>
+    <p class="rtitle">Miejsca od użytkowników dla wszystkich</p>
+    <ul class="rfeat"><li>Przy wyborze miejsca nurkowania „Pokaż więcej”: po 4 najbliższych kolejne 50 (Twoje, z bazy świata i od użytkowników)</li><li>Miejsca dodane przez użytkowników są wspólne dla wszystkich i synchronizują się z serwerem, także bez logowania i offline</li><li>Różne ikony: pinezka (Twoje), globus (baza miejsc), ludzie (od użytkowników); na mapie fioletowe kropki</li><li>Nowe miejsce ma przełącznik „Pokaż wszystkim użytkownikom” (wysyłane: nazwa, region i GPS; notatki zostają u Ciebie). Starsze miejsca można pokazać jednym przyciskiem w Ustawieniach</li><li>Moderacja: sprawdzanie nazwy i GPS, limity na konto, zgłaszanie przytrzymaniem miejsca (po 3 zgłoszeniach znika), ekran moderatora</li></ul>
+    
+  </div>
+</article>
+<article class="release" id="v1.6.12">
+  <div class="dot"></div>
+  <div class="card">
+    <div class="rhead"><h3>1.6.12</h3><span class="tag update">aktualizacja w tle</span><span class="rdate">10 grudnia 2026</span></div>
+    <p class="rtitle">Liczby w kafelkach w jednej linii</p>
+    <ul class="rfeat"><li>Wartości w kafelkach (np. przerwa „3 h 38 min”) zawsze mieszczą się w jednej linii, przy dużej czcionce telefonu czcionka się lekko zmniejsza</li><li>Strona projektu: zrzuty z realistycznymi profilami nurkowań (poszarpane dno, stopniowe wynurzanie, przystanek na 5 m)</li></ul>
+    
+  </div>
+</article>
+<article class="release" id="v1.6.11">
+  <div class="dot"></div>
+  <div class="card">
+    <div class="rhead"><h3>1.6.11</h3><span class="tag update">aktualizacja w tle</span><span class="rdate">10 grudnia 2026</span></div>
+    <p class="rtitle">Przerwa powierzchniowa mieści się w kafelku</p>
+    <ul class="rfeat"><li>Długa przerwa powierzchniowa w nurkowaniu jest w pełnych godzinach („30 h” zamiast „29 h 56 min”), więc nie łamie się na dwie linie</li><li>Przerwa dłuższa niż 2 doby ma poprawną odmianę i tłumaczenie („3 dni”, po angielsku „3 days”)</li><li>Strona projektu: prawdziwe zrzuty aplikacji z emulatora Androida (PL i EN), robione automatycznie w GitHub Actions</li></ul>
+    
+  </div>
+</article>
+<article class="release" id="v1.6.10">
+  <div class="dot"></div>
+  <div class="card">
+    <div class="rhead"><h3>1.6.10</h3><span class="tag update">aktualizacja w tle</span><span class="rdate">10 grudnia 2026</span></div>
+    <p class="rtitle">„Nie leć przed” na samej górze Startu</p>
+    <ul class="rfeat"><li>Pasek „Nie leć przed” jest teraz pierwszy na ekranie Start, nad mapą „Mój świat” i krajami, więc widać go od razu po otwarciu aplikacji</li></ul>
+    
+  </div>
+</article>
+<article class="release" id="v1.6.9">
+  <div class="dot"></div>
+  <div class="card">
+    <div class="rhead"><h3>1.6.9</h3><span class="tag update">aktualizacja w tle</span><span class="rdate">9 grudnia 2026</span></div>
+    <p class="rtitle">Mapa moich nurkowań z zoomem</p>
+    <ul class="rfeat"><li>Stuknięcie mapy „Mój świat” na Starcie otwiera pełnoekranową mapę (OSM albo satelita) z zoomem, Twoją pozycją, miejscami i nurkowaniami</li><li>Stuknięcie miejsca pokazuje liczbę nurkowań i listę dat: każda otwiera nurkowanie; nurkowania z GPS bez miejsca też się otwierają</li><li>Miejsca: „Moje” mają opis, co liczą (wszystkie miejsca w logbooku: z nurkowaniami i bez), a kropki nurkowań na mapie otwierają nurkowanie</li></ul>
+    
+  </div>
+</article>
+<article class="release" id="v1.6.8">
+  <div class="dot"></div>
+  <div class="card">
+    <div class="rhead"><h3>1.6.8</h3><span class="tag update">aktualizacja w tle</span><span class="rdate">9 grudnia 2026</span></div>
+    <p class="rtitle">Testy i poprawki z nich</p>
+    <ul class="rfeat"><li>Ekran nurkowania nie zamyka się, gdy komputer nie zapisał jakiejś wartości (np. temperatury na powierzchni)</li><li>Wyszukiwanie miejsc rozumie „ł” i podobne litery: „Łódź” znajduje „Lodz”, „Łebsko” znajduje „Lebsko”</li><li>Kraj miejsca wpisany małymi literami (np. „eg”) pokazuje się z nazwą i flagą</li><li>Cressi oznaczone na liście komputerów jako „jeszcze nie”: aplikacja nie umie jeszcze odczytać ich danych przez Bluetooth</li><li>Ponad 370 testów automatycznych i test wszystkich 116 modeli komputerów z Bluetooth, uruchamiane przed każdą aktualizacją</li></ul>
+    
+  </div>
+</article>
+<article class="release" id="v1.6.7">
+  <div class="dot"></div>
+  <div class="card">
+    <div class="rhead"><h3>1.6.7</h3><span class="tag update">aktualizacja w tle</span><span class="rdate">9 grudnia 2026</span></div>
+    <p class="rtitle">Niebieski znacznik mojej pozycji na mapie</p>
+    <ul class="rfeat"><li>Przycisk „moja pozycja” na mapie pokazuje teraz niebieską kropkę z kołem dokładności i odświeża ją przy każdym użyciu</li><li>Kropka pozycji widoczna też przy wybieraniu miejsca na mapie</li></ul>
+    
+  </div>
+</article>
+<article class="release" id="v1.6.6">
+  <div class="dot"></div>
+  <div class="card">
+    <div class="rhead"><h3>1.6.6</h3><span class="tag update">aktualizacja w tle</span><span class="rdate">9 grudnia 2026</span></div>
+    <p class="rtitle">Przełącznik Lista/Mapa z podpisami</p>
+    <ul class="rfeat"><li>W Miejscach przełącznik widoku ma teraz podpisy „Lista” i „Mapa”, więc mapę łatwo znaleźć</li></ul>
+    
+  </div>
+</article>
+<article class="release" id="v1.6.5">
+  <div class="dot"></div>
+  <div class="card">
+    <div class="rhead"><h3>1.6.5</h3><span class="tag update">aktualizacja w tle</span><span class="rdate">9 grudnia 2026</span></div>
+    <p class="rtitle">Mapa i kraje na początku Startu</p>
+    <ul class="rfeat"><li>Mapa „Mój świat” i lista krajów są teraz na samej górze ekranu Start</li></ul>
+    
+  </div>
+</article>
+<article class="release" id="v1.6.4">
+  <div class="dot"></div>
+  <div class="card">
+    <div class="rhead"><h3>1.6.4</h3><span class="tag update">aktualizacja w tle</span><span class="rdate">9 grudnia 2026</span></div>
+    <p class="rtitle">Analiza profilu na pełnym ekranie</p>
+    <ul class="rfeat"><li>Stuknięcie wykresu profilu otwiera pełnoekranową analizę</li><li>Przesuwanie palcem po wykresie pokazuje celownik i wszystkie dane z danej chwili: czas, głębokość, prędkość, temperaturę, ciśnienie w butli, NDL/deko, gaz i godzinę</li><li>Dwoma palcami przybliżasz i przesuwasz oś czasu, oś głębokości dopasowuje się do widoku</li><li>Nakładki temperatury, prędkości wynurzania i ciśnienia, zdarzenia komputera na wykresie</li></ul>
+    
+  </div>
+</article>
+<article class="release" id="v1.6.3">
+  <div class="dot"></div>
+  <div class="card">
+    <div class="rhead"><h3>1.6.3</h3><span class="tag update">aktualizacja w tle</span><span class="rdate">9 grudnia 2026</span></div>
+    <p class="rtitle">Miniatura profilu i kraj na liście nurkowań</p>
+    <ul class="rfeat"><li>Każde nurkowanie w Logbooku ma małą miniaturę profilu</li><li>Pod nazwą miejsca widać flagę i kraj nurkowania</li><li>Numer nurkowania jest mniejszy, obok nazwy miejsca</li><li>Miniatury są liczone raz i zapisywane, więc długa lista działa płynnie</li></ul>
+    
+  </div>
+</article>
+<article class="release" id="v1.6.2">
+  <div class="dot"></div>
+  <div class="card">
+    <div class="rhead"><h3>1.6.2</h3><span class="tag update">aktualizacja w tle</span><span class="rdate">9 grudnia 2026</span></div>
+    <p class="rtitle">Krótsze menu „Więcej”</p>
+    <ul class="rfeat"><li>„Więcej” ma teraz trzy krótkie grupy: Nurkowania, Znajomi i kopie, Aplikacja</li><li>Język, wygląd i komputery nurkowe są w nowym ekranie Ustawienia</li><li>Aktualizacje, diagnostyka i szczegóły techniczne są w ekranie Pomoc i informacje</li><li>Eksport logbooka do JSON przeniesiony do Kopii zapasowych</li></ul>
+    
+  </div>
+</article>
+<article class="release" id="v1.6.1">
+  <div class="dot"></div>
+  <div class="card">
+    <div class="rhead"><h3>1.6.1</h3><span class="tag update">aktualizacja w tle</span><span class="rdate">9 grudnia 2026</span></div>
+    <p class="rtitle">Mniejsze „Nie leć przed”, raport zgrywania otwiera nurkowanie</p>
+    <ul class="rfeat"><li>„Nie leć przed” to teraz mały pasek na Starcie; stuknięcie pokazuje szczegóły</li><li>Stuknięcie raportu ostatniego zgrywania otwiera nowe nurkowanie (przy kilku nowych: Logbook); Diagnostyka ma osobny link</li><li>Lista nowych nurkowań działa też dla zgrywań sprzed wersji 1.6.0</li></ul>
+    
+  </div>
+</article>
+<article class="release" id="v1.6.0">
+  <div class="dot"></div>
+  <div class="card">
+    <div class="rhead"><h3>1.6.0</h3><span class="tag build">nowy APK · build 5</span><span class="rdate">9 grudnia 2026</span></div>
+    <p class="rtitle">Karta nurkowania, logbook w PDF, nowy nagłówek</p>
+    <ul class="rfeat"><li>Nowy APK (moduł do PDF)</li><li>Logo SafetyStop: nurek na przystanku 5 m; nagłówek na każdym ekranie z logo, wersją i „by DavIT Futures” (link do davit.com.pl)</li><li>Karta nurkowania jako obrazek 1080×1350: miejsce, data, liczby, profil z przystankiem 5 m; GPS na karcie tylko, jeśli chcesz; udostępnianie na WhatsApp, Instagram</li><li>Logbook w PDF (A4): okładka z podsumowaniem, każde nurkowanie z profilem, miejscem, GPS, notatkami i polem na podpis partnera albo pieczątkę centrum; wszystkie, ostatni wyjazd albo ten rok</li><li>Po zgraniu lista nowych nurkowań; stuknięcie otwiera nurkowanie, a na górze jest od razu wybór miejsca i GPS</li><li>W nurkowaniu położenie jest pierwsze, z informacją skąd jest GPS</li><li>„Bez GPS” to teraz mały przełącznik w Logbooku (filtruje listę), a nie duża karta na Starcie</li></ul>
+    
+  </div>
+</article>
+<article class="release" id="v1.5.0">
+  <div class="dot"></div>
+  <div class="card">
+    <div class="rhead"><h3>1.5.0</h3><span class="tag update">aktualizacja w tle</span><span class="rdate">9 grudnia 2026</span></div>
+    <p class="rtitle">Mój świat: mapa i wykresy</p>
+    <ul class="rfeat"><li>Nowy ekran Mój świat (Start → mapa albo Więcej → Mój świat)</li><li>Mapa świata: kraje, w których nurkowałeś, w odcieniach zależnych od liczby nurkowań, i punkt dla każdego miejsca (także małe kraje jak Malediwy)</li><li>Stuknięcie kraju albo punktu pokazuje liczbę nurkowań i miejsc; przybliżenie na kontynent jednym stuknięciem</li><li>Kafelki: kraje, kontynenty, miejsca na mapie, procent świata</li><li>Wykresy: nurkowania w ostatnich 12 miesiącach albo w latach, maksymalna głębokość, długość nurkowania, temperatura wody; stuknięcie słupka pokazuje liczbę</li><li>Mała mapa na ekranie Start</li></ul>
+    
+  </div>
+</article>
+<article class="release" id="v1.4.0">
+  <div class="dot"></div>
+  <div class="card">
+    <div class="rhead"><h3>1.4.0</h3><span class="tag update">aktualizacja w tle</span><span class="rdate">9 grudnia 2026</span></div>
+    <p class="rtitle">Grupy ze znajomymi</p>
+    <ul class="rfeat"><li>Grupy znajomych (Więcej → Grupy znajomych albo ikona osób w Miejscach): tworzenie, dołączanie kodem, opuszczanie</li><li>Zaproszenie: kod i link; link otwiera aplikację, a bez aplikacji prowadzi do pobrania APK</li><li>Udostępnianie na żądanie: sam zaznaczasz, które miejsca widzi grupa (nazwa, region, GPS, notatki); nurkowania zostają prywatne</li><li>Od znajomych: „Uzupełnij GPS” dla Twoich miejsc bez pozycji i „Dodaj nowe miejsca”, także pojedynczo; Twoje GPS nigdy nie jest nadpisywane, a przed zmianą jest kopia</li><li>Lista osób w grupie, Twoja nazwa widoczna dla znajomych, zmiana nazwy i usuwanie grupy przez założyciela</li><li>Grupy działają na koncie Google, tym samym co kopia na Dysku</li></ul>
+    
+  </div>
+</article>
+<article class="release" id="v1.3.0">
+  <div class="dot"></div>
+  <div class="card">
+    <div class="rhead"><h3>1.3.0</h3><span class="tag update">aktualizacja w tle</span><span class="rdate">9 grudnia 2026</span></div>
+    <p class="rtitle">Polski i angielski, Moje / Wszystkie miejsca</p>
+    <ul class="rfeat"><li>Język aplikacji: polski albo angielski (Więcej → Ustawienia), domyślnie język telefonu</li><li>Strona projektu po polsku i po angielsku, z przełącznikiem PL / EN</li><li>Miejsca: przełącznik Moje / Wszystkie. Domyślnie widać tylko Twoje miejsca, baza świata po przełączeniu albo z wyszukiwania</li><li>W trybie Wszystkie bez wpisywania nazwy: miejsca w pobliżu</li><li>Mapa pokazuje bazę świata tylko w trybie Wszystkie</li><li>Nowe przełączniki w stylu pigułek (Lista / Mapa, Moje / Wszystkie, wygląd, język)</li><li>Ustawienia na górze ekranu Więcej: język i wygląd bez okienek</li><li>Nazwy krajów, miesięcy i dni tygodnia po angielsku w wersji angielskiej</li></ul>
+    
+  </div>
+</article>
+<article class="release" id="v1.2.1">
+  <div class="dot"></div>
+  <div class="card">
+    <div class="rhead"><h3>1.2.1</h3><span class="tag update">aktualizacja w tle</span><span class="rdate">8 grudnia 2026</span></div>
+    <p class="rtitle">Włączone logowanie Google</p>
+    <ul class="rfeat"><li>Przycisk „Zaloguj przez Google” w Więcej → Konto i chmura (wymaga APK 1.2.0)</li></ul>
+    
+  </div>
+</article>
+<article class="release" id="v1.2.0">
+  <div class="dot"></div>
+  <div class="card">
+    <div class="rhead"><h3>1.2.0</h3><span class="tag build">nowy APK · build 4</span><span class="rdate">8 grudnia 2026</span></div>
+    <p class="rtitle">Logowanie Google i kopia na Dysku Google</p>
+    <ul class="rfeat"><li>Nowy APK: logowanie kontem Google w telefonie (biblioteka Google Sign-In)</li><li>Kopia całego logbooka na Twoim Dysku Google, w widocznym folderze „SafetyStop”, raz dziennie i ręcznie; 30 ostatnich kopii, przywracanie także na nowym telefonie</li><li>Dostęp tylko do plików utworzonych przez aplikację (zakres drive.file); tokeny zostają w telefonie</li><li>To samo konto Google loguje do wspólnej części w Supabase (grupy i udostępnianie, w przygotowaniu)</li><li>Logowanie Google włączy się, gdy projekt w Google Cloud będzie gotowy (bez kolejnego APK)</li></ul>
+    
+  </div>
+</article>
+<article class="release" id="v1.1.19">
+  <div class="dot"></div>
+  <div class="card">
+    <div class="rhead"><h3>1.1.19</h3><span class="tag update">aktualizacja w tle</span><span class="rdate">8 grudnia 2026</span></div>
+    <p class="rtitle">Konto i kopia w chmurze</p>
+    <ul class="rfeat"><li>Konto SafetyStop (Supabase): logowanie linkiem z maila, bez hasła; link otwiera aplikację</li><li>Kopia całego logbooka w chmurze raz dziennie, gdy jesteś zalogowany i jest internet; ręcznie „Wyślij kopię teraz”</li><li>Lista kopii w chmurze i przywracanie, także na nowym telefonie po zalogowaniu tym samym e-mailem; trzymane 20 ostatnich</li><li>Kopie są prywatne: zasady dostępu w bazie pozwalają je czytać tylko właścicielowi</li></ul>
+    
+  </div>
+</article>
+<article class="release" id="v1.1.18">
+  <div class="dot"></div>
+  <div class="card">
+    <div class="rhead"><h3>1.1.18</h3><span class="tag update">aktualizacja w tle</span><span class="rdate">8 grudnia 2026</span></div>
+    <p class="rtitle">Jasny motyw</p>
+    <ul class="rfeat"><li>Jasny motyw jako domyślny, z ciemnym i „jak w telefonie” do wyboru: Więcej → Wygląd</li><li>Mapa w jasnym motywie bez przyciemniania, pasek statusu dopasowany do motywu</li><li>Okienka z wyborem mają najwyżej trzy przyciski (Android pokazuje tylko trzy), np. „Zmień nazwę” zegarka jest zawsze widoczne</li><li>Przygotowana chmura SafetyStop na Supabase: schemat bazy z prywatnymi kopiami, grupami i udostępnianiem oraz automat zakładania i podtrzymywania projektu</li></ul>
+    
+  </div>
+</article>
+<article class="release" id="v1.1.17">
+  <div class="dot"></div>
+  <div class="card">
+    <div class="rhead"><h3>1.1.17</h3><span class="tag update">aktualizacja w tle</span><span class="rdate">8 grudnia 2026</span></div>
+    <p class="rtitle">GPS po nazwie miejsca</p>
+    <ul class="rfeat"><li>„Znajdź GPS po nazwie” dla miejsc, które mają nazwę, ale nie mają pozycji: baza miejsc świata (z krajem z regionu i odległością od innych nurkowań z wyjazdu), a gdy tam nie ma, wyszukiwarka map w telefonie</li><li>Propozycje do zaznaczenia; pewne dopasowania zaznaczone od razu, niepewne oznaczone „sprawdź”, nieznalezione prowadzą do wskazania na mapie</li><li>Import z DiveCloud sam uzupełnia GPS miejsc po nazwie, gdy dopasowanie w bazie jest pewne</li><li>Karta stanu GPS rozdziela nurkowania bez GPS na te z nazwą miejsca i bez nazwy</li></ul>
+    
+  </div>
+</article>
+<article class="release" id="v1.1.16">
+  <div class="dot"></div>
+  <div class="card">
+    <div class="rhead"><h3>1.1.16</h3><span class="tag update">aktualizacja w tle</span><span class="rdate">8 grudnia 2026</span></div>
+    <p class="rtitle">Czytelny stan GPS</p>
+    <ul class="rfeat"><li>Karta na ekranie importu pokazuje „GPS ma X z Y” z paskiem i podpisem, że to stan logbooka, a nie postęp zapisu</li><li>Lista nurkowań bez pozycji (stuknij, żeby przypisać miejsce); pozycja miejsca liczy się jak GPS nurkowania</li><li>Liczone są tylko nurkowania widoczne w logbooku (bez ukrytych duplikatów i, domyślnie, innych zegarków)</li></ul>
+    
+  </div>
+</article>
+<article class="release" id="v1.1.15">
+  <div class="dot"></div>
+  <div class="card">
+    <div class="rhead"><h3>1.1.15</h3><span class="tag update">aktualizacja w tle</span><span class="rdate">8 grudnia 2026</span></div>
+    <p class="rtitle">Zapis importu bez zawieszania</p>
+    <ul class="rfeat"><li>Naprawione zawieszanie zapisu importu (np. na 19 z 53): każde zapisane nurkowanie odświeżało wszystkie ekrany i za każdym razem od nowa czytało profile wszystkich nurkowań</li><li>Profile nurkowań do wykrywania duplikatów są czytane raz i zapamiętywane</li><li>Błąd w trakcie zapisu pokazuje się na ekranie (logbook ma kopię sprzed importu), a postęp co 10 nurkowań trafia do diagnostyki</li></ul>
+    
+  </div>
+</article>
+<article class="release" id="v1.1.14">
+  <div class="dot"></div>
+  <div class="card">
+    <div class="rhead"><h3>1.1.14</h3><span class="tag update">aktualizacja w tle</span><span class="rdate">8 grudnia 2026</span></div>
+    <p class="rtitle">Widoczny zapis importu z DiveCloud</p>
+    <ul class="rfeat"><li>Po „Zapisz” przeglądarka DiveCloud się zamyka, a ekran pokazuje licznik nurkowań do zapisania, pasek postępu i bieżący etap</li><li>Podsumowanie na ekranie zamiast okienka: co uzupełniono, co dodano, propozycja poprawy godzin dla wyjazdów, przyciski Logbook i Gotowe</li><li>Szybszy zapis: ekrany odświeżają się raz na końcu importu, a nie po każdym nurkowaniu</li></ul>
+    
+  </div>
+</article>
+<article class="release" id="v1.1.13">
+  <div class="dot"></div>
+  <div class="card">
+    <div class="rhead"><h3>1.1.13</h3><span class="tag update">aktualizacja w tle</span><span class="rdate">8 grudnia 2026</span></div>
+    <p class="rtitle">Pobieranie z DiveCloud: każdy sposób pobierania</p>
+    <ul class="rfeat"><li>Ręczne pobranie jednego nurkowania uczy aplikację, jak DiveCloud pobiera pliki (formularz, XHR, fetch, link, nowe okno, iframe lub zwykłe pobranie pliku), a potem powtarza to dla wszystkich</li><li>Pobranie pliku w przeglądarce w aplikacji jest przechwytywane i od razu importowane</li><li>Mapa aktywności DiveCloud (refreshLocation) jest odczytywana i zapisywana w diagnostyce</li></ul>
+    
+  </div>
+</article>
+<article class="release" id="v1.1.12">
+  <div class="dot"></div>
+  <div class="card">
+    <div class="rhead"><h3>1.1.12</h3><span class="tag update">aktualizacja w tle</span><span class="rdate">8 grudnia 2026</span></div>
+    <p class="rtitle">Nazwy zegarków, zdarzenia nurkowe osobno</p>
+    <ul class="rfeat"><li>Zdarzenia z nurkowania (alarmy wynurzania, za szybkie wynurzanie) mają własny, fioletowy kolor i znak ↑, żeby nie mylić ich z rzeczami do naprawy</li><li>Na ekranie Start sekcja „Do zrobienia”: dwie różne godziny, potencjalne duplikaty, nurkowania bez GPS</li><li>Własna nazwa komputera nurkowego (Więcej → komputer → Zmień nazwę), widoczna w Zgraj, Logbooku i duplikatach</li><li>Komputery z importu DiverLog+ nie pojawiają się w Zgraj (nie da się ich połączyć przez Bluetooth)</li></ul>
+    
+  </div>
+</article>
+<article class="release" id="v1.1.11">
+  <div class="dot"></div>
+  <div class="card">
+    <div class="rhead"><h3>1.1.11</h3><span class="tag update">aktualizacja w tle</span><span class="rdate">8 grudnia 2026</span></div>
+    <p class="rtitle">Inne zegarki i potencjalne duplikaty</p>
+    <ul class="rfeat"><li>Główny zegarek to ten z największą liczbą nurkowań; nurkowania z innych zegarków (np. żony) są w logbooku pod przełącznikiem „Inne zegarki” i z plakietką modelu</li><li>Statystyki, numeracja i „Nie leć przed…” liczą tylko Twoje nurkowania (statystyki i numeracja uwzględniają inne zegarki po włączeniu przełącznika)</li><li>Import z DiveCloud dodaje nurkowania, których brakuje w logbooku: z Twojego zegarka i z innych zegarków na tym samym koncie, z profilem, GPS i miejscem</li><li>Rozpoznawanie własnego zegarka po numerze seryjnym albo po dopasowaniu większości nurkowań</li><li>Sekcja „Potencjalne duplikaty”: porównanie profilu nurkowania (nałożone wykresy), czasu, głębokości maks. i średniej, temperatury wody i miejsca; data tylko pomaga, bo zegar mógł być zły</li><li>„Zostaw A / Zostaw B” ukrywa kopię i przenosi GPS, miejsce, notatki i zdjęcia; „To dwa różne nurkowania” usuwa ostrzeżenie; ukryte można przywrócić</li></ul>
+    
+  </div>
+</article>
+<article class="release" id="v1.1.10">
+  <div class="dot"></div>
+  <div class="card">
+    <div class="rhead"><h3>1.1.10</h3><span class="tag update">aktualizacja w tle</span><span class="rdate">8 grudnia 2026</span></div>
+    <p class="rtitle">Pliki DiverLog+ (.zxu) z DiveCloud</p>
+    <ul class="rfeat"><li>Odczyt plików nurkowań DiverLog+ (.zxu): godzina, miejsce (LOCNAME), GPS, region, notatka, numer seryjny komputera</li><li>Ekran DiveCloud rozpoznaje listę plików i pobiera wszystkie nurkowania z Twojego zegarka sam, bez zaznaczania i klikania Download dla każdego</li><li>Nurkowania z innych komputerów na tym samym koncie (np. zegarek żony) są pomijane po numerze seryjnym</li><li>Jeśli bezpośrednie pobieranie nie działa, wystarczy raz pobrać jedno nurkowanie ręcznie: aplikacja powtórzy to dla reszty</li><li>Import pojedynczych plików .zxu z telefonu w ekranie importu</li></ul>
+    
+  </div>
+</article>
+<article class="release" id="v1.1.9">
+  <div class="dot"></div>
+  <div class="card">
+    <div class="rhead"><h3>1.1.9</h3><span class="tag update">aktualizacja w tle</span><span class="rdate">8 grudnia 2026</span></div>
+    <p class="rtitle">Cały DiverLog+ jednym przyciskiem</p>
+    <ul class="rfeat"><li>Logowanie do DiveCloud (konto DiverLog+) w przeglądarce w aplikacji i pobranie wszystkich nurkowań naraz: godzina z telefonu, miejsce, GPS, notatka</li><li>Działa i ze stronami nurkowań, i z danymi ładowanymi przez stronę w tle; aplikacja tylko czyta, nigdy nie otwiera linków zmieniających konto (usuń, edytuj, udostępnij)</li><li>Różnica zegara z DiverLog+ liczona osobno dla każdego wyjazdu i proponowana dla nurkowań, których nie ma w DiveCloud</li><li>Hasło wpisujesz tylko na stronie DiveCloud; aplikacja go nie widzi i nie zapisuje</li></ul>
+    
+  </div>
+</article>
+<article class="release" id="v1.1.8">
+  <div class="dot"></div>
+  <div class="card">
+    <div class="rhead"><h3>1.1.8</h3><span class="tag update">aktualizacja w tle</span><span class="rdate">8 grudnia 2026</span></div>
+    <p class="rtitle">DiverLog+, dwie godziny, kopie zapasowe</p>
+    <ul class="rfeat"><li>Import z DiverLog+ przez DiveCloud: wklej link udostępnionego nurkowania (kilka naraz) albo wybierz zapisaną stronę .mht; przychodzi godzina z telefonu, miejsce, GPS i notatka</li><li>Dopasowanie po czasie trwania i głębokości, więc działa też przy złym zegarze w komputerze</li><li>Dwie godziny nurkowania: z zegarka i z telefonu. Godzina z telefonu ma pierwszeństwo, a przy różnicy pojawia się ostrzeżenie z wyborem właściwej</li><li>Poprawienie godziny o ±15 min / ±1 h dla jednego nurkowania albo całego wyjazdu; różnica z DiverLog+ może objąć cały wyjazd</li><li>Automatyczne kopie zapasowe logbooka: codziennie, przed aktualizacją bazy, importem, ponownym pobraniem i usunięciem nurkowania</li><li>Ekran „Kopie zapasowe”: udostępnianie (Dysk, e-mail) i przywracanie, także z pliku; przywrócenie zawsze da się cofnąć</li><li>Ręcznie wpisane dane (GPS, miejsca, notatki) nigdy nie są nadpisywane przez import bez Twojej zgody</li></ul>
+    
+  </div>
+</article>
+<article class="release" id="v1.1.7">
+  <div class="dot"></div>
+  <div class="card">
+    <div class="rhead"><h3>1.1.7</h3><span class="tag update">aktualizacja w tle</span><span class="rdate">8 grudnia 2026</span></div>
+    <p class="rtitle">Import GPS i miejsc</p>
+    <ul class="rfeat"><li>Import GPS z osi czasu Google Maps (eksport Timeline.json z telefonu, iPhone i Google Takeout): pozycja telefonu z czasu nurkowania</li><li>Import UDDF i Subsurface XML: GPS i nazwa miejsca dopasowane po godzinie startu nurkowania</li><li>Podgląd przed zapisem: ile nurkowań dostanie GPS i miejsce, przykładowe dopasowania</li><li>„Zapisz pozycję nurkowania” na łodzi: nurkowania z ±3 godzin dostają tę pozycję, także zgrane później</li><li>Kafelek na ekranie Start z liczbą nurkowań bez GPS</li></ul>
+    
+  </div>
+</article>
+<article class="release" id="v1.1.6">
+  <div class="dot"></div>
+  <div class="card">
+    <div class="rhead"><h3>1.1.6</h3><span class="tag update">aktualizacja w tle</span><span class="rdate">8 grudnia 2026</span></div>
+    <p class="rtitle">Powiadomienie o nowej wersji</p>
+    <ul class="rfeat"><li>Aplikacja sprawdza nowe wersje także w trakcie działania: co 10 minut i po powrocie do aplikacji</li><li>Baner u góry każdego ekranu: numer i nazwa nowej wersji, pobieranie w tle, „Uruchom ponownie” jednym stuknięciem</li><li>Gdy wyjdzie nowy APK (zmiany natywne), baner z przyciskiem „Pobierz”</li></ul>
+    
+  </div>
+</article>
+<article class="release" id="v1.1.5">
+  <div class="dot"></div>
+  <div class="card">
+    <div class="rhead"><h3>1.1.5</h3><span class="tag update">aktualizacja w tle</span><span class="rdate">8 grudnia 2026</span></div>
+    <p class="rtitle">115 komputerów nurkowych, pobieranie APK</p>
+    <ul class="rfeat"><li>Obsługa 115 komputerów z Bluetooth od 21 producentów: Shearwater, Suunto, Mares, Scubapro, Oceanic, Cressi, Apeks, Sherwood, Ratio i inne (libdivecomputer)</li><li>Automatyczne wyszukiwanie usługi Bluetooth komputera (znane usługi + bezpieczne wykrywanie, z pominięciem usług aktualizacji firmware)</li><li>Ekran „Obsługiwane komputery” z wyszukiwarką i statusem: działa / powinien działać / eksperymentalnie</li><li>Status modelu przy wyszukiwaniu komputera w zakładce Zgraj</li><li>Link „Pobierz najnowszy APK” w aplikacji i na stronie; APK publikowany automatycznie w wydaniach na GitHubie</li></ul>
+    
+  </div>
+</article>
+<article class="release" id="v1.1.4">
+  <div class="dot"></div>
+  <div class="card">
+    <div class="rhead"><h3>1.1.4</h3><span class="tag update">aktualizacja w tle</span><span class="rdate">8 grudnia 2026</span></div>
+    <p class="rtitle">Ekran Start, wyszukiwarka miejsc, nowe mapy</p>
+    <ul class="rfeat"><li>Nowa zakładka Start: liczba nurkowań, czas pod wodą, rekord głębokości, kraje, miejsca i dni nurkowe</li><li>Kraje z flagami i liczbą nurkowań; kraj liczony też z GPS nurkowania, gdy nie ma przypisanego miejsca</li><li>Karta „Ten wyjazd”: nurkowania, czas i głębokość z bieżącego wyjazdu</li><li>Ostatnie nurkowanie, ulubione miejsca i podsumowanie wynurzania na starcie</li><li>Wyszukiwarka w Miejscach: Twoje miejsca i baza świata, dodawanie jednym stuknięciem, pokazanie na mapie</li><li>Mapa bez klucza API: OpenStreetMap w ciemnym motywie i zdjęcia satelitarne (Esri) z przełącznikiem; zapamiętany wybór</li><li>Automatyczne przełączenie podkładu, gdy jeden z nich nie działa</li></ul>
+    
+  </div>
+</article>
+<article class="release" id="v1.1.3">
+  <div class="dot"></div>
+  <div class="card">
+    <div class="rhead"><h3>1.1.3</h3><span class="tag update">aktualizacja w tle</span><span class="rdate">8 grudnia 2026</span></div>
+    <p class="rtitle">No-fly, statystyki, zdjęcia</p>
+    <ul class="rfeat"><li>Karta „Nie leć przed…” z odliczaniem po nurkowaniach (minimalne przerwy wg DAN: 12 h, 18 h, 24 h po dekompresji)</li><li>Ekran statystyk: podsumowanie, rekordy (najgłębsze, najdłuższe, najzimniejsze, najszybsze wynurzanie), lata, kraje, najczęstsze miejsca</li><li>Statystyki wynurzania: odsetek nurkowań z alarmem i za szybkim wynurzaniem, ostatnie 10 nurkowań na tle całości</li><li>Zdjęcia do nurkowań: z galerii lub aparatu, podgląd pełnoekranowy, usuwanie</li><li>Położenie nurkowania z GPS zapisanego w zdjęciu (EXIF), gdy nurkowanie nie ma GPS</li><li>Ekran „Co nowego” z historią wersji i numer wersji aplikacji (1.1.x) w zakładce Więcej</li></ul>
+    
+  </div>
+</article>
+<article class="release" id="v1.1.2">
+  <div class="dot"></div>
+  <div class="card">
+    <div class="rhead"><h3>1.1.2</h3><span class="tag update">aktualizacja w tle</span><span class="rdate">7 grudnia 2026</span></div>
+    <p class="rtitle">Baza ~20 tys. miejsc nurkowych</p>
+    <ul class="rfeat"><li>19 771 miejsc: OpenStreetMap + GeoNames (rafy, wraki) + ręcznie sprawdzone</li><li>Lankan Manta Point z aliasami (Lankan Paradise Manta Point, Lankanfinolhu Faru)</li><li>Wyszukiwanie po aliasach nazw, ~5 ms na wyszukiwanie, bez przycinania przy pisaniu</li></ul>
+    
+  </div>
+</article>
+<article class="release" id="v1.1.1">
+  <div class="dot"></div>
+  <div class="card">
+    <div class="rhead"><h3>1.1.1</h3><span class="tag update">aktualizacja w tle</span><span class="rdate">7 grudnia 2026</span></div>
+    <p class="rtitle">Miejsca nurkowe świata, GPS i mapa</p>
+    <ul class="rfeat"><li>Wbudowana baza miejsc nurkowych świata z OpenStreetMap, z krajem każdego miejsca (Natural Earth)</li><li>GPS telefonu przy zgrywaniu zapisywany nurkowaniom z ostatnich 12 godzin</li><li>„Gdzie to było?” — podpowiedzi najbliższych miejsc w szczegółach nurkowania</li><li>Podpowiedź położenia i kraju po nazwie miejsca (baza + geokodowanie)</li><li>Mapa OpenStreetMap (Leaflet): baza świata w klastrach, moje miejsca, nurkowania bez miejsca, wybór punktu</li></ul>
+    
+  </div>
+</article>
+<article class="release" id="v1.1.0">
+  <div class="dot"></div>
+  <div class="card">
+    <div class="rhead"><h3>1.1.0</h3><span class="tag build">nowy APK · build 3</span><span class="rdate">7 grudnia 2026</span></div>
+    <p class="rtitle">Moduły natywne na zapas, wersjonowanie 1.x</p>
+    <ul class="rfeat"><li>Ekran nie gaśnie podczas zgrywania (Bluetooth się nie zrywa)</li><li>Wibracja przy prośbie o PIN i po zgraniu</li><li>„Kopiuj log” w diagnostyce</li><li>Moduły natywne na zapas: zdjęcia, pliki, WebView (mapa), schowek, wibracje — kolejne funkcje mogą przychodzić w tle</li></ul>
+    
+  </div>
+</article>
+<article class="release" id="v0.2.0">
+  <div class="dot"></div>
+  <div class="card">
+    <div class="rhead"><h3>0.2.0</h3><span class="tag build">nowy APK · build 2</span><span class="rdate">7 grudnia 2026</span></div>
+    <p class="rtitle">Logbook, profil nurkowania, miejsca, diagnostyka</p>
+    <ul class="rfeat"><li>Logbook w SQLite z numeracją i statystykami</li><li>Przyrostowe zgrywanie — tylko nowe nurkowania</li><li>Wykres profilu z prędkością wynurzania (limit Aqualung 9/18 m/min), alarmami komputera i strefą 3–6 m</li><li>Przerwa powierzchniowa, przystanek bezpieczeństwa, notatki, partner, ocena</li><li>Miejsca nurkowe z GPS, przypisywanie do wszystkich nurkowań z dnia</li><li>Diagnostyka: pogrupowane komunikaty z opisami po polsku, „Profiles are not continuous” jako informacja, nie ostrzeżenie</li><li>Eksport logbooka do JSON, ikona, splash screen, ciemny motyw</li></ul>
+    
+  </div>
+</article>
+<article class="release" id="v1.0.0">
+  <div class="dot"></div>
+  <div class="card">
+    <div class="rhead"><h3>1.0.0</h3><span class="tag build">nowy APK · build 1</span><span class="rdate">7 grudnia 2026</span></div>
+    <p class="rtitle">Pierwsze zgrywanie nurkowań z i330R</p>
+    <ul class="rfeat"><li>Zgrywanie nurkowań przez Bluetooth z Aqualung i330R i i770R (libdivecomputer)</li><li>Parowanie PIN-em i zapamiętany kod dostępu</li><li>Log odporny na crash z natywnym backtrace</li><li>Naprawa crasha (R8 zmieniał nazwy metod JNI)</li><li>Aktualizacje w tle (EAS Update), APK tylko arm64</li></ul>
+    
+  </div>
+</article></details></div>
+</div></section>
+
+<section id="dev" data-depth="9" style="background:linear-gradient(180deg,rgb(12,72,100),rgb(19,98,127))"><div class="wrap">
+  <div class="depth"><span class="dm">09 m</span><span class="dl">dla deweloperów</span></div>
+  <h2>Kod jest otwarty</h2>
+  <div class="two">
+    <div><pre>git clone --recursive https://github.com/DavIT-Futures/SafetyStop.git
+cd SafetyStop && npm install
+npm run test:native     # testy rdzenia C
+npx expo run:android    # development build</pre></div>
+    <div class="side"><p class="note" style="margin-top:0">Commit na <code>main</code> z tagiem w opisie uruchamia GitHub Actions:</p>
+      <p class="note"><span class="tag build">[build]</span> nowy APK w Expo (EAS Build)<br><span class="tag update">[update]</span> aktualizacja w tle (EAS Update)<br><span class="tag sites">[sites]</span> przebudowa bazy miejsc nurkowych<br><span class="tag">[i18n]</span> teksty aplikacji: <code>node scripts/i18n_check.mjs</code> pokazuje brakujące tłumaczenia</p></div>
+  </div>
+</div></section>
+
+<section id="pobierz" data-depth="5" style="background:linear-gradient(180deg,rgb(19,98,127),rgb(25,115,144))"><div class="stopband"></div><div class="bubbles"><i style="left:93.9%;--s:8px;--t:7.7s;--dl:-11.3s;--dx:-10px"></i><i style="left:43.5%;--s:12px;--t:8.3s;--dl:-11.4s;--dx:-4px"></i><i style="left:7.4%;--s:5px;--t:14.3s;--dl:-13.5s;--dx:9px"></i><i style="left:80.7%;--s:12px;--t:15.7s;--dl:-13.6s;--dx:14px"></i><i style="left:16.3%;--s:8px;--t:14.3s;--dl:-13.7s;--dx:-13px"></i><i style="left:14.9%;--s:14px;--t:7.2s;--dl:-11.7s;--dx:9px"></i><i style="left:14.8%;--s:6px;--t:11.2s;--dl:-13.7s;--dx:-1px"></i><i style="left:81.1%;--s:14px;--t:14.5s;--dl:-10.8s;--dx:-14px"></i><i style="left:80.6%;--s:4px;--t:11.0s;--dl:-1.1s;--dx:-8px"></i><i style="left:38.0%;--s:14px;--t:14.2s;--dl:-0.5s;--dx:-7px"></i></div><div class="wrap">
+  <div class="depth"><span class="dm">05 m</span><span class="dl">przystanek bezpieczeństwa</span></div>
+  <div class="stopgrid">
+    <div>
+      <h2>Trzy minuty na instalację</h2>
+      <div class="timer" id="timer">3:00</div>
+      <p class="note">Najnowszy APK: wersja 1.6.0 (build 5) + aktualizacje w tle do 1.6.47. Telefony arm64 (praktycznie wszystkie z ostatnich lat).</p>
+      <a class="btn primary" href="https://github.com/DavIT-Futures/SafetyStop/releases/latest/download/SafetyStop.apk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg>Pobierz SafetyStop.apk</a>
+    </div>
+    <div>
+      <ol class="steps"><li>Otwórz ten link na telefonie i pobierz plik.</li><li>Otwórz pobrany plik i zezwól przeglądarce na instalację aplikacji z nieznanych źródeł.</li><li>Po uruchomieniu aplikacja sama pobierze najnowszą aktualizację.</li><li>W Więcej → Konto i chmura zaloguj się przez Google, żeby mieć kopię na Dysku.</li></ol>
+      <div class="side" style="margin-top:26px"><h4>iOS</h4><p class="note">Kod działa też na iPhonie, ale instalacja wymaga konta Apple Developer (TestFlight). Na razie tylko Android.</p></div>
+      <div class="side"><h4>Wszystkie wersje</h4><p class="note">Poprzednie APK są w <a href="https://github.com/DavIT-Futures/SafetyStop/releases">wydaniach na GitHubie</a>.</p></div>
+    </div>
+  </div>
+</div></section>
+
+<footer data-depth="0"><div class="wrap">
+  <div class="surf">Powierzchnia. Dobre nurkowanie.</div>
+  <p><b>SafetyStop</b> · logbook nurkowy · by <a href="https://davit.com.pl">DavIT Futures</a> · <a href="https://github.com/DavIT-Futures/SafetyStop">github.com/DavIT-Futures/SafetyStop</a></p>
+  <p>Komunikacja z komputerami: libdivecomputer (LGPL-2.1). Miejsca: © OpenStreetMap contributors (ODbL), GeoNames (CC BY 4.0), Wikidata (CC0), Natural Earth, wyszukiwanie online: Photon (komoot). Mapa: Leaflet, kafelki © OpenStreetMap contributors, zdjęcia satelitarne © Esri.</p>
+  <p>Czas „nie leć przed” to minimalne przerwy wg DAN; zawsze ważniejszy jest czas no-fly z komputera nurkowego. Strona wygenerowana 2026-12-11.</p>
+</div></footer>
+<script>
+(function () {
+  var nav = document.getElementById('nav'), me = document.getElementById('me'), val = document.getElementById('meval'), gauge = document.getElementById('gauge');
+  var layers = [].slice.call(document.querySelectorAll('[data-depth]'));
+  function onScroll() {
+    nav.classList.toggle('solid', scrollY > 40);
+    var y = scrollY + innerHeight * 0.45, d = 0;
+    for (var i = 0; i < layers.length; i++) {
+      var a = layers[i], b = layers[i + 1], top = a.offsetTop, d0 = +a.dataset.depth;
+      if (!b) { d = d0; break; }
+      if (y < b.offsetTop) { var t = Math.max(0, (y - top) / (b.offsetTop - top)); d = d0 + (+b.dataset.depth - d0) * t; break; }
+    }
+    if (scrollY + innerHeight >= document.documentElement.scrollHeight - 4) d = 0;
+    me.style.top = (d / 20 * 100) + '%';
+    val.textContent = d.toFixed(1) + ' m';
+    gauge.classList.toggle('stop', d >= 3 && d <= 6);
+  }
+  addEventListener('scroll', onScroll, { passive: true }); addEventListener('resize', onScroll); onScroll();
+  var left = 180, stop = document.getElementById('stop'), timer = document.getElementById('timer');
+  setInterval(function () {
+    left = left > 0 ? left - 1 : 180;
+    var s = Math.floor(left / 60) + ':' + ('0' + left % 60).slice(-2);
+    stop.textContent = s; timer.textContent = s;
+  }, 1000);
+})();
+</script>
+</body>
+</html>

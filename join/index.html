@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SafetyStop — zaproszenie do grupy</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="../icon.png">
+<style>
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: radial-gradient(900px 400px at 50% -10%, rgba(46,196,182,.2), transparent 60%), #06141F; color: #E8F4FA; font: 16px/1.5 system-ui, -apple-system, sans-serif; }
+  main { max-width: 420px; padding: 32px 24px; text-align: center; }
+  img { width: 72px; height: 72px; border-radius: 18px; }
+  h1 { font-size: 26px; margin: 16px 0 6px; }
+  p { color: #9FC0D2; margin: 8px 0; }
+  .code { font-size: 34px; font-weight: 800; letter-spacing: 6px; color: #2EC4B6; margin: 18px 0; font-variant-numeric: tabular-nums; }
+  a.btn { display: block; margin: 12px 0; padding: 14px 18px; border-radius: 14px; font-weight: 700; text-decoration: none; }
+  .primary { background: #2EC4B6; color: #04211E; } .secondary { border: 1px solid #1C3A4F; color: #E8F4FA; background: #0E2433; }
+  small { color: #7FA3B8; display: block; margin-top: 18px; }
+</style>
+</head>
+<body>
+<main>
+  <img src="../icon.png" alt="">
+  <h1 id="t">Zaproszenie do grupy</h1>
+  <p id="s">Wspólna baza miejsc nurkowych w SafetyStop.</p>
+  <div class="code" id="code">—</div>
+  <a class="btn primary" id="open" href="#">Otwórz w SafetyStop</a>
+  <a class="btn secondary" id="apk" href="https://github.com/DavIT-Futures/SafetyStop/releases/latest/download/SafetyStop.apk">Nie masz aplikacji? Pobierz APK</a>
+  <small id="h">Albo w aplikacji: Więcej → Grupy znajomych → Dołącz kodem.</small>
+</main>
+<script>
+  var code = (new URLSearchParams(location.search).get('c') || '').replace(/[^0-9A-Za-z]/g, '').toUpperCase();
+  document.getElementById('code').textContent = code || '—';
+  var en = !/^pl/i.test(navigator.language || '');
+  if (en) {
+    document.documentElement.lang = 'en';
+    document.title = 'SafetyStop — group invite';
+    document.getElementById('t').textContent = 'Group invite';
+    document.getElementById('s').textContent = 'A shared dive site database in SafetyStop.';
+    document.getElementById('open').textContent = 'Open in SafetyStop';
+    document.getElementById('apk').textContent = "Don't have the app? Download the APK";
+    document.getElementById('h').textContent = 'Or in the app: More → Friends’ groups → Join with a code.';
+  }
+  var fallback = encodeURIComponent(location.href.split('?')[0].replace(/join[/]?$/, '') + (en ? 'en/' : '') + '#pobierz');
+  var android = /android/i.test(navigator.userAgent);
+  document.getElementById('open').href = android
+    ? 'intent://join?code=' + code + '#Intent;scheme=safetystop;package=com.davitfutures.safetystop;S.browser_fallback_url=' + fallback + ';end'
+    : 'safetystop://join?code=' + code;
+</script>
+</body>
+</html>

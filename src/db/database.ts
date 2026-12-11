@@ -745,27 +745,6 @@ export async function countUnassignedOnDay(datetime: string, exceptId: number): 
   return row?.n ?? 0;
 }
 
-/**
- * Sites of other dives within a few days of this one (the same trip), most
- * dives first, then the closest in time. Hints when choosing a site.
- */
-export async function tripSiteIds(datetime: string, exceptId: number, days = 4): Promise<number[]> {
-  const conn = await getDb();
-  const rows = await conn.getAllAsync<{ site_id: number }>(
-    `SELECT site_id FROM dives
-     WHERE site_id IS NOT NULL AND deleted_at IS NULL AND id != ? AND datetime IS NOT NULL
-       AND abs(julianday(datetime) - julianday(?)) <= ?
-     GROUP BY site_id
-     ORDER BY COUNT(*) DESC, min(abs(julianday(datetime) - julianday(?))) ASC
-     LIMIT 10`,
-    exceptId,
-    datetime,
-    days,
-    datetime,
-  );
-  return rows.map((r) => r.site_id);
-}
-
 /* ------------------------------------------------------------------------ */
 /* Trash: deleted dives stay for a year and can be restored                 */
 /* ------------------------------------------------------------------------ */

@@ -177,21 +177,6 @@ describe('hand-typed data is never overwritten', () => {
     expect(row('SELECT lat FROM sites WHERE id = ?', site).lat).toBe(27.7);
   });
 
-  test('tripSiteIds: sites of other dives from the same days, most used first', async () => {
-    const { dev, id } = await seedDive('a');
-    const d2 = (await db.insertDive(dev.id, rawDive(squareDive(), { fingerprint: 'b', datetime: '2024-05-02T10:00:00' })))!;
-    const d3 = (await db.insertDive(dev.id, rawDive(squareDive(), { fingerprint: 'c', datetime: '2024-05-03T10:00:00' })))!;
-    const d4 = (await db.insertDive(dev.id, rawDive(squareDive(), { fingerprint: 'd', datetime: '2024-08-01T10:00:00' })))!;
-    const a = await db.saveSite({ name: 'A', region: null, lat: null, lon: null, notes: null });
-    const b = await db.saveSite({ name: 'B', region: null, lat: null, lon: null, notes: null });
-    const far = await db.saveSite({ name: 'Far', region: null, lat: null, lon: null, notes: null });
-    await db.updateDive(d2, { siteId: a });
-    await db.updateDive(d3, { siteId: b });
-    await db.updateDive(d4, { siteId: far });
-    await db.updateDive(id, { siteId: b });
-    expect(await db.tripSiteIds('2024-05-01T10:00:00', id)).toEqual([a, b]);
-  });
-
   test('assignSiteByName fills GPS of an existing site only when it has none', async () => {
     const { id } = await seedDive();
     const site = await db.saveSite({ name: 'Blue Hole', region: null, lat: null, lon: null, notes: null });

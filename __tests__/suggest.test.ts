@@ -57,3 +57,32 @@ describe('suggestFromName with other users\' sites', () => {
     expect(r.items.some((i) => i.kind === 'mine')).toBe(true);
   });
 });
+
+describe('hints on the real world database', () => {
+  test('„Malediwy Bathala Thila”: the country word is taken out, only Maldives sites sharing a word, best first, at most 10', () => {
+    const r = suggestFromName('Malediwy Bathala Thila', '', [], () => null);
+    expect(r.cc).toBe('MV');
+    expect(r.rest).toBe('bathala thila');
+    expect(r.items.length).toBeGreaterThan(1);
+    expect(r.items.length).toBeLessThanOrEqual(10);
+    for (const i of r.items) {
+      expect(i.kind).toBe('catalog');
+      if (i.kind === 'catalog') {
+        expect(i.entry.cc).toBe('MV');
+        expect(i.entry.name.toLowerCase()).toMatch(/bathala|thila/);
+      }
+    }
+    // The distinctive word beats the generic „thila”.
+    expect(r.items[0].kind === 'catalog' && r.items[0].entry.name).toMatch(/Bathala/i);
+  });
+  test('my site and other users\' sites with that name come first', () => {
+    const mine = [{ id: 7, name: 'Bathala Thila', region: null, catalogId: null }];
+    const community = [{ id: 'x', name: 'Bathala Corner', region: null, cc: 'MV' }];
+    const r = suggestFromName('Malediwy Bathala Thila', '', mine, () => 'MV', { community });
+    expect(r.items[0].kind).toBe('mine');
+    expect(r.items.some((i) => i.kind === 'community')).toBe(true);
+  });
+  test('nothing shares a word: no hints', () => {
+    expect(suggestFromName('Qwxyz Plmok', '', [], () => null).items).toEqual([]);
+  });
+});

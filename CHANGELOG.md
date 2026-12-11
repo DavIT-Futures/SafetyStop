@@ -7,6 +7,14 @@ https://davit-futures.github.io/SafetyStop/#wersje
 
 Numeracja: `1.1.x` = build APK 1.1.0 + aktualizacje w tle (x). Pierwsze buildy miały domyślny numer 1.0.0 z szablonu, dlatego 0.2.0 jest późniejsza.
 
+## 1.6.47 — Podpowiedzi tylko ze zgodną nazwą
+
+_2026-12-11 · aktualizacja w tle_
+
+- Podpowiedzi miejsca na górze to tylko miejsca, których nazwa ma choć jeden wyraz wspólny z nazwą nurkowania, najlepiej pasujące pierwsze, najwyżej 10. Pod nimi jest cała zwykła lista
+- Wyraz z krajem jest pomijany i zawęża podpowiedzi do tego kraju, np. „Malediwy Bathala Thila” szuka „Bathala” i „Thila” na Malediwach
+- Charakterystyczne wyrazy ważą więcej niż ogólne (thila, reef, point); miejsca z okolicy GPS i z wyjazdu bez zgodności nazwy nie trafiają już na górę
+
 ## 1.6.46 — Jedna lista podpowiedzi i filtr wyjazdu
 
 _2026-12-11 · aktualizacja w tle_

@@ -1,4 +1,4 @@
-import { CatalogSite, nameScore, normalizeName, searchCatalog, splitCountry } from '@/data/catalog';
+import { allCatalogSites, CatalogSite, normalizeName, splitCountry } from '@/data/catalog';
 
 /** A site added by another user (community_sites), as far as hints need it. */
 export type OtherUserSite = { id: string; name: string; region: string | null; cc: string | null };
@@ -28,7 +28,7 @@ export function suggestFromName<S extends { id: number; name: string; region: st
   siteCountry: (s: S) => string | null,
   options: { limit?: number; skipSiteId?: number | null; community?: C[] } = {},
 ): { cc: string | null; rest: string; items: NameSuggestion<S, C>[] } {
-  const { limit = 5, skipSiteId = null, community = [] } = options;
+  const { limit = 10, skipSiteId = null, community = [] } = options;
   const own = splitCountry(text);
   const cc = own.cc ?? (extra ? splitCountry(extra).cc : null);
   const raw = own.rest;
@@ -37,38 +37,51 @@ export function suggestFromName<S extends { id: number; name: string; region: st
     .filter((w) => w && !FILLER.has(w))
     .join(' ');
   if (rest.length < 3) return { cc, rest, items: [] };
+  const query = rest.split(' ').filter((w) => w.length > 1);
+  const weight = (w: string) => (GENERIC.has(w) ? 0.3 : 1);
+  const total = query.reduce((n, w) => n + weight(w), 0);
+  const same = (q: string, c: string) => q === c || (Math.min(q.length, c.length) >= 4 && (c.startsWith(q) || q.startsWith(c)));
+  /**
+   * How well a site's names fit the dive's name: the share of the dive's words
+   * found in them (distinctive words weigh more than reef, thila, point…), a
+   * little extra for covering the site's own name. 0 = not a single word fits.
+   */
+  const fit = (names: (string | null | undefined)[]) => {
+    let best = 0;
+    for (const n of names) {
+      if (!n) continue;
+      const norm = normalizeName(n);
+      if (norm === rest) return 1.2;
+      const words = norm.split(' ').filter((w) => w.length > 1);
+      // A name of only generic words („? thila”) says nothing about the place.
+      if (!words.some((w) => !GENERIC.has(w))) continue;
+      const hit = query.filter((q) => words.some((w) => same(q, w))).reduce((m, q) => m + weight(q), 0);
+      if (!hit) continue;
+      const covered = words.filter((w) => query.some((q) => same(q, w))).length / words.length;
+      best = Math.max(best, hit / (total || 1) + 0.1 * covered);
+    }
+    return best;
+  };
   const items: NameSuggestion<S, C>[] = [];
   const taken = new Set<string>();
-  const seenMine = new Set<number>();
-  const score = (q: string, name: string, region: string | null) => Math.max(nameScore(q, name), region ? nameScore(q, `${name} ${region}`) : 0);
   // The same sources as the search box: my sites (also from groups), other users' sites and the world database.
-  const search = (q: string, minScore: number, factor = 1) => {
-    for (const s of mine) {
-      if (s.id === skipSiteId || seenMine.has(s.id) || (cc && siteCountry(s) !== cc)) continue;
-      const v = score(q, s.name, s.region);
-      if (v < minScore) continue;
-      seenMine.add(s.id);
-      items.push({ kind: 'mine', key: `sm${s.id}`, site: s, score: (v + 0.05) * factor });
-      if (s.catalogId) taken.add(s.catalogId);
-      if (s.communityId) taken.add(`u:${s.communityId}`);
-    }
-    for (const c of community) {
-      if (taken.has(`u:${c.id}`) || (cc && c.cc !== cc)) continue;
-      const v = score(q, c.name, c.region);
-      if (v < minScore) continue;
-      taken.add(`u:${c.id}`);
-      items.push({ kind: 'community', key: `su${c.id}`, entry: c, score: v * factor });
-    }
-    const catalog = searchCatalog(q, { limit: cc ? 3000 : limit * 3, minScore }).filter((m) => (!cc || m.item.cc === cc) && !taken.has(m.item.id));
-    for (const m of catalog.slice(0, limit * 2)) {
-      taken.add(m.item.id);
-      items.push({ kind: 'catalog', key: `sc${m.item.id}`, entry: m.item, score: m.score * factor });
-    }
-  };
-  search(rest, 0.45);
-  // Nothing for the whole name („Abu Dabab plaża 3”): try its distinctive words one by one.
-  if (!items.length) {
-    for (const w of rest.split(' ')) if (w.length >= 4 && !GENERIC.has(w)) search(w, 0.7, 0.8);
+  for (const s of mine) {
+    if (s.id === skipSiteId || (cc && siteCountry(s) !== cc)) continue;
+    const v = fit([s.name]);
+    if (!v) continue;
+    items.push({ kind: 'mine', key: `sm${s.id}`, site: s, score: v + 0.05 });
+    if (s.catalogId) taken.add(s.catalogId);
+    if (s.communityId) taken.add(`u:${s.communityId}`);
+  }
+  for (const c of community) {
+    if (taken.has(`u:${c.id}`) || (cc && c.cc !== cc)) continue;
+    const v = fit([c.name]);
+    if (v) items.push({ kind: 'community', key: `su${c.id}`, entry: c, score: v + 0.02 });
+  }
+  for (const e of allCatalogSites()) {
+    if ((cc && e.cc !== cc) || taken.has(e.id)) continue;
+    const v = fit([e.name, ...e.aliases]);
+    if (v) items.push({ kind: 'catalog', key: `sc${e.id}`, entry: e, score: v + (e.diveSite ? 0.01 : 0) });
   }
   return { cc, rest, items: items.sort((a, b) => b.score - a.score).slice(0, limit) };
 }

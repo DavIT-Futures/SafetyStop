@@ -1,6 +1,24 @@
 {
-  "current": "1.6.46",
+  "current": "1.6.47",
   "releases": [
+    {
+      "version": "1.6.47",
+      "date": "2026-12-11",
+      "kind": "update",
+      "title": "Podpowiedzi tylko ze zgodną nazwą",
+      "features": [
+        "Podpowiedzi miejsca na górze to tylko miejsca, których nazwa ma choć jeden wyraz wspólny z nazwą nurkowania, najlepiej pasujące pierwsze, najwyżej 10. Pod nimi jest cała zwykła lista",
+        "Wyraz z krajem jest pomijany i zawęża podpowiedzi do tego kraju, np. „Malediwy Bathala Thila” szuka „Bathala” i „Thila” na Malediwach",
+        "Charakterystyczne wyrazy ważą więcej niż ogólne (thila, reef, point); miejsca z okolicy GPS i z wyjazdu bez zgodności nazwy nie trafiają już na górę"
+      ],
+      "title_en": "Hints only with a matching name",
+      "features_en": [
+        "Site hints at the top are only sites whose name shares at least one word with the dive's name, best match first, at most 10. The whole usual list follows",
+        "A country word is left out and narrows the hints to that country, e.g. “Malediwy Bathala Thila” looks for “Bathala” and “Thila” in the Maldives",
+        "Distinctive words weigh more than generic ones (thila, reef, point); sites near the GPS or from the trip without a name match no longer go to the top"
+      ],
+      "commits": []
+    },
     {
       "version": "1.6.46",
       "date": "2026-12-11",

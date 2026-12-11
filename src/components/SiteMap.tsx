@@ -54,6 +54,8 @@ type Props = {
   onReport?: (id: string) => void;
   onOpenSite?: (id: number) => void;
   onOpenDive?: (id: number) => void;
+  /** Choosing a site for a dive: popup buttons say „Wybierz to miejsce” (onOpenSite / onAdopt / onAdoptCommunity pick it). */
+  chooseSite?: boolean;
 };
 
 const catalogRows = () =>
@@ -63,7 +65,7 @@ const catalogRows = () =>
 export const SiteMap = forwardRef<SiteMapHandle, Props>(function SiteMap(props, ref) {
   const web = useRef<WebViewHandle>(null);
   const ready = useRef(false);
-  const html = useMemo(() => buildMapHtml(), []);
+  const html = useMemo(() => buildMapHtml({ chooseSite: props.chooseSite }), [props.chooseSite]);
   const { catalog, community, mySites, divePoints, siteDives, fit, initial, me, pick, pickMode, onPick, onAdopt, onAdoptCommunity, onReport, onOpenSite, onOpenDive } = props;
   const fitted = useRef(false);
 

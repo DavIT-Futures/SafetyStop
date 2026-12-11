@@ -4,8 +4,9 @@
 
 Cross-platform (Android + iOS) logbook nurkowy dla komputerów Aqualung, alternatywa dla DiverLog+.
 
-## Stan (wersja 1.6.41)
+## Stan (wersja 1.6.42)
 
+- ✅ Wybór miejsca nurkowania z pełnego ekranu Miejsc (lista, mapa, filtry), dolne menu z 5 zakładkami na każdym ekranie
 - ✅ Kraje na Starcie z pozycją „Inne” (nurkowania bez znanego kraju), też jako opcja filtra kraju
 - ✅ Ulubione: serduszko w prawym dolnym rogu wiersza na liście Logbooka
 - ✅ Klikalny Start: kraj, kafelki, wyjazd, ulubione miejsca i wynurzanie otwierają przefiltrowany Logbook (też z Mojego świata i statystyk)

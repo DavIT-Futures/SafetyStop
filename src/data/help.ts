@@ -209,7 +209,7 @@ export function helpChapters(): HelpChapter[] {
         p(tr('Pozycja nurkowania pochodzi z telefonu przy zgrywaniu, z DiverLog+, z osi czasu Google albo z wybranego miejsca. Ręcznie ustawionego GPS aplikacja nie zmienia bez pytania.')),
         h(tr('Wybór miejsca')),
         list(
-          tr('Stuknij „Gdzie to było?” na nurkowaniu i wybierz miejsce z Moich albo z bazy świata, albo dodaj nowe.'),
+          tr('Stuknij „Gdzie to było?” na nurkowaniu: otworzy się ekran Miejsc z filtrami, listą i mapą. Wybierz miejsce z Moich albo Wszystkich (baza świata), albo dodaj nowe przyciskiem +.'),
           tr('Jeśli GPS nurkowania jest ponad 10 km od miejsca, aplikacja zapyta, czy ustawić GPS miejsca.'),
           tr('Innym nurkowaniom z tego samego dnia bez miejsca ustawisz je jednym stuknięciem.'),
           tr('„GPS w innym kraju” znaczy, że pozycja nie pasuje do kraju miejsca. Wybierz miejsce z bazy, a nurkowanie dostanie jego GPS.'),

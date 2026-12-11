@@ -7,6 +7,15 @@ https://davit-futures.github.io/SafetyStop/#wersje
 
 Numeracja: `1.1.x` = build APK 1.1.0 + aktualizacje w tle (x). Pierwsze buildy miały domyślny numer 1.0.0 z szablonu, dlatego 0.2.0 jest późniejsza.
 
+## 1.6.42 — Wybór miejsca z ekranu Miejsc i stałe menu
+
+_2026-12-11 · aktualizacja w tle_
+
+- Stuknięcie miejsca albo „Gdzie to było?” na nurkowaniu otwiera pełny ekran Miejsc: Moje/Wszystkie, lista i mapa, filtry i licznik. Stuknięte miejsce trafia do nurkowania
+- Miejsca z bazy świata, od użytkowników i z internetu wybierasz jednym stuknięciem (same dodają się do Twoich)
+- Ręcznie wpisany GPS nurkowania zmienia się dopiero po pytaniu, jak dotąd
+- Dolne menu z 5 zakładkami jest widoczne na każdym ekranie, także na nurkowaniu, profilu, mapie i w pomocy
+
 ## 1.6.39 — Klikalne kraje i statystyki na Starcie
 
 _2026-12-11 · aktualizacja w tle_

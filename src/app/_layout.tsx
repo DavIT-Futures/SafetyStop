@@ -2,11 +2,13 @@ import * as SplashScreen from 'expo-splash-screen';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
+import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { dailyCloudBackup } from '@/cloud/cloud';
 import { syncCommunity } from '@/cloud/community';
 import { dailyDriveBackup, googleAvailable } from '@/cloud/google';
+import { AppTabBar } from '@/components/AppTabBar';
 import { BrandTitle } from '@/components/brand/BrandTitle';
 import { HeaderHelp } from '@/components/HelpIcon';
 import { LiveUpdateBanner } from '@/components/LiveUpdateBanner';
@@ -24,8 +26,8 @@ SplashScreen.preventAutoHideAsync().catch(() => {});
 SplashScreen.setOptions({ duration: 300, fade: true });
 
 export default function RootLayout() {
-  // Android edge-to-edge: keep every stack screen above the system navigation bar (3 buttons or gesture pill).
-  // The tab group handles it itself (tab bar), so it opts out below.
+  // Android edge-to-edge: every stack screen has the bottom menu (AppTabBar) under it, which keeps it above the
+  // system navigation bar (3 buttons or gesture pill). The tab group has its own tab bar; the login screen has no menu.
   const insets = useSafeAreaInsets();
   useEffect(() => {
     getDb()
@@ -47,14 +49,24 @@ export default function RootLayout() {
           headerStyle: { backgroundColor: colors.background },
           headerTintColor: colors.text,
           headerShadowVisible: false,
-          contentStyle: { backgroundColor: colors.background, paddingBottom: insets.bottom },
+          contentStyle: { backgroundColor: colors.background },
           headerTitle: (props) => <BrandTitle title={props.children} />,
         }}
+        screenLayout={({ route, children }) =>
+          route.name === '(tabs)' || route.name === 'auth' ? (
+            children
+          ) : (
+            <View style={{ flex: 1 }}>
+              <View style={{ flex: 1 }}>{children}</View>
+              <AppTabBar route={route.name} />
+            </View>
+          )
+        }
       >
-        <Stack.Screen name="(tabs)" options={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }} />
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="dive/[id]" options={{ title: tr('Nurkowanie') }} />
         <Stack.Screen name="profile" options={{ title: tr('Analiza profilu') }} />
-        <Stack.Screen name="site-picker" options={{ headerRight: () => <HeaderHelp topic="gps" />, title: tr('Wybierz miejsce'), presentation: 'modal' }} />
+        <Stack.Screen name="site-picker" options={{ headerRight: () => <HeaderHelp topic="gps" />, title: tr('Wybierz miejsce') }} />
         <Stack.Screen name="site-edit" options={{ headerRight: () => <HeaderHelp topic="sites" />, title: tr('Miejsce nurkowe'), presentation: 'modal' }} />
         <Stack.Screen name="diagnostics" options={{ headerRight: () => <HeaderHelp topic="faq" />, title: tr('Diagnostyka') }} />
         <Stack.Screen name="map-pick" options={{ headerRight: () => <HeaderHelp topic="gps" />, title: tr('Wskaż na mapie') }} />
@@ -69,7 +81,7 @@ export default function RootLayout() {
         <Stack.Screen name="device-name" options={{ headerRight: () => <HeaderHelp topic="settings" />, title: tr('Nazwa komputera'), presentation: 'modal' }} />
         <Stack.Screen name="cloud" options={{ headerRight: () => <HeaderHelp topic="backups" />, title: tr('Konto i chmura') }} />
         <Stack.Screen name="moderation" options={{ headerRight: () => <HeaderHelp topic="community" />, title: tr('Moderacja miejsc') }} />
-        <Stack.Screen name="auth" options={{ title: tr('Logowanie'), headerShown: false }} />
+        <Stack.Screen name="auth" options={{ title: tr('Logowanie'), headerShown: false, contentStyle: { backgroundColor: colors.background, paddingBottom: insets.bottom } }} />
         <Stack.Screen name="world" options={{ headerRight: () => <HeaderHelp topic="world" />, title: tr('Mój świat') }} />
         <Stack.Screen name="dive-map" options={{ title: tr('Mapa nurkowań') }} />
         <Stack.Screen name="dive-card" options={{ headerRight: () => <HeaderHelp topic="card" />, title: tr('Karta nurkowania') }} />

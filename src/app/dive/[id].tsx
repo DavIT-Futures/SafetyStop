@@ -264,8 +264,13 @@ function SiteSuggestions({ dive }: { dive: DiveDetail }) {
 
   return (
     <Card>
-      <Text style={styles.suggestTitle}>{tr('Gdzie to było?')}</Text>
-      <Text style={styles.hint}>{tr('Na podstawie położenia telefonu przy zgrywaniu.')}</Text>
+      <Pressable onPress={() => router.push({ pathname: '/site-picker', params: { diveId: String(dive.id) } })} style={({ pressed }) => [styles.suggestHead, pressed && { opacity: 0.7 }]}>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.suggestTitle}>{tr('Gdzie to było?')}</Text>
+          <Text style={styles.hint}>{tr('Na podstawie położenia telefonu przy zgrywaniu. Stuknij, żeby wybrać z wszystkich miejsc.')}</Text>
+        </View>
+        <Ionicons name="chevron-forward" size={18} color={colors.muted} />
+      </Pressable>
       {shown.map((c) => (
         <SiteChoiceRow key={c.key} choice={c} onPress={() => pick(c)} />
       ))}
@@ -366,6 +371,7 @@ const styles = StyleSheet.create({
   stats: { flexDirection: 'row', flexWrap: 'wrap', gap: space.s },
   hint: { color: colors.muted, fontSize: 12, marginTop: space.s },
   suggestTitle: { color: colors.text, fontSize: 16, fontWeight: '700' },
+  suggestHead: { flexDirection: 'row', alignItems: 'center', gap: space.s },
   more: { marginTop: space.s, paddingVertical: space.xs },
   moreRow: { flexDirection: 'row', justifyContent: 'space-between' },
   legend: { flexDirection: 'row', flexWrap: 'wrap', gap: space.m, marginTop: space.s },

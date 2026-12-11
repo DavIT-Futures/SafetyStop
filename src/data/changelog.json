@@ -1,6 +1,26 @@
 {
-  "current": "1.6.41",
+  "current": "1.6.42",
   "releases": [
+    {
+      "version": "1.6.42",
+      "date": "2026-12-11",
+      "kind": "update",
+      "title": "Wybór miejsca z ekranu Miejsc i stałe menu",
+      "features": [
+        "Stuknięcie miejsca albo „Gdzie to było?” na nurkowaniu otwiera pełny ekran Miejsc: Moje/Wszystkie, lista i mapa, filtry i licznik. Stuknięte miejsce trafia do nurkowania",
+        "Miejsca z bazy świata, od użytkowników i z internetu wybierasz jednym stuknięciem (same dodają się do Twoich)",
+        "Ręcznie wpisany GPS nurkowania zmienia się dopiero po pytaniu, jak dotąd",
+        "Dolne menu z 5 zakładkami jest widoczne na każdym ekranie, także na nurkowaniu, profilu, mapie i w pomocy"
+      ],
+      "title_en": "Choosing a site from the Sites screen and an always-visible menu",
+      "features_en": [
+        "Tapping the site or “Where was it?” on a dive opens the full Sites screen: Mine/All, list and map, filters and counter. The tapped site goes to the dive",
+        "Sites from the world database, from users and from the web are chosen with one tap (they are added to yours)",
+        "A dive GPS entered by hand still changes only after asking",
+        "The bottom menu with 5 tabs is visible on every screen, including the dive, profile, map and help"
+      ],
+      "commits": []
+    },
     {
       "version": "1.6.41",
       "date": "2026-12-11",

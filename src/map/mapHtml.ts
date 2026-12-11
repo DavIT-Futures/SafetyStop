@@ -10,7 +10,8 @@ import { LEAFLET_CSS, LEAFLET_JS } from './vendor/leaflet';
  * page switches to the other one. Everything else is inline, so the page works
  * without a CDN. Talks to React Native with postMessage in both directions.
  */
-export function buildMapHtml(): string {
+export function buildMapHtml(opts: { chooseSite?: boolean } = {}): string {
+  const choose = opts.chooseSite ? tr('Wybierz to miejsce') : null;
   const T = {
     hint: tr('Stuknij mapę, żeby wskazać miejsce'),
     photos: tr('Zdjęcia'),
@@ -27,10 +28,10 @@ export function buildMapHtml(): string {
     upTo: tr('do {depth} m'),
     notDiveSite: tr('nieoznaczone jako miejsce nurkowe'),
     setHere: tr('Ustaw tutaj'),
-    adopt: tr('Dodaj do moich miejsc'),
+    adopt: choose ?? tr('Dodaj do moich miejsc'),
     dives: tr('{n} nurk.'),
-    details: tr('Szczegóły'),
-    siteDetails: tr('Szczegóły miejsca'),
+    details: choose ?? tr('Szczegóły'),
+    siteDetails: choose ?? tr('Szczegóły miejsca'),
     openDive: tr('Otwórz nurkowanie'),
     more: tr('i {n} więcej'),
     fromUser: tr('dodane przez użytkownika'),

@@ -236,7 +236,7 @@ describe('duplicates', () => {
     const hide = (await db.insertDive(dev.id, rawDive(squareDive(), { fingerprint: 'h' })))!;
     const site = await db.saveSite({ name: 'S', region: null, lat: null, lon: null, notes: null });
     await db.updateDive(keep, { notes: 'moje', rating: 5 });
-    await db.updateDive(hide, { notes: 'inne', buddy: 'Ola', siteId: site, rating: 2 });
+    await db.updateDive(hide, { notes: 'inne', buddy: 'Ola', siteId: site, rating: 2, favorite: 1, needsFix: 1 });
     await db.setDiveGps([hide], 10, 20, 'timeline');
     await db.addPhoto({ diveId: hide, uri: 'file://a.jpg', lat: null, lon: null, takenAt: null });
 
@@ -245,6 +245,7 @@ describe('duplicates', () => {
     expect(backup.snapshotDatabase).toHaveBeenCalledWith(expect.anything(), 'before-merge');
     expect(row('SELECT notes, rating, buddy, site_id, lat, lon FROM dives WHERE id = ?', keep)).toEqual({ notes: 'moje', rating: 5, buddy: 'Ola', site_id: site, lat: 10, lon: 20 });
     expect(row('SELECT duplicate_of FROM dives WHERE id = ?', hide).duplicate_of).toBe(keep);
+    expect((await db.listDives()).map((d) => [d.id, d.favorite, d.needsFix])).toEqual([[keep, true, true]]);
     expect((await db.listPhotos(keep)).map((p) => p.uri)).toEqual(['file://a.jpg']);
     expect((await db.listProfiles()).map((p) => p.id)).toEqual([keep]);
     expect((await db.listHiddenDuplicates()).map((h) => [h.id, h.keepId])).toEqual([[hide, keep]]);

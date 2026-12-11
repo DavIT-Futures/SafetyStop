@@ -26,7 +26,6 @@ export default function LogbookScreen() {
   const otherCount = others.reduce((n, d) => n + d.dives, 0);
   const visibility = useQuery(getVisibility);
   const showingOthers = !!visibility.data?.showOthers;
-  const [onlyNoGps, setOnlyNoGps] = useState(false);
   const [filter, setFilter] = useState<Record<string, string | undefined>>({});
 
   // Values of each filter with their dive counts.
@@ -44,38 +43,35 @@ export default function LogbookScreen() {
   );
   const filters = useMemo((): FilterDef[] => {
     const all = dives.data ?? [];
+    const count = (fits: (d: DiveSummary) => boolean) => all.reduce((n, d) => n + (fits(d) ? 1 : 0), 0);
+    const marks: FilterDef['options'] = [
+      { key: 'favorite', label: tr('Ulubione'), icon: 'heart', color: colors.error, count: count(MARKS.favorite) },
+      { key: 'fix', label: tr('Do poprawy'), icon: 'flag', color: colors.warning, count: count(MARKS.fix) },
+      { key: 'nogps', label: tr('Bez GPS'), icon: 'navigate-outline', color: colors.warning, count: count(MARKS.nogps) },
+    ];
     return [
+      { key: 'mark', label: tr('Oznaczenia'), icon: 'heart-outline', options: marks.filter((o) => o.count > 0 || o.key !== 'nogps'), total: all.length, always: true },
       { key: 'country', label: tr('Kraj'), icon: 'flag-outline', options: countOptions(all, valueOf.country), total: all.length },
       { key: 'year', label: tr('Rok'), icon: 'calendar-outline', options: countOptions(all, valueOf.year, true), total: all.length },
       { key: 'device', label: tr('Zegarek'), icon: 'watch-outline', options: countOptions(all, valueOf.device), total: all.length },
     ];
   }, [dives.data, valueOf]);
-  const filtered = useMemo(
-    () => (dives.data ?? []).filter((d) => FILTER_KEYS.every((k) => !filter[k] || valueOf[k](d)?.key === filter[k])),
+  const shown = useMemo(
+    () =>
+      (dives.data ?? []).filter(
+        (d) => FILTER_KEYS.every((k) => !filter[k] || valueOf[k](d)?.key === filter[k]) && (!filter.mark || MARKS[filter.mark as MarkKey]?.(d) !== false),
+      ),
     [dives.data, filter, valueOf],
   );
-  const noGps = useMemo(() => filtered.filter((d) => !d.hasGps), [filtered]);
-  const shown = onlyNoGps ? noGps : filtered;
 
-  const gpsChips = noGps.length ? (
-    <>
-      <Pressable onPress={() => setOnlyNoGps(!onlyNoGps)} style={[chipStyles.chip, onlyNoGps && chipStyles.chipOn]} hitSlop={6}>
-        <Ionicons name={onlyNoGps ? 'close' : 'navigate-outline'} size={13} color={onlyNoGps ? colors.onAccent : colors.warning} />
-        <Text style={[chipStyles.chipText, onlyNoGps && chipStyles.chipTextOn]}>
-          {onlyNoGps ? tr('Pokaż wszystkie') : tr('{n} bez GPS', { n: noGps.length })}
-        </Text>
-      </Pressable>
-      {onlyNoGps ? (
+  const filterBar = (dives.data?.length ?? 0) > 0 ? (
+    <FilterBar filters={filters} value={filter} onChange={setFilter} shown={shown.length} total={dives.data?.length ?? 0} noun={[tr('nurkowania'), tr('nurkowań'), tr('nurkowań')]}>
+      {filter.mark === 'nogps' && shown.length ? (
         <Pressable onPress={() => router.push('/import')} style={chipStyles.chip} hitSlop={6}>
           <Ionicons name="download-outline" size={13} color={colors.accent} />
           <Text style={chipStyles.chipText}>{tr('Uzupełnij GPS')}</Text>
         </Pressable>
       ) : null}
-    </>
-  ) : null;
-  const filterBar = (dives.data?.length ?? 0) > 0 ? (
-    <FilterBar filters={filters} value={filter} onChange={setFilter} shown={shown.length} total={dives.data?.length ?? 0} noun={[tr('nurkowania'), tr('nurkowań'), tr('nurkowań')]}>
-      {gpsChips}
     </FilterBar>
   ) : null;
 
@@ -131,6 +127,14 @@ export default function LogbookScreen() {
 type FilterKey = 'country' | 'year' | 'device';
 const FILTER_KEYS: FilterKey[] = ['country', 'year', 'device'];
 
+/** „Oznaczenia” filter: marks set by hand and dives without a position. */
+const MARKS = {
+  favorite: (d: DiveSummary) => d.favorite,
+  fix: (d: DiveSummary) => d.needsFix,
+  nogps: (d: DiveSummary) => !d.hasGps,
+};
+type MarkKey = keyof typeof MARKS;
+
 const THUMB_W = 64;
 const THUMB_H = 40;
 
@@ -176,6 +180,8 @@ const DiveRow = memo(function DiveRow({ dive, showDate }: { dive: DiveSummary; s
             {dive.o2 && dive.o2 > 21.5 ? tr(' · EAN{round}', { round: Math.round(dive.o2) }) : ''}
           </Text>
         </View>
+        {dive.favorite ? <Ionicons name="heart" size={15} color={colors.error} accessibilityLabel={tr('Ulubione')} /> : null}
+        {dive.needsFix ? <Ionicons name="flag" size={15} color={colors.warning} accessibilityLabel={tr('Do poprawy')} /> : null}
         {dive.otherComputer ? <Badge text={dive.otherComputer} tone="info" /> : null}
         {!dive.hasGps ? <Ionicons name="navigate-outline" size={15} color={colors.muted} /> : null}
         {dive.timeConflict ? <Ionicons name="time-outline" size={18} color={colors.warning} /> : null}

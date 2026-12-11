@@ -4,8 +4,9 @@
 
 Cross-platform (Android + iOS) logbook nurkowy dla komputerów Aqualung, alternatywa dla DiverLog+.
 
-## Stan (wersja 1.6.36)
+## Stan (wersja 1.6.37)
 
+- ✅ Ulubione (serduszko) i „do poprawy” (flaga) w nurkowaniach, filtry Logbooka i Miejsc pod jedną ikonką z licznikiem aktywnych
 - ✅ Pomoc w aplikacji: 20 rozdziałów z wyszukiwarką, ikonka ⓘ przy funkcjach otwiera właściwy rozdział
 - ✅ Zgrywanie nurkowań z Aqualung i330R przez Bluetooth (przetestowane: 53 nurkowania), parowanie PIN-em
 - ✅ Przyrostowe zgrywanie: tylko nowe nurkowania (fingerprint najnowszego nurkowania per komputer)

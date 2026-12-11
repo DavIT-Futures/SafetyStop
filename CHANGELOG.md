@@ -7,6 +7,18 @@ https://davit-futures.github.io/SafetyStop/#wersje
 
 Numeracja: `1.1.x` = build APK 1.1.0 + aktualizacje w tle (x). Pierwsze buildy miały domyślny numer 1.0.0 z szablonu, dlatego 0.2.0 jest późniejsza.
 
+## 1.6.37 — Ulubione, „do poprawy” i jedna ikonka filtrów
+
+_2026-12-11 · aktualizacja w tle_
+
+- Serduszko na ekranie nurkowania: dodaj nurkowanie do ulubionych
+- Flaga „Do poprawy”: zaznacz nurkowanie, w którym jest coś do uzupełnienia
+- Na liście w Logbooku ulubione mają czerwone serduszko, a „do poprawy” pomarańczową flagę
+- Filtry w Logbooku i w Miejscach są teraz pod jedną ikonką lejka, która otwiera okienko. Liczba na ikonce pokazuje, ile filtrów jest włączonych, a licznik „Pokazano X z Y” zostaje
+- Nowy filtr Oznaczenia w Logbooku: Ulubione, Do poprawy i Bez GPS
+- Oznaczenia są w kopiach (telefon i Dysk Google) i przechodzą na zostawione nurkowanie przy scalaniu duplikatów
+- Pomoc: nowa część „Ulubione i do poprawy” w rozdziale Logbook
+
 ## 1.6.36 — Pomoc w aplikacji
 
 _2026-12-10 · aktualizacja w tle_

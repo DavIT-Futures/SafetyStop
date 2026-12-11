@@ -89,6 +89,25 @@ export default function DiveScreen() {
         </Card>
       ) : null}
 
+      <View style={styles.marks}>
+        <Pressable
+          onPress={() => updateDive(dive.id, { favorite: dive.favorite ? 0 : 1 })}
+          style={({ pressed }) => [styles.mark, dive.favorite && { borderColor: colors.error }, pressed && { opacity: 0.7 }]}
+          hitSlop={4}
+        >
+          <Ionicons name={dive.favorite ? 'heart' : 'heart-outline'} size={18} color={colors.error} />
+          <Text style={styles.markText}>{dive.favorite ? tr('Ulubione') : tr('Dodaj do ulubionych')}</Text>
+        </Pressable>
+        <Pressable
+          onPress={() => updateDive(dive.id, { needsFix: dive.needsFix ? 0 : 1 })}
+          style={({ pressed }) => [styles.mark, dive.needsFix && { borderColor: colors.warning }, pressed && { opacity: 0.7 }]}
+          hitSlop={4}
+        >
+          <Ionicons name={dive.needsFix ? 'flag' : 'flag-outline'} size={18} color={colors.warning} />
+          <Text style={styles.markText}>{tr('Do poprawy')}</Text>
+        </Pressable>
+      </View>
+
       <Pressable onPress={() => router.push({ pathname: '/site-picker', params: { diveId: String(dive.id) } })}>
         <Card style={hasPosition ? styles.siteCard : { ...styles.siteCard, ...styles.siteCardTodo }}>
           <Ionicons name={hasPosition ? 'location' : 'location-outline'} size={24} color={hasPosition ? colors.accent : colors.warning} />
@@ -325,6 +344,20 @@ const styles = StyleSheet.create({
   date: { color: colors.muted, fontSize: 15 },
   siteCard: { flexDirection: 'row', alignItems: 'center', gap: space.m, paddingVertical: space.m },
   headerIcons: { flexDirection: 'row', gap: 18, alignItems: 'center' },
+  marks: { flexDirection: 'row', gap: space.s },
+  mark: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    borderRadius: 999,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+    paddingVertical: 8,
+  },
+  markText: { color: colors.text, fontSize: 13, fontWeight: '600' },
   siteCardTodo: { borderColor: colors.warning, borderWidth: 1.5 },
   conflictCard: { flexDirection: 'row', alignItems: 'center', gap: space.m, borderColor: colors.warning, borderWidth: 1.5 },
   trashCard: { flexDirection: 'row', alignItems: 'center', gap: space.m, borderColor: colors.warning, borderWidth: 1.5 },

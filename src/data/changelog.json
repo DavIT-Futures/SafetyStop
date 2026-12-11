@@ -1,6 +1,32 @@
 {
-  "current": "1.6.36",
+  "current": "1.6.37",
   "releases": [
+    {
+      "version": "1.6.37",
+      "date": "2026-12-11",
+      "kind": "update",
+      "title": "Ulubione, „do poprawy” i jedna ikonka filtrów",
+      "features": [
+        "Serduszko na ekranie nurkowania: dodaj nurkowanie do ulubionych",
+        "Flaga „Do poprawy”: zaznacz nurkowanie, w którym jest coś do uzupełnienia",
+        "Na liście w Logbooku ulubione mają czerwone serduszko, a „do poprawy” pomarańczową flagę",
+        "Filtry w Logbooku i w Miejscach są teraz pod jedną ikonką lejka, która otwiera okienko. Liczba na ikonce pokazuje, ile filtrów jest włączonych, a licznik „Pokazano X z Y” zostaje",
+        "Nowy filtr Oznaczenia w Logbooku: Ulubione, Do poprawy i Bez GPS",
+        "Oznaczenia są w kopiach (telefon i Dysk Google) i przechodzą na zostawione nurkowanie przy scalaniu duplikatów",
+        "Pomoc: nowa część „Ulubione i do poprawy” w rozdziale Logbook"
+      ],
+      "title_en": "Favourites, “to fix” and one filter icon",
+      "features_en": [
+        "Heart on the dive screen: add a dive to favourites",
+        "“To fix” flag: mark a dive that has something to fill in or correct",
+        "In the Logbook list favourites show a red heart and “to fix” dives an orange flag",
+        "Filters in the Logbook and in Sites now sit under one funnel icon that opens a window. A number on the icon shows how many filters are on, and the “Showing X of Y” counter stays",
+        "New Marks filter in the Logbook: Favourites, To fix and No GPS",
+        "Marks are kept in backups (phone and Google Drive) and move to the kept dive when merging duplicates",
+        "Help: new “Favourites and to fix” part in the Logbook chapter"
+      ],
+      "commits": []
+    },
     {
       "version": "1.6.36",
       "date": "2026-12-10",

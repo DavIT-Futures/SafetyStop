@@ -68,6 +68,10 @@ export type DiveSummary = {
   siteId: number | null;
   siteName: string | null;
   rating: number | null;
+  /** Marked with a heart. */
+  favorite: boolean;
+  /** Marked „do poprawy” (something in the dive to fix). */
+  needsFix: boolean;
   /** Phone time differs from the computer's and the user has not chosen which is right. */
   timeConflict: boolean;
   /** The dive or its site has a position. */
@@ -248,6 +252,11 @@ const MIGRATIONS: string[] = [
   `
   ALTER TABLE dives ADD COLUMN deleted_at TEXT;
   CREATE INDEX IF NOT EXISTS dives_deleted ON dives (deleted_at);
+  `,
+  // 11: marks set by hand: a favourite dive (heart) and „do poprawy” (something to fix)
+  `
+  ALTER TABLE dives ADD COLUMN favorite INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE dives ADD COLUMN needs_fix INTEGER NOT NULL DEFAULT 0;
   `,
 ];
 
@@ -526,7 +535,7 @@ const TIME_CONFLICT_SQL = `(d.phone_datetime IS NOT NULL AND d.time_choice IS NU
 
 const SUMMARY_SELECT = `
   SELECT d.id, d.datetime, d.duration_sec, d.max_depth, d.avg_depth, d.temp_min, d.o2,
-         d.ascent_warnings, d.fast_ascents, d.max_ascent_rate, d.site_id, d.rating,
+         d.ascent_warnings, d.fast_ascents, d.max_ascent_rate, d.site_id, d.rating, d.favorite, d.needs_fix,
          s.name AS site_name, ${TIME_CONFLICT_SQL} AS time_conflict,
          (d.lat IS NOT NULL OR s.lat IS NOT NULL) AS has_gps,
          (SELECT COUNT(*) FROM dives d2
@@ -559,6 +568,8 @@ type SummaryRow = {
   device_serial: number | null;
   device_name: string | null;
   rating: number | null;
+  favorite: number | null;
+  needs_fix: number | null;
   thumb: string | null;
   site_country: string | null;
   site_region: string | null;
@@ -583,6 +594,8 @@ const toSummary = (r: SummaryRow, v?: Visibility): DiveSummary => ({
   siteId: r.site_id,
   siteName: r.site_name,
   rating: r.rating,
+  favorite: !!r.favorite,
+  needsFix: !!r.needs_fix,
   timeConflict: !!r.time_conflict,
   hasGps: !!r.has_gps,
   deviceId: r.device_id,
@@ -683,10 +696,10 @@ export async function getPreviousDive(datetime: string | null): Promise<{ dateti
 
 export async function updateDive(
   id: number,
-  fields: Partial<{ siteId: number | null; buddy: string | null; notes: string | null; rating: number | null }>,
+  fields: Partial<{ siteId: number | null; buddy: string | null; notes: string | null; rating: number | null; favorite: number; needsFix: number }>,
 ): Promise<void> {
   const conn = await getDb();
-  const map: Record<string, string> = { siteId: 'site_id', buddy: 'buddy', notes: 'notes', rating: 'rating' };
+  const map: Record<string, string> = { siteId: 'site_id', buddy: 'buddy', notes: 'notes', rating: 'rating', favorite: 'favorite', needsFix: 'needs_fix' };
   const keys = Object.keys(fields) as (keyof typeof fields)[];
   if (!keys.length) return;
   await conn.runAsync(
@@ -1435,7 +1448,7 @@ export async function dismissDuplicate(a: number, b: number): Promise<void> {
 
 /**
  * Keeps `keepId` and hides `hideId` as its duplicate. What the hidden dive has
- * and the kept one lacks (GPS, site, notes, phone time, rating) moves over.
+ * and the kept one lacks (GPS, site, notes, phone time, rating, heart, „do poprawy”) moves over.
  */
 export async function mergeDuplicate(keepId: number, hideId: number): Promise<void> {
   await backupNow('before-merge');
@@ -1448,8 +1461,12 @@ export async function mergeDuplicate(keepId: number, hideId: number): Promise<vo
        site_id = COALESCE(site_id, (SELECT site_id FROM dives WHERE id = ?)),
        notes = CASE WHEN notes IS NULL OR TRIM(notes) = '' THEN (SELECT notes FROM dives WHERE id = ?) ELSE notes END,
        buddy = COALESCE(buddy, (SELECT buddy FROM dives WHERE id = ?)),
-       rating = COALESCE(rating, (SELECT rating FROM dives WHERE id = ?))
+       rating = COALESCE(rating, (SELECT rating FROM dives WHERE id = ?)),
+       favorite = MAX(favorite, (SELECT favorite FROM dives WHERE id = ?)),
+       needs_fix = MAX(needs_fix, (SELECT needs_fix FROM dives WHERE id = ?))
      WHERE id = ?`,
+    hideId,
+    hideId,
     hideId,
     hideId,
     hideId,

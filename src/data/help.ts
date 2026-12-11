@@ -106,8 +106,8 @@ export function helpChapters(): HelpChapter[] {
       blocks: [
         p(tr('Logbook to lista wszystkich nurkowań, od najnowszego. Stuknij nurkowanie, żeby zobaczyć profil, miejsce, notatki i zdjęcia.')),
         list(
-          tr('Filtry Kraj, Rok i Zegarek zawężają listę, a licznik „Pokazano X z Y” mówi, ile nurkowań je spełnia.'),
-          tr('„Bez GPS” pokazuje nurkowania bez pozycji, a „Uzupełnij GPS” prowadzi do narzędzi, które ją znajdą.'),
+          tr('Ikonka lejka nad listą otwiera okienko ze wszystkimi filtrami: Oznaczenia (Ulubione, Do poprawy, Bez GPS), Kraj, Rok i Zegarek. Liczba na ikonce mówi, ile filtrów jest włączonych, a licznik „Pokazano X z Y”, ile nurkowań je spełnia. Krzyżyk obok licznika czyści filtry.'),
+          tr('Filtr „Bez GPS” pokazuje nurkowania bez pozycji, a „Uzupełnij GPS” prowadzi do narzędzi, które ją znajdą.'),
           tr('„Inne zegarki” to nurkowania z komputerów innych niż Twój główny, np. partnera albo wypożyczonego. Przełącznikiem je pokazujesz albo ukrywasz.'),
           tr('Ikona dokumentu w nagłówku tworzy logbook w PDF.'),
         ),
@@ -117,6 +117,12 @@ export function helpChapters(): HelpChapter[] {
           tr('Profil i wynurzanie, z analizą na pełnym ekranie.'),
           tr('Zdjęcia, notatki, partner (buddy) i ocena.'),
           tr('Karta nurkowania jako obrazek i przeniesienie do kosza.'),
+        ),
+        h(tr('Ulubione i „do poprawy”')),
+        list(
+          tr('Serduszko na ekranie nurkowania dodaje je do ulubionych. Na liście ma wtedy czerwone serduszko.'),
+          tr('Flaga „Do poprawy” to przypomnienie, że w nurkowaniu jest coś do uzupełnienia albo poprawienia, np. miejsce, godzina czy notatki. Co dokładnie, możesz wpisać w notatkach.'),
+          tr('Oba oznaczenia znajdziesz w filtrze Oznaczenia. Są w kopiach na telefonie i na Dysku Google, a przy scalaniu duplikatów przechodzą na zostawione nurkowanie.'),
         ),
       ],
     },
@@ -187,7 +193,7 @@ export function helpChapters(): HelpChapter[] {
         p(tr('Zakładka Miejsca ma dwa widoki. Moje to wszystkie miejsca w Twoim logbooku: z nurkowaniami, dodane ręcznie, z bazy świata i od znajomych. Wszystkie to baza miejsc świata (działa bez internetu), miejsca od użytkowników i wyszukiwanie w internecie.')),
         list(
           tr('Lista albo Mapa: OpenStreetMap albo zdjęcia satelitarne, z Twoją pozycją.'),
-          tr('Filtry: Kraj i Stan w Moich, Rodzaj we Wszystkich.'),
+          tr('Filtry są pod ikonką lejka: Kraj i Stan w Moich, Kraj i Rodzaj we Wszystkich. Liczba na ikonce mówi, ile filtrów jest włączonych.'),
           tr('Przycisk + dodaje własne miejsce: z GPS telefonu („Tu jestem”), wskazane na mapie albo znalezione po nazwie.'),
           tr('Nie ma miejsca w bazie? Wyszukaj je w internecie (OpenStreetMap). Takie wyniki nie są sprawdzone jako miejsca nurkowe.'),
           tr('Nurkowania z GPS bez przypisanego miejsca są na mapie małymi kropkami.'),

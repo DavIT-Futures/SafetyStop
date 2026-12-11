@@ -4,18 +4,17 @@ import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { BarChart } from '@/components/BarChart';
+import { openLogbook } from '@/components/FilterBar';
 import { Card, Empty, SectionTitle, Segmented, Stat } from '@/components/ui';
 import { MapPoint, STEPS, ViewBox, WorldMap } from '@/components/WorldMap';
-import { countryName } from '@/data/catalog';
 import { statsDives } from '@/db/database';
 import { useQuery } from '@/db/store';
-import { flag } from '@/dive/stats';
 import { continentName, depthBars, durationBars, monthBars, tempBars, worldStats, yearBars } from '@/dive/world';
 import { plural, tr } from '@/i18n';
 import { CONTINENTS, COUNTRY_TOTAL, project, world, worldCountry } from '@/map/world';
 import { colors, radius, space } from '@/theme';
 
-type Selection = { kind: 'country'; cc: string } | { kind: 'point'; point: MapPoint } | null;
+type Selection = { kind: 'point'; point: MapPoint } | null;
 
 /** Box around everything I dived in one continent, with the map's proportions. */
 function regionView(continent: string, points: (MapPoint & { cc: string | null })[], visited: Map<string, number>): ViewBox | null {
@@ -80,17 +79,16 @@ export default function WorldScreen() {
     );
   }
 
-  const selCc = selection?.kind === 'country' ? selection.cc : null;
+  // Tap a country: straight to its dives in the Logbook (filter visible there, clearable).
   const pickCountry = (cc: string) => {
     Haptics.selectionAsync().catch(() => {});
-    setSelection(selCc === cc ? null : { kind: 'country', cc });
+    openLogbook({ country: cc });
   };
   const pickPoint = (point: MapPoint) => {
     Haptics.selectionAsync().catch(() => {});
     setSelection({ kind: 'point', point });
   };
   const pctWorld = Math.round((w.visited.size / COUNTRY_TOTAL) * 1000) / 10;
-  const placesInCountry = (cc: string) => w.points.filter((p) => p.cc === cc).length;
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
@@ -106,7 +104,6 @@ export default function WorldScreen() {
           visited={w.visited}
           points={w.points}
           view={view}
-          selected={selCc}
           onSelectCountry={pickCountry}
           onSelectPoint={pickPoint}
         />
@@ -144,18 +141,7 @@ export default function WorldScreen() {
       ) : null}
 
       <Card>
-        {selection?.kind === 'country' ? (
-          <View style={styles.selRow}>
-            <Text style={styles.selFlag}>{flag(selection.cc)}</Text>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.selTitle}>{countryName(selection.cc) ?? selection.cc}</Text>
-              <Text style={styles.muted}>
-                {divesText(w.visited.get(selection.cc) ?? 0)}
-                {placesInCountry(selection.cc) ? ` · ${placesInCountry(selection.cc)} ${plural(placesInCountry(selection.cc), 'miejsce', 'miejsca', 'miejsc')}` : ''}
-              </Text>
-            </View>
-          </View>
-        ) : selection?.kind === 'point' ? (
+        {selection?.kind === 'point' ? (
           <View style={styles.selRow}>
             <Ionicons name="location" size={26} color={colors.accent} />
             <View style={{ flex: 1 }}>
@@ -166,7 +152,7 @@ export default function WorldScreen() {
         ) : (
           <View style={styles.selRow}>
             <Ionicons name="hand-left-outline" size={22} color={colors.muted} />
-            <Text style={[styles.muted, { flex: 1 }]}>{tr('Stuknij kraj albo punkt na mapie, żeby zobaczyć szczegóły.')}</Text>
+            <Text style={[styles.muted, { flex: 1 }]}>{tr('Stuknij kraj, żeby zobaczyć jego nurkowania, albo punkt, żeby zobaczyć szczegóły.')}</Text>
           </View>
         )}
       </Card>
@@ -192,6 +178,7 @@ export default function WorldScreen() {
           bars={period === 'months' ? data.months : data.years}
           unit={divesText}
           summary={tr('Stuknij słupek, żeby zobaczyć liczbę.')}
+          onOpen={(b) => openLogbook(period === 'months' ? { month: b.key } : { year: b.key })}
         />
       </Card>
 
@@ -242,7 +229,6 @@ const styles = StyleSheet.create({
   chipText: { color: colors.text, fontSize: 13, fontWeight: '600' },
   chipTextOn: { color: colors.onAccent },
   selRow: { flexDirection: 'row', alignItems: 'center', gap: space.m, minHeight: 40 },
-  selFlag: { fontSize: 30 },
   selTitle: { color: colors.text, fontSize: 17, fontWeight: '700' },
   muted: { color: colors.muted, fontSize: 14 },
   period: { minWidth: 160 },

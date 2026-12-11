@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useMemo } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { openLogbook } from '@/components/FilterBar';
 import { HelpIcon } from '@/components/HelpIcon';
 import { Card, Empty, SectionTitle, Stat } from '@/components/ui';
 import { StatsDive, statsDives } from '@/db/database';
@@ -64,17 +65,17 @@ export default function StatsScreen() {
       </Card>
 
       <SectionTitle>{tr('Lata')}</SectionTitle>
-      <Bars items={s.years} />
+      <Bars items={s.years} onOpen={(i) => i.label !== '?' && openLogbook({ year: i.label })} />
 
       {s.countries.length ? (
         <>
           <SectionTitle right={<HelpIcon topic="world" />}>{tr('Kraje')}</SectionTitle>
-          <Bars items={s.countryBars} />
+          <Bars items={s.countryBars} onOpen={(_, n) => openLogbook({ country: s.countries[n].cc ?? s.countries[n].name })} />
         </>
       ) : null}
 
       <SectionTitle>{tr('Najczęstsze miejsca')}</SectionTitle>
-      {s.sites.length ? <Bars items={s.sites} /> : null}
+      {s.sites.length ? <Bars items={s.sites} onOpen={(i) => openLogbook({ site: i.label })} /> : null}
       {s.unassigned ? (
         <Text style={styles.hint}>{tr('{unassigned} nurk. bez przypisanego miejsca: kraje i miejsca liczą się po ich przypisaniu.', { unassigned: s.unassigned })}</Text>
       ) : null}
@@ -97,12 +98,12 @@ function Record({ label, dive, value }: { label: string; dive: StatsDive | null;
   );
 }
 
-function Bars({ items }: { items: Bar[] }) {
+function Bars({ items, onOpen }: { items: Bar[]; /** Tap a row: its dives in the Logbook. */ onOpen?: (item: Bar, index: number) => void }) {
   const max = Math.max(...items.map((i) => i.value), 1);
   return (
     <Card style={{ gap: space.s }}>
-      {items.map((i) => (
-        <View key={i.label}>
+      {items.map((i, n) => (
+        <Pressable key={i.label} onPress={onOpen ? () => onOpen(i, n) : undefined} disabled={!onOpen} style={({ pressed }) => pressed && { opacity: 0.6 }}>
           <View style={styles.barHead}>
             <Text style={styles.barLabel} numberOfLines={1}>
               {i.label}
@@ -115,7 +116,7 @@ function Bars({ items }: { items: Bar[] }) {
           <View style={styles.barTrack}>
             <View style={[styles.barFill, { width: `${(i.value / max) * 100}%` }]} />
           </View>
-        </View>
+        </Pressable>
       ))}
     </Card>
   );

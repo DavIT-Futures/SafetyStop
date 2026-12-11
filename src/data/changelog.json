@@ -1,6 +1,29 @@
 {
-  "current": "1.6.38",
+  "current": "1.6.39",
   "releases": [
+    {
+      "version": "1.6.39",
+      "date": "2026-12-11",
+      "kind": "update",
+      "title": "Klikalne kraje i statystyki na Starcie",
+      "features": [
+        "Start: stuknij kraj na liście, a od razu otworzy się Logbook z nurkowaniami z tego kraju",
+        "Klikalne są też inne elementy Startu: kafelki (najgłębsze nurkowanie, kraje, miejsca, dni), ostatni wyjazd (nurkowania z wyjazdu), ulubione miejsca (nurkowania w miejscu) i wynurzanie (nurkowania z alarmem, rekordy)",
+        "Mój świat: stuknięcie kraju na mapie otwiera jego nurkowania, a przy wybranym słupku miesiąca lub roku jest link „Pokaż nurkowania”",
+        "Statystyki: lata, kraje i najczęstsze miejsca prowadzą do przefiltrowanego Logbooka",
+        "Ustawiony filtr widać pod ikonką lejka i w liczniku „Pokazano X z Y”, a krzyżyk go czyści",
+        "Nowy filtr w Oznaczeniach: Alarmy wynurzania"
+      ],
+      "title_en": "Tappable countries and stats on Start",
+      "features_en": [
+        "Start: tap a country in the list to open the Logbook with dives from that country",
+        "Other Start items are tappable too: tiles (deepest dive, countries, sites, days), last trip (its dives), favourite sites (dives at the site) and ascent (dives with alarms, records)",
+        "My world: tapping a country on the map opens its dives, and a selected month or year bar has a “Show dives” link",
+        "Statistics: years, countries and most frequent sites lead to a filtered Logbook",
+        "The active filter shows on the funnel icon and in the “Showing X of Y” counter, and the cross clears it",
+        "New filter in Marks: Ascent alarms"
+      ]
+    },
     {
       "version": "1.6.38",
       "date": "2026-12-11",

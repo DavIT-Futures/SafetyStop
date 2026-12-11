@@ -51,7 +51,7 @@ export function helpChapters(): HelpChapter[] {
           tr('Zgraj nurkowania z zegarka w zakładce Zgraj albo zaimportuj całą historię z DiverLog+ (Więcej → Import nurkowań).'),
           tr('Po zgraniu stuknij każde nowe nurkowanie i wybierz miejsce. Najłatwiej, póki pamiętasz, gdzie było.'),
           tr('Zaloguj się przez Google (Więcej → Konto i chmura), żeby kopia logbooka codziennie trafiała na Twój Dysk.'),
-          tr('Na Starcie zobaczysz „Nie leć przed”, mapę krajów, statystyki i rzeczy do zrobienia.'),
+          tr('Na Starcie zobaczysz „Nie leć przed”, mapę krajów, statystyki i rzeczy do zrobienia. Stuknij kraj, kafelek, wyjazd albo miejsce, a Logbook pokaże pasujące nurkowania.'),
         ),
         p(tr('Ikonka ⓘ przy funkcji otwiera tę pomoc od razu na właściwym rozdziale.')),
       ],
@@ -106,7 +106,7 @@ export function helpChapters(): HelpChapter[] {
       blocks: [
         p(tr('Logbook to lista wszystkich nurkowań, od najnowszego. Stuknij nurkowanie, żeby zobaczyć profil, miejsce, notatki i zdjęcia.')),
         list(
-          tr('Ikonka lejka nad listą otwiera okienko ze wszystkimi filtrami: Oznaczenia (Ulubione, Do poprawy, Bez GPS), Kraj, Rok i Zegarek. Liczba na ikonce mówi, ile filtrów jest włączonych, a licznik „Pokazano X z Y”, ile nurkowań je spełnia. Krzyżyk obok licznika czyści filtry.'),
+          tr('Ikonka lejka nad listą otwiera okienko ze wszystkimi filtrami: Oznaczenia (Ulubione, Do poprawy, Bez GPS, Alarmy wynurzania), Kraj, Rok i Zegarek. Filtry ustawia też stuknięcie kraju, roku, wyjazdu albo miejsca na Starcie i w statystykach. Liczba na ikonce mówi, ile filtrów jest włączonych, a licznik „Pokazano X z Y”, ile nurkowań je spełnia. Krzyżyk obok licznika czyści filtry.'),
           tr('Filtr „Bez GPS” pokazuje nurkowania bez pozycji, a „Uzupełnij GPS” prowadzi do narzędzi, które ją znajdą.'),
           tr('„Inne zegarki” to nurkowania z komputerów innych niż Twój główny, np. partnera albo wypożyczonego. Przełącznikiem je pokazujesz albo ukrywasz.'),
           tr('Ikona dokumentu w nagłówku tworzy logbook w PDF.'),
@@ -314,7 +314,7 @@ export function helpChapters(): HelpChapter[] {
       blocks: [
         p(tr('Mój świat to mapa krajów, w których nurkowałeś, z punktami nurkowań, liczbą kontynentów i wykresami: nurkowania w czasie, głębokość, długość i temperatura wody.')),
         list(
-          tr('Stuknij kraj albo punkt na mapie, żeby zobaczyć szczegóły, a słupek wykresu, żeby zobaczyć liczbę.'),
+          tr('Stuknij kraj na mapie albo na liście na Starcie, a Logbook pokaże jego nurkowania. Stuknij punkt, żeby zobaczyć szczegóły, a słupek wykresu, żeby zobaczyć liczbę i przejść do nurkowań z tego miesiąca lub roku.'),
           tr('Kraj liczy się z miejsca albo z GPS nurkowania. Nurkowania bez miejsca przypisz w Logbooku.'),
           tr('Mapa na Starcie otwiera pełną mapę nurkowań, z której przejdziesz do każdego nurkowania.'),
           tr('Statystyki: rekordy (najgłębsze, najdłuższe, najzimniejsze), wynurzanie, lata, kraje i najczęstsze miejsca.'),

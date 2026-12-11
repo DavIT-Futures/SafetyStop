@@ -1,16 +1,16 @@
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { memo, useMemo, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
-import { chipStyles, countOptions, FilterBar, FilterDef } from '@/components/FilterBar';
+import { chipStyles, countOptions, DIVE_FILTER_KEYS, FilterBar, FilterDef } from '@/components/FilterBar';
 import { Badge, Button, Empty } from '@/components/ui';
 import { DiveSummary, getVisibility, listDeviceCounts, listDives, setShowOtherComputers, updateDive } from '@/db/database';
 import { useQuery } from '@/db/store';
 import { countDuplicates } from '@/dive/duplicates';
 import { diveCountry, flag } from '@/dive/stats';
-import { formatDate, formatMinutes, formatTime } from '@/dive/summary';
+import { formatDate, formatMinutes, formatTime, MONTHS } from '@/dive/summary';
 import { confirmTrash } from '@/dive/restore';
 import { thumbPath } from '@/dive/thumb';
 import { colors, space } from '@/theme';
@@ -27,6 +27,13 @@ export default function LogbookScreen() {
   const visibility = useQuery(getVisibility);
   const showingOthers = !!visibility.data?.showOthers;
   const [filter, setFilter] = useState<Record<string, string | undefined>>({});
+  // Filters set from another screen (tap a country, year, site… on Start): applied once per tap.
+  const params = useLocalSearchParams<Record<string, string>>();
+  const [appliedAt, setAppliedAt] = useState<string | undefined>();
+  if (params.t && params.t !== appliedAt) {
+    setAppliedAt(params.t);
+    setFilter(Object.fromEntries(DIVE_FILTER_KEYS.map((k) => [k, params[k] || undefined])));
+  }
 
   // Values of each filter with their dive counts.
   const deviceLabels = useMemo(() => new Map((devices.data ?? []).map((d) => [d.id, d.label])), [devices.data]);
@@ -37,6 +44,8 @@ export default function LogbookScreen() {
         return c ? { key: c.cc ?? c.name, label: `${flag(c.cc)} ${c.name}` } : null;
       },
       year: (d: DiveSummary) => (d.datetime ? { key: d.datetime.slice(0, 4), label: d.datetime.slice(0, 4) } : null),
+      month: (d: DiveSummary) => (d.datetime ? { key: d.datetime.slice(0, 7), label: `${MONTHS[Number(d.datetime.slice(5, 7)) - 1]} ${d.datetime.slice(0, 4)}` } : null),
+      site: (d: DiveSummary) => (d.siteName ? { key: d.siteName, label: d.siteName } : null),
       device: (d: DiveSummary) => (d.deviceId !== null ? { key: String(d.deviceId), label: deviceLabels.get(d.deviceId) ?? '?' } : null),
     }),
     [deviceLabels],
@@ -48,18 +57,26 @@ export default function LogbookScreen() {
       { key: 'favorite', label: tr('Ulubione'), icon: 'heart', color: colors.error, count: count(MARKS.favorite) },
       { key: 'fix', label: tr('Do poprawy'), icon: 'flag', color: colors.warning, count: count(MARKS.fix) },
       { key: 'nogps', label: tr('Bez GPS'), icon: 'navigate-outline', color: colors.warning, count: count(MARKS.nogps) },
+      { key: 'alarm', label: tr('Alarmy wynurzania'), icon: 'warning-outline', color: colors.dive, count: count(MARKS.alarm) },
     ];
+    // Filters that only come from other screens: shown in the bar only while set.
+    const only = (key: string, label: string, icon: FilterDef['icon'], optionLabel: string, fits: (d: DiveSummary) => boolean): FilterDef[] =>
+      filter[key] ? [{ key, label, icon, options: [{ key: filter[key]!, label: optionLabel, count: count(fits) }], total: all.length }] : [];
+    const period = filter.period?.split('~');
     return [
-      { key: 'mark', label: tr('Oznaczenia'), icon: 'heart-outline', options: marks.filter((o) => o.count > 0 || o.key !== 'nogps'), total: all.length, always: true },
+      { key: 'mark', label: tr('Oznaczenia'), icon: 'heart-outline', options: marks.filter((o) => o.count > 0 || (o.key !== 'nogps' && o.key !== 'alarm') || o.key === filter.mark), total: all.length, always: true },
       { key: 'country', label: tr('Kraj'), icon: 'flag-outline', options: countOptions(all, valueOf.country), total: all.length },
       { key: 'year', label: tr('Rok'), icon: 'calendar-outline', options: countOptions(all, valueOf.year, true), total: all.length },
+      ...only('month', tr('Miesiąc'), 'calendar-outline', filter.month ? `${MONTHS[Number(filter.month.slice(5, 7)) - 1]} ${filter.month.slice(0, 4)}` : '', (d) => valueOf.month(d)?.key === filter.month),
+      ...only('period', tr('Wyjazd'), 'airplane-outline', period ? `${formatDate(period[0])} – ${formatDate(period[1])}` : '', (d) => inPeriod(d, filter.period)),
+      ...only('site', tr('Miejsce'), 'location-outline', filter.site ?? '', (d) => d.siteName === filter.site),
       { key: 'device', label: tr('Zegarek'), icon: 'watch-outline', options: countOptions(all, valueOf.device), total: all.length },
     ];
-  }, [dives.data, valueOf]);
+  }, [dives.data, valueOf, filter]);
   const shown = useMemo(
     () =>
       (dives.data ?? []).filter(
-        (d) => FILTER_KEYS.every((k) => !filter[k] || valueOf[k](d)?.key === filter[k]) && (!filter.mark || MARKS[filter.mark as MarkKey]?.(d) !== false),
+        (d) => FILTER_KEYS.every((k) => !filter[k] || valueOf[k](d)?.key === filter[k]) && (!filter.mark || MARKS[filter.mark as MarkKey]?.(d) !== false) && inPeriod(d, filter.period),
       ),
     [dives.data, filter, valueOf],
   );
@@ -124,14 +141,23 @@ export default function LogbookScreen() {
   );
 }
 
-type FilterKey = 'country' | 'year' | 'device';
-const FILTER_KEYS: FilterKey[] = ['country', 'year', 'device'];
+type FilterKey = 'country' | 'year' | 'month' | 'site' | 'device';
+const FILTER_KEYS: FilterKey[] = ['country', 'year', 'month', 'site', 'device'];
+
+/** Period filter „YYYY-MM-DD~YYYY-MM-DD” (a trip from Start); no period = every dive fits. */
+function inPeriod(d: DiveSummary, period: string | undefined): boolean {
+  if (!period) return true;
+  const [from, to] = period.split('~');
+  const day = d.datetime?.slice(0, 10);
+  return !!day && day >= from && day <= to;
+}
 
 /** „Oznaczenia” filter: marks set by hand and dives without a position. */
 const MARKS = {
   favorite: (d: DiveSummary) => d.favorite,
   fix: (d: DiveSummary) => d.needsFix,
   nogps: (d: DiveSummary) => !d.hasGps,
+  alarm: (d: DiveSummary) => d.ascentWarnings + d.fastAscents > 0,
 };
 type MarkKey = keyof typeof MARKS;
 

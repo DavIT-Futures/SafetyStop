@@ -1,7 +1,9 @@
 import { useState } from 'react';
-import { LayoutChangeEvent, StyleSheet, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { LayoutChangeEvent, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { G, Line, Path, Rect, Text as SvgText } from 'react-native-svg';
 
+import { tr } from '@/i18n';
 import { colors } from '@/theme';
 
 export type ChartBar = { key: string; label: string; value: number; detail?: string };
@@ -23,7 +25,7 @@ function barPath(x: number, w: number, top: number, base: number) {
  * and the value only on the tallest and the tapped bar. Tapping a bar shows
  * its details above the chart.
  */
-export function BarChart({ bars, unit, summary }: { bars: ChartBar[]; unit: (n: number) => string; summary?: string }) {
+export function BarChart({ bars, unit, summary, onOpen }: { bars: ChartBar[]; unit: (n: number) => string; summary?: string; /** Tapped bar gets a „Pokaż nurkowania” link. */ onOpen?: (bar: ChartBar) => void }) {
   const [width, setWidth] = useState(0);
   const [selected, setSelected] = useState<string | null>(null);
   const max = Math.max(1, ...bars.map((b) => b.value));
@@ -40,9 +42,17 @@ export function BarChart({ bars, unit, summary }: { bars: ChartBar[]; unit: (n: 
 
   return (
     <View>
-      <Text style={styles.readout} numberOfLines={1}>
-        {sel ? `${sel.label}: ${unit(sel.value)}${sel.detail ? ` · ${sel.detail}` : ''}` : (summary ?? ' ')}
-      </Text>
+      <View style={styles.head}>
+        <Text style={[styles.readout, { flex: 1 }]} numberOfLines={1}>
+          {sel ? `${sel.label}: ${unit(sel.value)}${sel.detail ? ` · ${sel.detail}` : ''}` : (summary ?? ' ')}
+        </Text>
+        {sel && onOpen && sel.value > 0 ? (
+          <Pressable onPress={() => onOpen(sel)} hitSlop={8} style={styles.open}>
+            <Text style={styles.openText}>{tr('Pokaż nurkowania')}</Text>
+            <Ionicons name="chevron-forward" size={14} color={colors.accent} />
+          </Pressable>
+        ) : null}
+      </View>
       <View onLayout={onLayout} accessible accessibilityLabel={bars.map((b) => `${b.label}: ${unit(b.value)}`).join(', ')}>
         {width > 0 ? (
           <Svg width={width} height={base + BOTTOM}>
@@ -80,5 +90,8 @@ export function BarChart({ bars, unit, summary }: { bars: ChartBar[]; unit: (n: 
 }
 
 const styles = StyleSheet.create({
-  readout: { color: colors.muted, fontSize: 13, fontWeight: '600', marginBottom: 4, minHeight: 18 },
+  head: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 },
+  readout: { color: colors.muted, fontSize: 13, fontWeight: '600', minHeight: 18 },
+  open: { flexDirection: 'row', alignItems: 'center', gap: 2 },
+  openText: { color: colors.accent, fontSize: 13, fontWeight: '700' },
 });

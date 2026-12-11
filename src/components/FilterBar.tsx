@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -9,6 +10,17 @@ import { colors, space } from '@/theme';
 import { plural, tr } from '@/i18n';
 
 export { countOptions } from '@/dive/filters';
+
+/** Logbook filters that can be set from other screens (Start, Mój świat, statistics). */
+export const DIVE_FILTER_KEYS = ['country', 'year', 'month', 'period', 'site', 'device', 'mark'] as const;
+export type DiveFilter = Partial<Record<(typeof DIVE_FILTER_KEYS)[number], string>>;
+
+/** Opens the Logbook with exactly these filters (others cleared); the user sees them in the filter bar and can clear them. */
+export function openLogbook(filter: DiveFilter) {
+  const params: Record<string, string> = { t: String(Date.now()) };
+  for (const k of DIVE_FILTER_KEYS) params[k] = filter[k] ?? '';
+  router.navigate({ pathname: '/logbook', params });
+}
 
 export type FilterDef = {
   key: string;

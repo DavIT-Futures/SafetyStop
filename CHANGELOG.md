@@ -7,6 +7,17 @@ https://davit-futures.github.io/SafetyStop/#wersje
 
 Numeracja: `1.1.x` = build APK 1.1.0 + aktualizacje w tle (x). Pierwsze buildy miały domyślny numer 1.0.0 z szablonu, dlatego 0.2.0 jest późniejsza.
 
+## 1.6.39 — Klikalne kraje i statystyki na Starcie
+
+_2026-12-11 · aktualizacja w tle_
+
+- Start: stuknij kraj na liście, a od razu otworzy się Logbook z nurkowaniami z tego kraju
+- Klikalne są też inne elementy Startu: kafelki (najgłębsze nurkowanie, kraje, miejsca, dni), ostatni wyjazd (nurkowania z wyjazdu), ulubione miejsca (nurkowania w miejscu) i wynurzanie (nurkowania z alarmem, rekordy)
+- Mój świat: stuknięcie kraju na mapie otwiera jego nurkowania, a przy wybranym słupku miesiąca lub roku jest link „Pokaż nurkowania”
+- Statystyki: lata, kraje i najczęstsze miejsca prowadzą do przefiltrowanego Logbooka
+- Ustawiony filtr widać pod ikonką lejka i w liczniku „Pokazano X z Y”, a krzyżyk go czyści
+- Nowy filtr w Oznaczeniach: Alarmy wynurzania
+
 ## 1.6.38 — Serduszko na liście nurkowań
 
 _2026-12-11 · aktualizacja w tle_

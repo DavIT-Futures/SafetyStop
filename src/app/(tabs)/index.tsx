@@ -4,6 +4,7 @@ import { ComponentProps, useMemo, useState } from 'react';
 import * as Haptics from 'expo-haptics';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { openLogbook } from '@/components/FilterBar';
 import { HelpIcon } from '@/components/HelpIcon';
 import { NoFlyCard } from '@/components/NoFlyCard';
 import { WorldMap } from '@/components/WorldMap';
@@ -88,7 +89,12 @@ function WorldSection({ s, world }: { s: Stats; world: ReturnType<typeof worldSt
           <SectionTitle>{tr('Kraje')}</SectionTitle>
           <View style={styles.countries}>
             {countries.map((c) => (
-              <View key={c.cc ?? c.name} style={styles.country}>
+              <Pressable
+                key={c.cc ?? c.name}
+                style={({ pressed }) => [styles.country, pressed && { opacity: 0.7 }]}
+                onPress={() => openLogbook({ country: c.cc ?? c.name })}
+                accessibilityLabel={tr('Nurkowania: {name}', { name: c.name })}
+              >
                 <Text style={styles.flag}>{flag(c.cc)}</Text>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.countryName} numberOfLines={1}>
@@ -99,7 +105,8 @@ function WorldSection({ s, world }: { s: Stats; world: ReturnType<typeof worldSt
                     {c.sites ? ` · ${c.sites} ${plural(c.sites, 'miejsce', 'miejsca', 'miejsc')}` : ''}
                   </Text>
                 </View>
-              </View>
+                <Ionicons name="chevron-forward" size={14} color={colors.muted} />
+              </Pressable>
             ))}
           </View>
           {s.countries.length > 8 ? (
@@ -126,17 +133,17 @@ function Dashboard({ s }: { s: Stats }) {
         <Text style={styles.heroNumber}>{s.total}</Text>
         <Text style={styles.heroLabel}>{tr('{plural} · {hours} pod wodą', { plural: plural(s.total, 'nurkowanie', 'nurkowania', 'nurkowań'), hours: formatHours(s.totalSec) })}</Text>
         <View style={styles.tiles}>
-          <Tile icon="arrow-down" value={s.maxDepth?.toFixed(1) ?? '–'} unit="m" label={tr('maks.')} />
-          <Tile icon="flag-outline" value={String(s.countries.filter((c) => c.cc).length || s.countries.length)} label={plural(s.countries.length, 'kraj', 'kraje', 'krajów')} />
-          <Tile icon="location-outline" value={String(s.siteCount)} label={plural(s.siteCount, 'miejsce', 'miejsca', 'miejsc')} />
-          <Tile icon="calendar-outline" value={String(s.days)} label={plural(s.days, 'dzień', 'dni', 'dni')} />
+          <Tile icon="arrow-down" value={s.maxDepth?.toFixed(1) ?? '–'} unit="m" label={tr('maks.')} onPress={s.deepest ? () => router.push(`/dive/${s.deepest!.id}`) : undefined} />
+          <Tile icon="flag-outline" value={String(s.countries.filter((c) => c.cc).length || s.countries.length)} label={plural(s.countries.length, 'kraj', 'kraje', 'krajów')} onPress={() => router.push('/world')} />
+          <Tile icon="location-outline" value={String(s.siteCount)} label={plural(s.siteCount, 'miejsce', 'miejsca', 'miejsc')} onPress={() => router.navigate('/sites')} />
+          <Tile icon="calendar-outline" value={String(s.days)} label={plural(s.days, 'dzień', 'dni', 'dni')} onPress={() => openLogbook({})} />
         </View>
       </Card>
 
       {trip && trip.dives > 1 ? (
         <>
           <SectionTitle>{trip.recent ? tr('Ten wyjazd') : tr('Ostatni wyjazd')}</SectionTitle>
-          <Card onPress={() => router.push('/logbook')}>
+          <Card onPress={() => openLogbook({ period: `${trip.from.slice(0, 10)}~${trip.to.slice(0, 10)}` })}>
             <Text style={styles.tripTitle}>
               {trip.countries.length ? trip.countries.join(', ') : tr('Nurkowania')}
             </Text>
@@ -181,13 +188,14 @@ function Dashboard({ s }: { s: Stats }) {
           <SectionTitle>{tr('Ulubione miejsca')}</SectionTitle>
           <Card style={{ gap: space.s }}>
             {s.sites.slice(0, 5).map((site, i) => (
-              <View key={site.label} style={styles.siteRow}>
+              <Pressable key={site.label} style={({ pressed }) => [styles.siteRow, pressed && { opacity: 0.7 }]} onPress={() => openLogbook({ site: site.label })} hitSlop={4}>
                 <Text style={styles.rank}>{i + 1}</Text>
                 <Text style={styles.siteName} numberOfLines={1}>
                   {site.label}
                 </Text>
                 <Text style={styles.siteCount}>{site.value}×</Text>
-              </View>
+                <Ionicons name="chevron-forward" size={14} color={colors.muted} />
+              </Pressable>
             ))}
           </Card>
         </>
@@ -200,14 +208,16 @@ function Dashboard({ s }: { s: Stats }) {
             value={`${Math.round((s.withAlarm / s.total) * 100)}%`}
             label={tr('z alarmem')}
             tone={s.withAlarm ? colors.dive : colors.accent}
+            onPress={s.withAlarm ? () => openLogbook({ mark: 'alarm' }) : undefined}
           />
           <Tile
             value={`${s.last10Fast}/${s.last10Count}`}
             label={tr('ostatnie z problemem')}
             tone={s.last10Fast ? colors.dive : colors.accent}
+            onPress={s.last10Fast ? () => openLogbook({ mark: 'alarm' }) : undefined}
           />
-          {s.deepest ? <Tile value={s.deepest.maxDepth?.toFixed(1) ?? '–'} unit="m" label={tr('rekord głęb.')} /> : null}
-          {s.longest ? <Tile value={formatMinutes(s.longest.durationSec)} unit="min" label={tr('najdłuższe')} /> : null}
+          {s.deepest ? <Tile value={s.deepest.maxDepth?.toFixed(1) ?? '–'} unit="m" label={tr('rekord głęb.')} onPress={() => router.push(`/dive/${s.deepest!.id}`)} /> : null}
+          {s.longest ? <Tile value={formatMinutes(s.longest.durationSec)} unit="min" label={tr('najdłuższe')} onPress={() => router.push(`/dive/${s.longest!.id}`)} /> : null}
         </View>
         <Text style={[styles.muted, { marginTop: space.s }]}>{tr('Fioletowe to zdarzenia z nurkowania (alarmy, za szybkie wynurzanie): informacja, nie coś do naprawy.')}</Text>
       </Card>
@@ -279,15 +289,18 @@ function Tile({
   unit,
   label,
   tone,
+  onPress,
 }: {
   icon?: ComponentProps<typeof Ionicons>['name'];
   value: string;
   unit?: string;
   label: string;
   tone?: string;
+  /** Tile leads to the dives behind the number. */
+  onPress?: () => void;
 }) {
   return (
-    <View style={styles.tile}>
+    <Pressable style={({ pressed }) => [styles.tile, pressed && onPress && { opacity: 0.7 }]} onPress={onPress} disabled={!onPress} hitSlop={2}>
       <View style={styles.tileTop}>
         {icon ? <Ionicons name={icon} size={14} color={colors.muted} /> : null}
         <Text style={[styles.tileValue, tone ? { color: tone } : null]} numberOfLines={1} adjustsFontSizeToFit>
@@ -298,7 +311,7 @@ function Tile({
       <Text style={styles.tileLabel} numberOfLines={1}>
         {label}
       </Text>
-    </View>
+    </Pressable>
   );
 }
 

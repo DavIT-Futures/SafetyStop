@@ -35,13 +35,19 @@ export function diveCountry(d: StatsDive): { cc: string | null; name: string } |
 const DAY = 86400000;
 const dayOf = (iso: string) => Date.parse(iso.slice(0, 10) + 'T00:00:00Z');
 
-/** Latest trip: dive days with gaps of at most 3 days, ending at the newest dive. */
-export function latestTrip(dives: StatsDive[]): Trip | null {
-  const dated = dives.filter((d): d is StatsDive & { datetime: string } => !!d.datetime);
-  if (!dated.length) return null;
+/** Dives of the latest trip: dive days with gaps of at most 3 days, ending at the newest dive (input oldest first). */
+export function latestTripDives<D extends { datetime: string | null }>(dives: D[]): (D & { datetime: string })[] {
+  const dated = dives.filter((d): d is D & { datetime: string } => !!d.datetime);
+  if (!dated.length) return [];
   let start = dated.length - 1;
   while (start > 0 && dayOf(dated[start].datetime) - dayOf(dated[start - 1].datetime) <= 3 * DAY) start--;
-  const trip = dated.slice(start);
+  return dated.slice(start);
+}
+
+/** Latest trip: dive days with gaps of at most 3 days, ending at the newest dive. */
+export function latestTrip(dives: StatsDive[]): Trip | null {
+  const trip = latestTripDives(dives);
+  if (!trip.length) return null;
   const countries = [...new Set(trip.map((d) => diveCountry(d)?.name).filter((x): x is string => !!x))];
   const depths = trip.map((d) => d.maxDepth).filter((x): x is number => x !== null);
   return {

@@ -1,6 +1,22 @@
 {
-  "current": "1.6.45",
+  "current": "1.6.46",
   "releases": [
+    {
+      "version": "1.6.46",
+      "date": "2026-12-11",
+      "kind": "update",
+      "title": "Jedna lista podpowiedzi i filtr wyjazdu",
+      "features": [
+        "Podpowiedzi przy wyborze miejsca to jedna lista bez podziału na sekcje, a skąd jest miejsce, widać po ikonce",
+        "Nowy filtr w Miejscach pod lejkiem: Wyjazd → Obecny wyjazd (miejsca z ostatniego wyjazdu), także na ekranie wyboru miejsca"
+      ],
+      "title_en": "One list of hints and a trip filter",
+      "features_en": [
+        "Hints when choosing a site are one list without sections; the icon shows where a site comes from",
+        "New filter in Sites under the funnel: Trip → Current trip (sites of the latest trip), also on the choose-site screen"
+      ],
+      "commits": []
+    },
     {
       "version": "1.6.45",
       "date": "2026-12-11",

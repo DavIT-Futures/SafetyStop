@@ -193,7 +193,7 @@ export function helpChapters(): HelpChapter[] {
         p(tr('Zakładka Miejsca ma dwa widoki. Moje to wszystkie miejsca w Twoim logbooku: z nurkowaniami, dodane ręcznie, z bazy świata i od znajomych. Wszystkie to baza miejsc świata (działa bez internetu), miejsca od użytkowników i wyszukiwanie w internecie.')),
         list(
           tr('Lista albo Mapa: OpenStreetMap albo zdjęcia satelitarne, z Twoją pozycją.'),
-          tr('Filtry są pod ikonką lejka: Kraj i Stan w Moich, Kraj i Rodzaj we Wszystkich. Liczba na ikonce mówi, ile filtrów jest włączonych.'),
+          tr('Filtry są pod ikonką lejka: Wyjazd (Obecny wyjazd: miejsca z ostatniego wyjazdu, czyli nurkowań z przerwami najwyżej 3 dni, kończąc na ostatnim), Kraj i Stan w Moich, Kraj i Rodzaj we Wszystkich. Liczba na ikonce mówi, ile filtrów jest włączonych.'),
           tr('Przycisk + dodaje własne miejsce: z GPS telefonu („Tu jestem”), wskazane na mapie albo znalezione po nazwie.'),
           tr('Nie ma miejsca w bazie? Wyszukaj je w internecie (OpenStreetMap). Takie wyniki nie są sprawdzone jako miejsca nurkowe.'),
           tr('Nurkowania z GPS bez przypisanego miejsca są na mapie małymi kropkami.'),
@@ -210,7 +210,7 @@ export function helpChapters(): HelpChapter[] {
         h(tr('Wybór miejsca')),
         list(
           tr('Stuknij „Gdzie to było?” na nurkowaniu: otworzy się ekran Miejsc z filtrami, listą i mapą. Wybierz miejsce z Moich albo Wszystkich (baza świata), albo dodaj nowe przyciskiem +.'),
-          tr('Na górze listy są zawsze podpowiedzi: z nazwy nurkowania (słowo z nazwą kraju po polsku lub angielsku, też odmienione, np. „w Egipcie”, zawęża do tego kraju, reszta jest dopasowana do nazw miejsc), z okolicy GPS nurkowania i z innych nurkowań z tego wyjazdu. Szukają tam, gdzie wyszukiwarka: w Moich (też z grup), w miejscach od użytkowników i w bazie świata. To tylko podpowiedzi: nic nie zapisze się, póki nie stukniesz.'),
+          tr('Na górze listy są zawsze „Podpowiedzi”, jedna lista: najpierw z nazwy nurkowania (słowo z nazwą kraju po polsku lub angielsku, też odmienione, np. „w Egipcie”, zawęża do tego kraju, reszta jest dopasowana do nazw miejsc), potem z okolicy GPS nurkowania i z innych nurkowań z tego wyjazdu. Szukają tam, gdzie wyszukiwarka: w Moich (też z grup), w miejscach od użytkowników i w bazie świata; skąd jest miejsce, widać po ikonce. To tylko podpowiedzi: nic nie zapisze się, póki nie stukniesz.'),
           tr('Jeśli GPS nurkowania jest ponad 10 km od miejsca, aplikacja zapyta, czy ustawić GPS miejsca.'),
           tr('Innym nurkowaniom z tego samego dnia bez miejsca ustawisz je jednym stuknięciem.'),
           tr('„GPS w innym kraju” znaczy, że pozycja nie pasuje do kraju miejsca. Wybierz miejsce z bazy, a nurkowanie dostanie jego GPS.'),

@@ -13,11 +13,11 @@ import { allCatalogSites, catalogById, catalogInfo, CatalogSite, countryName, ne
 import { suggestFromName } from '@/data/suggest';
 import { searchWeb, WEB_ATTRIBUTION, WebPlace } from '@/data/web';
 import { assignDiveSite } from '@/components/assignSite';
-import { adoptCatalogSite, getDive, getMeta, listDivePoints, listSites, setMeta, Site, tripSiteIds } from '@/db/database';
+import { adoptCatalogSite, getDive, getMeta, listDivePoints, listSites, setMeta, Site, statsDives, tripSiteIds } from '@/db/database';
 import { useQuery } from '@/db/store';
 import { distanceKm } from '@/dive/analysis';
 import { gpsCountry, regionCountry } from '@/dive/place';
-import { flag } from '@/dive/stats';
+import { flag, latestTripDives } from '@/dive/stats';
 import { formatDate } from '@/dive/summary';
 import { formatDistance, getPosition, Position } from '@/location';
 import { colors, space } from '@/theme';
@@ -167,15 +167,24 @@ export function SitesBrowser({ pickFor, initialQuery }: { pickFor?: number; init
     () => (scope === 'all' ? countOptions(allCatalogSites().filter((c) => !filter.country || c.cc === filter.country), (c) => (c.type ? { key: c.type, label: typeLabel(c.type) ?? c.type } : null)) : []),
     [scope, filter.country],
   );
+  // „Obecny wyjazd”: sites of the latest trip (dive days with gaps of at most 3 days, ending at the newest dive).
+  const allDives = useQuery(statsDives);
+  const tripSites = useMemo(() => new Set(latestTripDives(allDives.data ?? []).map((x) => x.siteId).filter((x): x is number => x !== null)), [allDives.data]);
+  const tripFilter = useMemo(
+    (): FilterDef => ({ key: 'trip', label: tr('Wyjazd'), icon: 'airplane-outline', options: tripSites.size ? [{ key: 'current', label: tr('Obecny wyjazd'), count: tripSites.size }] : [], total: sites.data?.length ?? 0, always: true }),
+    [tripSites, sites.data],
+  );
   const filters = useMemo((): FilterDef[] => {
     const mine = sites.data ?? [];
     if (scope === 'all') {
       return [
+        tripFilter,
         { key: 'country', label: tr('Kraj'), icon: 'flag-outline', options: catalogCountries, total: catalogInfo().count },
         { key: 'type', label: tr('Rodzaj'), icon: 'shapes-outline', options: catalogTypes, total: catalogTypes.reduce((n, o) => n + o.count, 0) },
       ];
     }
     return [
+      tripFilter,
       {
         key: 'country',
         label: tr('Kraj'),
@@ -198,15 +207,16 @@ export function SitesBrowser({ pickFor, initialQuery }: { pickFor?: number; init
         total: mine.length,
       },
     ];
-  }, [scope, sites.data, catalogCountries, catalogTypes]);
+  }, [scope, sites.data, catalogCountries, catalogTypes, tripFilter]);
   const changeScope = (v: Scope) => {
     // The second filter differs between the lists; the country stays.
-    setFilter((f) => ({ country: f.country }));
+    setFilter((f) => ({ country: f.country, trip: f.trip }));
     setScope(v);
   };
   const mySitesShown = useMemo(() => {
     const all = sites.data ?? [];
     return all.filter((x) => {
+      if (filter.trip && !tripSites.has(x.id)) return false;
       if (filter.country && siteCountry(x) !== filter.country) return false;
       if (scope === 'mine' && filter.state) {
         if (filter.state === 'dives' && x.diveCount === 0) return false;
@@ -216,8 +226,8 @@ export function SitesBrowser({ pickFor, initialQuery }: { pickFor?: number; init
       if (scope === 'all' && filter.type && (!x.catalogId || catalogById(x.catalogId)?.type !== filter.type)) return false;
       return true;
     });
-  }, [sites.data, filter, scope]);
-  const filtering = scope === 'all' ? !!(filter.country || filter.type) : !!(filter.country || filter.state);
+  }, [sites.data, filter, scope, tripSites]);
+  const filtering = scope === 'all' ? !!(filter.country || filter.type || filter.trip) : !!(filter.country || filter.state || filter.trip);
 
   const items = useMemo((): ListItem[] => {
     const all = mySitesShown;
@@ -252,6 +262,8 @@ export function SitesBrowser({ pickFor, initialQuery }: { pickFor?: number; init
       return out;
     }
 
+    // Only my sites were on the trip: the world and users' sites are not filtered by it.
+    if (filter.trip) return mine.length ? mine.map(mineItem) : [{ kind: 'none', key: 'n-filter', text: tr('Żadne miejsce nie pasuje do filtrów.') }];
     const adopted = new Set(all.map((s) => s.catalogId).filter(Boolean));
     const own = new Set(all.map((s) => s.communityId).filter(Boolean));
     const others = (community.data ?? []).filter((c) => !adopted.has(`u:${c.id}`) && !own.has(c.id) && !filter.type && (!filter.country || c.cc === filter.country));
@@ -347,24 +359,14 @@ export function SitesBrowser({ pickFor, initialQuery }: { pickFor?: number; init
       seenCatalog.add(`u:${e.id}`);
       return { kind: 'community', key, entry: e, km };
     };
+    // One list: the icon of each row says where it comes from (mine, world database, other users).
     const out: ListItem[] = [];
-    const group = (title: string, rows: (ListItem | null)[], note?: string) => {
-      const ok = rows.filter((r): r is ListItem => r !== null).slice(0, 5);
-      if (!ok.length) return;
-      out.push({ kind: 'header', key: `h-hint-${out.length}`, title });
-      if (note) out.push({ kind: 'none', key: `n-hint-${out.length}`, text: note });
-      out.push(...ok);
-    };
+    const group = (rows: (ListItem | null)[]) => out.push(...rows.filter((r): r is ListItem => r !== null).slice(0, 5));
 
     const name = (d.siteName ?? d.notes?.split('\n')[0] ?? '').trim();
     if (name.length >= 3) {
       const r = suggestFromName(name, [d.siteRegion, d.siteCountry].filter(Boolean).join(' '), mine, siteCountry, { skipSiteId: d.siteId, limit: 8, community: community.data ?? [] });
-      const country = r.cc ? `${flag(r.cc)} ${countryName(r.cc) ?? r.cc}` : null;
-      group(
-        tr('Podpowiedzi z nazwy'),
-        r.items.map((i) => (i.kind === 'mine' ? mineRow(i.site, `s${i.key}`) : i.kind === 'community' ? communityRow(i.entry, `s${i.key}`) : catalogRow(i.entry, `s${i.key}`))),
-        country ? tr('Na podstawie „{name}”, kraj: {country}.', { name, country }) : tr('Na podstawie „{name}”.', { name }),
-      );
+      group(r.items.map((i) => (i.kind === 'mine' ? mineRow(i.site, `s${i.key}`) : i.kind === 'community' ? communityRow(i.entry, `s${i.key}`) : catalogRow(i.entry, `s${i.key}`))));
     }
 
     const gps = divePos ?? (d.siteLat !== null && d.siteLon !== null ? { lat: d.siteLat, lon: d.siteLon } : null);
@@ -374,14 +376,15 @@ export function SitesBrowser({ pickFor, initialQuery }: { pickFor?: number; init
         ...(community.data ?? []).map((c) => ({ c, km: distanceKm(gps, { lat: c.lat, lon: c.lon }) })).filter((m) => m.km <= 15).map((m) => ({ km: m.km, row: () => communityRow(m.c, `sgu${m.c.id}`, m.km) })),
         ...nearestCatalog(gps, 8, 15).map((m) => ({ km: m.km, row: () => catalogRow(m.item, `sgc${m.item.id}`, m.km) })),
       ].sort((a, b) => a.km - b.km);
-      group(tr('Podpowiedzi: w pobliżu GPS nurkowania'), near.map((n) => n.row()));
+      group(near.map((n) => n.row()));
     }
 
     const byId = new Map(mine.map((x) => [x.id, x]));
-    group(tr('Podpowiedzi: z tego wyjazdu'), (trip.data ?? []).map((id) => byId.get(id)).filter((x): x is Site => !!x).map((x) => mineRow(x, `st${x.id}`)));
+    group((trip.data ?? []).map((id) => byId.get(id)).filter((x): x is Site => !!x).map((x) => mineRow(x, `st${x.id}`)));
 
-    if (!out.length) {
-      out.push({ kind: 'header', key: 'h-hint-none', title: tr('Podpowiedzi') });
+    out.splice(10);
+    out.unshift({ kind: 'header', key: 'h-hint', title: tr('Podpowiedzi') });
+    if (out.length === 1) {
       out.push({
         kind: 'none',
         key: 'n-hint-none',

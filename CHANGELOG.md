@@ -7,6 +7,13 @@ https://davit-futures.github.io/SafetyStop/#wersje
 
 Numeracja: `1.1.x` = build APK 1.1.0 + aktualizacje w tle (x). Pierwsze buildy miały domyślny numer 1.0.0 z szablonu, dlatego 0.2.0 jest późniejsza.
 
+## 1.6.46 — Jedna lista podpowiedzi i filtr wyjazdu
+
+_2026-12-11 · aktualizacja w tle_
+
+- Podpowiedzi przy wyborze miejsca to jedna lista bez podziału na sekcje, a skąd jest miejsce, widać po ikonce
+- Nowy filtr w Miejscach pod lejkiem: Wyjazd → Obecny wyjazd (miejsca z ostatniego wyjazdu), także na ekranie wyboru miejsca
+
 ## 1.6.45 — Podpowiedzi z miejscami użytkowników
 
 _2026-12-11 · aktualizacja w tle_

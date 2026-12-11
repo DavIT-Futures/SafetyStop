@@ -13,7 +13,7 @@ import { allCatalogSites, catalogById, catalogInfo, CatalogSite, countryName, ne
 import { suggestFromName } from '@/data/suggest';
 import { searchWeb, WEB_ATTRIBUTION, WebPlace } from '@/data/web';
 import { assignDiveSite } from '@/components/assignSite';
-import { adoptCatalogSite, getDive, getMeta, listDivePoints, listSites, setMeta, Site } from '@/db/database';
+import { adoptCatalogSite, getDive, getMeta, listDivePoints, listSites, setMeta, Site, tripSiteIds } from '@/db/database';
 import { useQuery } from '@/db/store';
 import { distanceKm } from '@/dive/analysis';
 import { gpsCountry, regionCountry } from '@/dive/place';
@@ -316,21 +316,73 @@ export function SitesBrowser({ pickFor, initialQuery }: { pickFor?: number; init
   }, [mySitesShown, divePoints.data, community.data, here?.lat, here?.lon, deferredQuery, scope, web, filter, filtering, picking]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // „Pokazano X z Y”: rows that are places (not headers or hints); in „Wszystkie” out of my sites, users' sites and the world database.
-  // A dive without any GPS: hints from its name (a country word narrows it, the other words match site names). Only hints, nothing is saved until tapped.
+  // Hints at the top whenever I choose a site for a dive (until I type my own search): from the dive's name
+  // (a country word narrows it, the other words match site names), near its GPS, and from the same trip.
+  // Only hints, nothing is saved until tapped.
+  const trip = useQuery(() => (picking && d?.datetime ? tripSiteIds(d.datetime, d.id) : Promise.resolve([] as number[])), [picking, d?.id, d?.datetime]);
   const hintItems = useMemo((): ListItem[] => {
-    if (!picking || !d || d.lat !== null || d.siteLat !== null || deferredQuery.trim()) return [];
-    const name = d.siteName ?? d.notes?.split('\n')[0] ?? '';
-    if (name.trim().length < 3) return [];
-    const r = suggestFromName(name, [d.siteRegion, d.siteCountry].filter(Boolean).join(' '), sites.data ?? [], siteCountry, { skipSiteId: d.siteId });
-    if (!r.items.length) return [];
-    const country = r.cc ? `${flag(r.cc)} ${countryName(r.cc) ?? r.cc}` : null;
-    return [
-      { kind: 'header', key: 'h-hint', title: tr('Podpowiedzi z nazwy') },
-      { kind: 'none', key: 'n-hint', text: country ? tr('Na podstawie „{name}”, kraj: {country}.', { name, country }) : tr('Na podstawie „{name}”.', { name }) },
-      ...r.items.map((i): ListItem => (i.kind === 'mine' ? { kind: 'mine', key: i.key, site: i.site, km: null } : { kind: 'catalog', key: i.key, entry: i.entry, km: null })),
-      { kind: 'header', key: 'h-hint-end', title: scope === 'mine' ? tr('Moje miejsca') : tr('Wszystkie miejsca') },
-    ];
-  }, [picking, d, sites.data, deferredQuery, scope]);
+    if (!picking || !d) return [];
+    const typed = deferredQuery.trim();
+    if (typed && typed !== (initialQuery ?? '').trim()) return [];
+    const mine = sites.data ?? [];
+    const seenSite = new Set<number>(d.siteId ? [d.siteId] : []);
+    const seenCatalog = new Set<string>();
+    const current = d.siteId ? mine.find((x) => x.id === d.siteId) : undefined;
+    if (current?.catalogId) seenCatalog.add(current.catalogId);
+    const mineRow = (x: Site, key: string, km: number | null = null): ListItem | null => {
+      if (seenSite.has(x.id)) return null;
+      seenSite.add(x.id);
+      if (x.catalogId) seenCatalog.add(x.catalogId);
+      return { kind: 'mine', key, site: x, km };
+    };
+    const catalogRow = (e: CatalogSite, key: string, km: number | null = null): ListItem | null => {
+      if (seenCatalog.has(e.id)) return null;
+      seenCatalog.add(e.id);
+      return { kind: 'catalog', key, entry: e, km };
+    };
+    const out: ListItem[] = [];
+    const group = (title: string, rows: (ListItem | null)[], note?: string) => {
+      const ok = rows.filter((r): r is ListItem => r !== null).slice(0, 5);
+      if (!ok.length) return;
+      out.push({ kind: 'header', key: `h-hint-${out.length}`, title });
+      if (note) out.push({ kind: 'none', key: `n-hint-${out.length}`, text: note });
+      out.push(...ok);
+    };
+
+    const name = (d.siteName ?? d.notes?.split('\n')[0] ?? '').trim();
+    if (name.length >= 3) {
+      const r = suggestFromName(name, [d.siteRegion, d.siteCountry].filter(Boolean).join(' '), mine, siteCountry, { skipSiteId: d.siteId, limit: 8 });
+      const country = r.cc ? `${flag(r.cc)} ${countryName(r.cc) ?? r.cc}` : null;
+      group(
+        tr('Podpowiedzi z nazwy'),
+        r.items.map((i) => (i.kind === 'mine' ? mineRow(i.site, `s${i.key}`) : catalogRow(i.entry, `s${i.key}`))),
+        country ? tr('Na podstawie „{name}”, kraj: {country}.', { name, country }) : tr('Na podstawie „{name}”.', { name }),
+      );
+    }
+
+    const gps = divePos ?? (d.siteLat !== null && d.siteLon !== null ? { lat: d.siteLat, lon: d.siteLon } : null);
+    if (gps) {
+      const near = [
+        ...mine.filter((x) => x.lat !== null && x.lon !== null).map((x) => ({ x, km: distanceKm(gps, { lat: x.lat!, lon: x.lon! }) })).filter((m) => m.km <= 10).sort((a, b) => a.km - b.km).map((m) => ({ km: m.km, row: () => mineRow(m.x, `sgm${m.x.id}`, m.km) })),
+        ...nearestCatalog(gps, 8, 15).map((m) => ({ km: m.km, row: () => catalogRow(m.item, `sgc${m.item.id}`, m.km) })),
+      ].sort((a, b) => a.km - b.km);
+      group(tr('Podpowiedzi: w pobliżu GPS nurkowania'), near.map((n) => n.row()));
+    }
+
+    const byId = new Map(mine.map((x) => [x.id, x]));
+    group(tr('Podpowiedzi: z tego wyjazdu'), (trip.data ?? []).map((id) => byId.get(id)).filter((x): x is Site => !!x).map((x) => mineRow(x, `st${x.id}`)));
+
+    if (!out.length) {
+      out.push({ kind: 'header', key: 'h-hint-none', title: tr('Podpowiedzi') });
+      out.push({
+        kind: 'none',
+        key: 'n-hint-none',
+        text: name.length >= 3 ? tr('Nic nie pasuje do „{name}”, a nurkowanie nie ma GPS ani innych nurkowań z wyjazdu. Wpisz nazwę miejsca w wyszukiwarce.', { name }) : tr('Nurkowanie nie ma nazwy, GPS ani innych nurkowań z wyjazdu. Wpisz nazwę miejsca w wyszukiwarce.'),
+      });
+    }
+    out.push({ kind: 'header', key: 'h-hint-end', title: scope === 'mine' ? tr('Moje miejsca') : tr('Wszystkie miejsca') });
+    return out;
+  }, [picking, d, sites.data, deferredQuery, initialQuery, scope, trip.data, divePos?.lat, divePos?.lon]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const shownCount = items.filter((i) => i.kind === 'mine' || i.kind === 'catalog' || i.kind === 'community' || i.kind === 'web').length;
   const allCount = (sites.data?.length ?? 0) + (community.data?.length ?? 0) + catalogInfo().count;

@@ -33,3 +33,10 @@ describe('suggestFromName', () => {
   });
   test('only a country: no hints', () => expect(suggestFromName('Egipt', '', [], none).items).toEqual([]));
 });
+
+describe('suggestFromName fallback', () => {
+  test('a name with extra words still finds a site by its distinctive word', () => {
+    const r = suggestFromName('Thistlegorm drugi dzień', '', [], () => null);
+    expect(r.items.some((i) => i.kind === 'catalog' && /Thistlegorm/i.test(i.entry.name))).toBe(true);
+  });
+});

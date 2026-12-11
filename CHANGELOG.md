@@ -7,6 +7,14 @@ https://davit-futures.github.io/SafetyStop/#wersje
 
 Numeracja: `1.1.x` = build APK 1.1.0 + aktualizacje w tle (x). Pierwsze buildy miały domyślny numer 1.0.0 z szablonu, dlatego 0.2.0 jest późniejsza.
 
+## 1.6.44 — Podpowiedzi miejsca zawsze
+
+_2026-12-11 · aktualizacja w tle_
+
+- Podpowiedzi przy wyborze miejsca są zawsze, także gdy nurkowanie ma GPS albo już ma miejsce
+- Trzy źródła: z nazwy nurkowania (kraj po polsku lub angielsku + nazwa, a gdy cała nazwa nie pasuje, pojedyncze charakterystyczne wyrazy), w pobliżu GPS nurkowania i z innych nurkowań z tego samego wyjazdu (±4 dni)
+- Gdy nic nie pasuje, widać krótkie wyjaśnienie dlaczego
+
 ## 1.6.43 — Podpowiedzi miejsca z nazwy
 
 _2026-12-11 · aktualizacja w tle_

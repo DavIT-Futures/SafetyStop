@@ -1039,10 +1039,15 @@
  "Na podstawie położenia telefonu przy zgrywaniu. Stuknij, żeby wybrać z wszystkich miejsc.": "Based on the phone's location during the download. Tap to choose from all sites.",
  "Stuknij miejsce, żeby przypisać je do tego nurkowania. Nie ma go tu? Przełącz na „Wszystkie” albo dodaj nowe przyciskiem +.": "Tap a site to assign it to this dive. Not here? Switch to “All” or add a new one with +.",
  "Wybierz to miejsce": "Choose this site",
- "Nurkowanie bez GPS: na górze listy są „Podpowiedzi z nazwy”. Słowo z nazwą kraju (po polsku lub angielsku, też odmienione, np. „w Egipcie”) zawęża wyszukiwanie do tego kraju, a reszta nazwy jest dopasowana do nazw miejsc. To tylko podpowiedź: nic nie zapisze się, póki nie stukniesz.": "A dive without GPS: “Hints from the name” are at the top of the list. A word naming a country (in Polish or English, also inflected, e.g. “w Egipcie”) narrows the search to that country, and the rest of the name is matched with site names. It is only a hint: nothing is saved until you tap.",
  "Podpowiedzi z nazwy": "Hints from the name",
  "Na podstawie „{name}”, kraj: {country}.": "Based on “{name}”, country: {country}.",
  "Na podstawie „{name}”.": "Based on “{name}”.",
  "Moje miejsca": "My sites",
- "Wszystkie miejsca": "All sites"
+ "Wszystkie miejsca": "All sites",
+ "Na górze listy są zawsze podpowiedzi: z nazwy nurkowania (słowo z nazwą kraju po polsku lub angielsku, też odmienione, np. „w Egipcie”, zawęża do tego kraju, reszta jest dopasowana do nazw miejsc), z okolicy GPS nurkowania i z innych nurkowań z tego wyjazdu. To tylko podpowiedzi: nic nie zapisze się, póki nie stukniesz.": "Hints are always at the top of the list: from the dive's name (a word naming a country in Polish or English, also inflected, narrows it to that country, the rest is matched with site names), from around the dive's GPS and from other dives of the same trip. Only hints: nothing is saved until you tap.",
+ "Podpowiedzi: w pobliżu GPS nurkowania": "Hints: near the dive's GPS",
+ "Podpowiedzi: z tego wyjazdu": "Hints: from this trip",
+ "Podpowiedzi": "Hints",
+ "Nic nie pasuje do „{name}”, a nurkowanie nie ma GPS ani innych nurkowań z wyjazdu. Wpisz nazwę miejsca w wyszukiwarce.": "Nothing matches “{name}”, and the dive has no GPS and no other dives from the trip. Type the site name in the search box.",
+ "Nurkowanie nie ma nazwy, GPS ani innych nurkowań z wyjazdu. Wpisz nazwę miejsca w wyszukiwarce.": "The dive has no name, GPS or other dives from the trip. Type the site name in the search box."
 }

@@ -1,6 +1,24 @@
 {
-  "current": "1.6.43",
+  "current": "1.6.44",
   "releases": [
+    {
+      "version": "1.6.44",
+      "date": "2026-12-11",
+      "kind": "update",
+      "title": "Podpowiedzi miejsca zawsze",
+      "features": [
+        "Podpowiedzi przy wyborze miejsca są zawsze, także gdy nurkowanie ma GPS albo już ma miejsce",
+        "Trzy źródła: z nazwy nurkowania (kraj po polsku lub angielsku + nazwa, a gdy cała nazwa nie pasuje, pojedyncze charakterystyczne wyrazy), w pobliżu GPS nurkowania i z innych nurkowań z tego samego wyjazdu (±4 dni)",
+        "Gdy nic nie pasuje, widać krótkie wyjaśnienie dlaczego"
+      ],
+      "title_en": "Site hints always",
+      "features_en": [
+        "Hints when choosing a site are always shown, also when the dive has GPS or a site already",
+        "Three sources: the dive's name (country in Polish or English + name, and single distinctive words when the whole name does not match), near the dive's GPS, and other dives of the same trip (±4 days)",
+        "When nothing matches, a short note says why"
+      ],
+      "commits": []
+    },
     {
       "version": "1.6.43",
       "date": "2026-12-11",

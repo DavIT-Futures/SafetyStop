@@ -210,6 +210,7 @@ export function helpChapters(): HelpChapter[] {
         h(tr('Wybór miejsca')),
         list(
           tr('Stuknij „Gdzie to było?” na nurkowaniu: otworzy się ekran Miejsc z filtrami, listą i mapą. Wybierz miejsce z Moich albo Wszystkich (baza świata), albo dodaj nowe przyciskiem +.'),
+          tr('Nurkowanie bez GPS: na górze listy są „Podpowiedzi z nazwy”. Słowo z nazwą kraju (po polsku lub angielsku, też odmienione, np. „w Egipcie”) zawęża wyszukiwanie do tego kraju, a reszta nazwy jest dopasowana do nazw miejsc. To tylko podpowiedź: nic nie zapisze się, póki nie stukniesz.'),
           tr('Jeśli GPS nurkowania jest ponad 10 km od miejsca, aplikacja zapyta, czy ustawić GPS miejsca.'),
           tr('Innym nurkowaniom z tego samego dnia bez miejsca ustawisz je jednym stuknięciem.'),
           tr('„GPS w innym kraju” znaczy, że pozycja nie pasuje do kraju miejsca. Wybierz miejsce z bazy, a nurkowanie dostanie jego GPS.'),

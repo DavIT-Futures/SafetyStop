@@ -7,6 +7,13 @@ https://davit-futures.github.io/SafetyStop/#wersje
 
 Numeracja: `1.1.x` = build APK 1.1.0 + aktualizacje w tle (x). Pierwsze buildy miały domyślny numer 1.0.0 z szablonu, dlatego 0.2.0 jest późniejsza.
 
+## 1.6.43 — Podpowiedzi miejsca z nazwy
+
+_2026-12-11 · aktualizacja w tle_
+
+- Nurkowanie bez GPS: przy wyborze miejsca na górze są „Podpowiedzi z nazwy”. Słowo z nazwą kraju (po polsku lub angielsku, też „w Egipcie”) zawęża wyszukiwanie do kraju, reszta nazwy jest dopasowana do nazw miejsc z bazy i Twoich
+- To tylko podpowiedź: miejsce przypisze się dopiero po stuknięciu
+
 ## 1.6.42 — Wybór miejsca z ekranu Miejsc i stałe menu
 
 _2026-12-11 · aktualizacja w tle_

@@ -1,6 +1,22 @@
 {
-  "current": "1.6.42",
+  "current": "1.6.43",
   "releases": [
+    {
+      "version": "1.6.43",
+      "date": "2026-12-11",
+      "kind": "update",
+      "title": "Podpowiedzi miejsca z nazwy",
+      "features": [
+        "Nurkowanie bez GPS: przy wyborze miejsca na górze są „Podpowiedzi z nazwy”. Słowo z nazwą kraju (po polsku lub angielsku, też „w Egipcie”) zawęża wyszukiwanie do kraju, reszta nazwy jest dopasowana do nazw miejsc z bazy i Twoich",
+        "To tylko podpowiedź: miejsce przypisze się dopiero po stuknięciu"
+      ],
+      "title_en": "Site hints from the name",
+      "features_en": [
+        "A dive without GPS: when choosing a site, “Hints from the name” are at the top. A word naming a country (Polish or English, also inflected) narrows the search to that country, the rest of the name is matched with site names from the database and yours",
+        "Only a hint: the site is assigned only when you tap it"
+      ],
+      "commits": []
+    },
     {
       "version": "1.6.42",
       "date": "2026-12-11",

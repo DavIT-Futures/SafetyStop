@@ -1038,5 +1038,11 @@
  "{n} nurk. bez kraju": "{n} dives without a country",
  "Na podstawie położenia telefonu przy zgrywaniu. Stuknij, żeby wybrać z wszystkich miejsc.": "Based on the phone's location during the download. Tap to choose from all sites.",
  "Stuknij miejsce, żeby przypisać je do tego nurkowania. Nie ma go tu? Przełącz na „Wszystkie” albo dodaj nowe przyciskiem +.": "Tap a site to assign it to this dive. Not here? Switch to “All” or add a new one with +.",
- "Wybierz to miejsce": "Choose this site"
+ "Wybierz to miejsce": "Choose this site",
+ "Nurkowanie bez GPS: na górze listy są „Podpowiedzi z nazwy”. Słowo z nazwą kraju (po polsku lub angielsku, też odmienione, np. „w Egipcie”) zawęża wyszukiwanie do tego kraju, a reszta nazwy jest dopasowana do nazw miejsc. To tylko podpowiedź: nic nie zapisze się, póki nie stukniesz.": "A dive without GPS: “Hints from the name” are at the top of the list. A word naming a country (in Polish or English, also inflected, e.g. “w Egipcie”) narrows the search to that country, and the rest of the name is matched with site names. It is only a hint: nothing is saved until you tap.",
+ "Podpowiedzi z nazwy": "Hints from the name",
+ "Na podstawie „{name}”, kraj: {country}.": "Based on “{name}”, country: {country}.",
+ "Na podstawie „{name}”.": "Based on “{name}”.",
+ "Moje miejsca": "My sites",
+ "Wszystkie miejsca": "All sites"
 }

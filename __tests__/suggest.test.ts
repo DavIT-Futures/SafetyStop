@@ -1,0 +1,35 @@
+import { splitCountry } from '@/data/catalog';
+import { suggestFromName } from '@/data/suggest';
+
+describe('splitCountry', () => {
+  test.each([
+    ['Manta Point Malediwy', 'MV', 'manta point'],
+    ['Thistlegorm Egypt', 'EG', 'thistlegorm'],
+    ['wrak w Egipcie', 'EG', 'wrak w'],
+    ['Blue Hole Malta', 'MT', 'blue hole'],
+    ['Hańcza', null, 'hancza'],
+  ])('%p', (text, cc, rest) => expect(splitCountry(text)).toEqual({ cc, rest }));
+});
+
+describe('suggestFromName', () => {
+  const none = () => null;
+  test('a known site name with a country gives catalog sites in that country', () => {
+    const r = suggestFromName('Thistlegorm Egipt', '', [], none);
+    expect(r.cc).toBe('EG');
+    expect(r.items.length).toBeGreaterThan(0);
+    for (const i of r.items) if (i.kind === 'catalog') expect(i.entry.cc).toBe('EG');
+    expect(r.items[0].kind === 'catalog' && r.items[0].entry.name).toMatch(/Thistlegorm/i);
+  });
+  test('the country can come from the region', () => {
+    expect(suggestFromName('Manta Point', 'Malediwy', [], none).cc).toBe('MV');
+  });
+  test('my own sites match too, the current one is skipped', () => {
+    const mine = [
+      { id: 1, name: 'Manta Point', region: null, catalogId: null },
+      { id: 2, name: 'Manta Point', region: 'Ari', catalogId: null },
+    ];
+    const r = suggestFromName('Manta Point', '', mine, () => 'MV', { skipSiteId: 1 });
+    expect(r.items.filter((i) => i.kind === 'mine').map((i) => i.kind === 'mine' && i.site.id)).toEqual([2]);
+  });
+  test('only a country: no hints', () => expect(suggestFromName('Egipt', '', [], none).items).toEqual([]));
+});

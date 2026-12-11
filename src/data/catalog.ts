@@ -217,3 +217,48 @@ export function searchCatalog(
 export function catalogById(id: string): CatalogSite | null {
   return load().sites.find((s) => s.id === id) ?? null;
 }
+
+let countryNames: { norm: string; words: string[]; cc: string }[] | null = null;
+
+/** Every country name, Polish and English, normalized and split into words. */
+function allCountryNames() {
+  if (!countryNames) {
+    const en = require('./countries_en.json') as Record<string, string>;
+    const out: { norm: string; words: string[]; cc: string }[] = [];
+    for (const list of [load().countries, en]) {
+      for (const [cc, n] of Object.entries(list)) {
+        const norm = normalizeName(n);
+        if (norm) out.push({ norm, words: norm.split(' '), cc });
+      }
+    }
+    // Longer names first: „Arabia Saudyjska” before a one-word match.
+    countryNames = out.sort((a, b) => b.words.length - a.words.length);
+  }
+  return countryNames;
+}
+
+/** Does a word stand for this country word, also bent in Polish („Egipcie” = Egipt, „Malediwach” = Malediwy)? */
+function wordIsCountry(word: string, country: string): boolean {
+  if (word === country) return true;
+  if (word.length < 4 || country.length < 4) return false;
+  let common = 0;
+  while (common < word.length && common < country.length && word[common] === country[common]) common++;
+  return common >= Math.max(4, country.length - 2) && word.length - common <= 4;
+}
+
+/**
+ * Split a free name („Manta Point Malediwy”, „wrak w Egipcie”) into a country
+ * (Polish or English name, any word or words of it) and the remaining words.
+ */
+export function splitCountry(text: string): { cc: string | null; rest: string } {
+  const words = normalizeName(text).split(' ').filter(Boolean);
+  for (const c of allCountryNames()) {
+    const n = c.words.length;
+    for (let i = 0; i + n <= words.length; i++) {
+      if (c.words.every((w, k) => wordIsCountry(words[i + k], w))) {
+        return { cc: c.cc, rest: [...words.slice(0, i), ...words.slice(i + n)].join(' ') };
+      }
+    }
+  }
+  return { cc: null, rest: words.join(' ') };
+}

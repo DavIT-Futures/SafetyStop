@@ -10,6 +10,7 @@ import { countOptions, FilterBar, FilterDef } from '@/components/FilterBar';
 import { SiteMap, SiteMapHandle } from '@/components/SiteMap';
 import { Button, Empty, Segmented } from '@/components/ui';
 import { allCatalogSites, catalogById, catalogInfo, CatalogSite, countryName, nearestCatalog, normalizeName, searchCatalog, sourceLabel, typeLabel } from '@/data/catalog';
+import { suggestFromName } from '@/data/suggest';
 import { searchWeb, WEB_ATTRIBUTION, WebPlace } from '@/data/web';
 import { assignDiveSite } from '@/components/assignSite';
 import { adoptCatalogSite, getDive, getMeta, listDivePoints, listSites, setMeta, Site } from '@/db/database';
@@ -315,6 +316,22 @@ export function SitesBrowser({ pickFor, initialQuery }: { pickFor?: number; init
   }, [mySitesShown, divePoints.data, community.data, here?.lat, here?.lon, deferredQuery, scope, web, filter, filtering, picking]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // „Pokazano X z Y”: rows that are places (not headers or hints); in „Wszystkie” out of my sites, users' sites and the world database.
+  // A dive without any GPS: hints from its name (a country word narrows it, the other words match site names). Only hints, nothing is saved until tapped.
+  const hintItems = useMemo((): ListItem[] => {
+    if (!picking || !d || d.lat !== null || d.siteLat !== null || deferredQuery.trim()) return [];
+    const name = d.siteName ?? d.notes?.split('\n')[0] ?? '';
+    if (name.trim().length < 3) return [];
+    const r = suggestFromName(name, [d.siteRegion, d.siteCountry].filter(Boolean).join(' '), sites.data ?? [], siteCountry, { skipSiteId: d.siteId });
+    if (!r.items.length) return [];
+    const country = r.cc ? `${flag(r.cc)} ${countryName(r.cc) ?? r.cc}` : null;
+    return [
+      { kind: 'header', key: 'h-hint', title: tr('Podpowiedzi z nazwy') },
+      { kind: 'none', key: 'n-hint', text: country ? tr('Na podstawie „{name}”, kraj: {country}.', { name, country }) : tr('Na podstawie „{name}”.', { name }) },
+      ...r.items.map((i): ListItem => (i.kind === 'mine' ? { kind: 'mine', key: i.key, site: i.site, km: null } : { kind: 'catalog', key: i.key, entry: i.entry, km: null })),
+      { kind: 'header', key: 'h-hint-end', title: scope === 'mine' ? tr('Moje miejsca') : tr('Wszystkie miejsca') },
+    ];
+  }, [picking, d, sites.data, deferredQuery, scope]);
+
   const shownCount = items.filter((i) => i.kind === 'mine' || i.kind === 'catalog' || i.kind === 'community' || i.kind === 'web').length;
   const allCount = (sites.data?.length ?? 0) + (community.data?.length ?? 0) + catalogInfo().count;
 
@@ -429,7 +446,7 @@ export function SitesBrowser({ pickFor, initialQuery }: { pickFor?: number; init
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
-          data={items}
+          data={hintItems.length ? [...hintItems, ...items] : items}
           keyExtractor={(i) => i.key}
           ListHeaderComponent={
             picking && d?.siteId ? (

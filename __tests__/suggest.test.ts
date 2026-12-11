@@ -40,3 +40,20 @@ describe('suggestFromName fallback', () => {
     expect(r.items.some((i) => i.kind === 'catalog' && /Thistlegorm/i.test(i.entry.name))).toBe(true);
   });
 });
+
+describe('suggestFromName with other users\' sites', () => {
+  const community = [
+    { id: 'u1', name: 'Zakrzówek Skałki', region: 'Kraków', cc: 'PL' },
+    { id: 'u2', name: 'Skałki', region: null, cc: 'HR' },
+  ];
+  test('they are hinted like the search box finds them, narrowed by country', () => {
+    const r = suggestFromName('Zakrzówek Skałki Polska', '', [], () => null, { community });
+    expect(r.items.filter((i) => i.kind === 'community').map((i) => i.kind === 'community' && i.entry.id)).toEqual(['u1']);
+  });
+  test('a site of theirs I already have is not repeated', () => {
+    const mine = [{ id: 5, name: 'Zakrzówek Skałki', region: null, catalogId: 'u:u1' }];
+    const r = suggestFromName('Zakrzówek Skałki', '', mine, () => 'PL', { community });
+    expect(r.items.some((i) => i.kind === 'community' && i.entry.id === 'u1')).toBe(false);
+    expect(r.items.some((i) => i.kind === 'mine')).toBe(true);
+  });
+});

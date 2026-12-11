@@ -7,6 +7,13 @@ https://davit-futures.github.io/SafetyStop/#wersje
 
 Numeracja: `1.1.x` = build APK 1.1.0 + aktualizacje w tle (x). Pierwsze buildy miały domyślny numer 1.0.0 z szablonu, dlatego 0.2.0 jest późniejsza.
 
+## 1.6.45 — Podpowiedzi z miejscami użytkowników
+
+_2026-12-11 · aktualizacja w tle_
+
+- Podpowiedzi miejsca szukają też w miejscach od innych użytkowników (fioletowe), tak jak wyszukiwarka: z nazwy i w pobliżu GPS nurkowania
+- Miejsca użytkowników, które już masz u siebie, nie powtarzają się
+
 ## 1.6.44 — Podpowiedzi miejsca zawsze
 
 _2026-12-11 · aktualizacja w tle_

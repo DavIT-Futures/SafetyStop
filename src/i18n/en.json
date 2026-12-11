@@ -1044,10 +1044,10 @@
  "Na podstawie „{name}”.": "Based on “{name}”.",
  "Moje miejsca": "My sites",
  "Wszystkie miejsca": "All sites",
- "Na górze listy są zawsze podpowiedzi: z nazwy nurkowania (słowo z nazwą kraju po polsku lub angielsku, też odmienione, np. „w Egipcie”, zawęża do tego kraju, reszta jest dopasowana do nazw miejsc), z okolicy GPS nurkowania i z innych nurkowań z tego wyjazdu. To tylko podpowiedzi: nic nie zapisze się, póki nie stukniesz.": "Hints are always at the top of the list: from the dive's name (a word naming a country in Polish or English, also inflected, narrows it to that country, the rest is matched with site names), from around the dive's GPS and from other dives of the same trip. Only hints: nothing is saved until you tap.",
  "Podpowiedzi: w pobliżu GPS nurkowania": "Hints: near the dive's GPS",
  "Podpowiedzi: z tego wyjazdu": "Hints: from this trip",
  "Podpowiedzi": "Hints",
  "Nic nie pasuje do „{name}”, a nurkowanie nie ma GPS ani innych nurkowań z wyjazdu. Wpisz nazwę miejsca w wyszukiwarce.": "Nothing matches “{name}”, and the dive has no GPS and no other dives from the trip. Type the site name in the search box.",
- "Nurkowanie nie ma nazwy, GPS ani innych nurkowań z wyjazdu. Wpisz nazwę miejsca w wyszukiwarce.": "The dive has no name, GPS or other dives from the trip. Type the site name in the search box."
+ "Nurkowanie nie ma nazwy, GPS ani innych nurkowań z wyjazdu. Wpisz nazwę miejsca w wyszukiwarce.": "The dive has no name, GPS or other dives from the trip. Type the site name in the search box.",
+ "Na górze listy są zawsze podpowiedzi: z nazwy nurkowania (słowo z nazwą kraju po polsku lub angielsku, też odmienione, np. „w Egipcie”, zawęża do tego kraju, reszta jest dopasowana do nazw miejsc), z okolicy GPS nurkowania i z innych nurkowań z tego wyjazdu. Szukają tam, gdzie wyszukiwarka: w Moich (też z grup), w miejscach od użytkowników i w bazie świata. To tylko podpowiedzi: nic nie zapisze się, póki nie stukniesz.": "Hints are always at the top of the list: from the dive's name (a word naming a country in Polish or English, also inflected, narrows it to that country, the rest is matched with site names), from around the dive's GPS and from other dives of the same trip. They look where the search box does: Mine (also from groups), sites from users and the world database. Only hints: nothing is saved until you tap."
 }

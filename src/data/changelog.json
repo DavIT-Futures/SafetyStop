@@ -1,6 +1,22 @@
 {
-  "current": "1.6.44",
+  "current": "1.6.45",
   "releases": [
+    {
+      "version": "1.6.45",
+      "date": "2026-12-11",
+      "kind": "update",
+      "title": "Podpowiedzi z miejscami użytkowników",
+      "features": [
+        "Podpowiedzi miejsca szukają też w miejscach od innych użytkowników (fioletowe), tak jak wyszukiwarka: z nazwy i w pobliżu GPS nurkowania",
+        "Miejsca użytkowników, które już masz u siebie, nie powtarzają się"
+      ],
+      "title_en": "Hints with users' sites",
+      "features_en": [
+        "Site hints also look in sites from other users (purple), like the search box: from the name and near the dive's GPS",
+        "Users' sites you already have are not repeated"
+      ],
+      "commits": []
+    },
     {
       "version": "1.6.44",
       "date": "2026-12-11",

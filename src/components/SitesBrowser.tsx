@@ -329,16 +329,23 @@ export function SitesBrowser({ pickFor, initialQuery }: { pickFor?: number; init
     const seenCatalog = new Set<string>();
     const current = d.siteId ? mine.find((x) => x.id === d.siteId) : undefined;
     if (current?.catalogId) seenCatalog.add(current.catalogId);
+    if (current?.communityId) seenCatalog.add(`u:${current.communityId}`);
     const mineRow = (x: Site, key: string, km: number | null = null): ListItem | null => {
       if (seenSite.has(x.id)) return null;
       seenSite.add(x.id);
       if (x.catalogId) seenCatalog.add(x.catalogId);
+      if (x.communityId) seenCatalog.add(`u:${x.communityId}`);
       return { kind: 'mine', key, site: x, km };
     };
     const catalogRow = (e: CatalogSite, key: string, km: number | null = null): ListItem | null => {
       if (seenCatalog.has(e.id)) return null;
       seenCatalog.add(e.id);
       return { kind: 'catalog', key, entry: e, km };
+    };
+    const communityRow = (e: CommunitySite, key: string, km: number | null = null): ListItem | null => {
+      if (seenCatalog.has(`u:${e.id}`)) return null;
+      seenCatalog.add(`u:${e.id}`);
+      return { kind: 'community', key, entry: e, km };
     };
     const out: ListItem[] = [];
     const group = (title: string, rows: (ListItem | null)[], note?: string) => {
@@ -351,11 +358,11 @@ export function SitesBrowser({ pickFor, initialQuery }: { pickFor?: number; init
 
     const name = (d.siteName ?? d.notes?.split('\n')[0] ?? '').trim();
     if (name.length >= 3) {
-      const r = suggestFromName(name, [d.siteRegion, d.siteCountry].filter(Boolean).join(' '), mine, siteCountry, { skipSiteId: d.siteId, limit: 8 });
+      const r = suggestFromName(name, [d.siteRegion, d.siteCountry].filter(Boolean).join(' '), mine, siteCountry, { skipSiteId: d.siteId, limit: 8, community: community.data ?? [] });
       const country = r.cc ? `${flag(r.cc)} ${countryName(r.cc) ?? r.cc}` : null;
       group(
         tr('Podpowiedzi z nazwy'),
-        r.items.map((i) => (i.kind === 'mine' ? mineRow(i.site, `s${i.key}`) : catalogRow(i.entry, `s${i.key}`))),
+        r.items.map((i) => (i.kind === 'mine' ? mineRow(i.site, `s${i.key}`) : i.kind === 'community' ? communityRow(i.entry, `s${i.key}`) : catalogRow(i.entry, `s${i.key}`))),
         country ? tr('Na podstawie „{name}”, kraj: {country}.', { name, country }) : tr('Na podstawie „{name}”.', { name }),
       );
     }
@@ -364,6 +371,7 @@ export function SitesBrowser({ pickFor, initialQuery }: { pickFor?: number; init
     if (gps) {
       const near = [
         ...mine.filter((x) => x.lat !== null && x.lon !== null).map((x) => ({ x, km: distanceKm(gps, { lat: x.lat!, lon: x.lon! }) })).filter((m) => m.km <= 10).sort((a, b) => a.km - b.km).map((m) => ({ km: m.km, row: () => mineRow(m.x, `sgm${m.x.id}`, m.km) })),
+        ...(community.data ?? []).map((c) => ({ c, km: distanceKm(gps, { lat: c.lat, lon: c.lon }) })).filter((m) => m.km <= 15).map((m) => ({ km: m.km, row: () => communityRow(m.c, `sgu${m.c.id}`, m.km) })),
         ...nearestCatalog(gps, 8, 15).map((m) => ({ km: m.km, row: () => catalogRow(m.item, `sgc${m.item.id}`, m.km) })),
       ].sort((a, b) => a.km - b.km);
       group(tr('Podpowiedzi: w pobliżu GPS nurkowania'), near.map((n) => n.row()));
@@ -382,7 +390,7 @@ export function SitesBrowser({ pickFor, initialQuery }: { pickFor?: number; init
     }
     out.push({ kind: 'header', key: 'h-hint-end', title: scope === 'mine' ? tr('Moje miejsca') : tr('Wszystkie miejsca') });
     return out;
-  }, [picking, d, sites.data, deferredQuery, initialQuery, scope, trip.data, divePos?.lat, divePos?.lon]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [picking, d, sites.data, community.data, deferredQuery, initialQuery, scope, trip.data, divePos?.lat, divePos?.lon]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const shownCount = items.filter((i) => i.kind === 'mine' || i.kind === 'catalog' || i.kind === 'community' || i.kind === 'web').length;
   const allCount = (sites.data?.length ?? 0) + (community.data?.length ?? 0) + catalogInfo().count;

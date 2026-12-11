@@ -1,6 +1,20 @@
 {
-  "current": "1.6.39",
+  "current": "1.6.40",
   "releases": [
+    {
+      "version": "1.6.40",
+      "date": "2026-12-11",
+      "kind": "update",
+      "title": "Serduszko w rogu wiersza",
+      "features": [
+        "Serduszko na liście Logbooka jest teraz w prawym dolnym rogu wiersza nurkowania, a nie na miniaturze profilu"
+      ],
+      "title_en": "Heart in the row corner",
+      "features_en": [
+        "The heart in the Logbook list now sits in the bottom right corner of the dive row instead of on the profile thumbnail"
+      ],
+      "commits": []
+    },
     {
       "version": "1.6.39",
       "date": "2026-12-11",

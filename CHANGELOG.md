@@ -18,6 +18,12 @@ _2026-12-11 · aktualizacja w tle_
 - Ustawiony filtr widać pod ikonką lejka i w liczniku „Pokazano X z Y”, a krzyżyk go czyści
 - Nowy filtr w Oznaczeniach: Alarmy wynurzania
 
+## 1.6.40 — Serduszko w rogu wiersza
+
+_2026-12-11 · aktualizacja w tle_
+
+- Serduszko na liście Logbooka jest teraz w prawym dolnym rogu wiersza nurkowania, a nie na miniaturze profilu
+
 ## 1.6.38 — Serduszko na liście nurkowań
 
 _2026-12-11 · aktualizacja w tle_

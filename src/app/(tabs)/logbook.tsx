@@ -190,17 +190,7 @@ const DiveRow = memo(function DiveRow({ dive, showDate }: { dive: DiveSummary; s
         onLongPress={() => confirmTrash(dive.id)}
         delayLongPress={500}
       >
-        <View>
-          <ProfileThumb thumb={dive.thumb} />
-          <Pressable
-            onPress={() => updateDive(dive.id, { favorite: dive.favorite ? 0 : 1 })}
-            style={styles.heart}
-            hitSlop={10}
-            accessibilityLabel={dive.favorite ? tr('Ulubione') : tr('Dodaj do ulubionych')}
-          >
-            <Ionicons name={dive.favorite ? 'heart' : 'heart-outline'} size={15} color={dive.favorite ? colors.error : colors.muted} />
-          </Pressable>
-        </View>
+        <ProfileThumb thumb={dive.thumb} />
         <View style={styles.main}>
           <Text style={styles.site} numberOfLines={1}>
             <Text style={styles.number}>#{dive.number} </Text>
@@ -222,6 +212,14 @@ const DiveRow = memo(function DiveRow({ dive, showDate }: { dive: DiveSummary; s
         {dive.timeConflict ? <Ionicons name="time-outline" size={18} color={colors.warning} /> : null}
         {warnings > 0 ? <Badge text={`↑ ${warnings}`} tone="dive" /> : null}
         <Ionicons name="chevron-forward" size={18} color={colors.muted} />
+        <Pressable
+          onPress={() => updateDive(dive.id, { favorite: dive.favorite ? 0 : 1 })}
+          style={styles.heart}
+          hitSlop={10}
+          accessibilityLabel={dive.favorite ? tr('Ulubione') : tr('Dodaj do ulubionych')}
+        >
+          <Ionicons name={dive.favorite ? 'heart' : 'heart-outline'} size={17} color={dive.favorite ? colors.error : colors.muted} />
+        </Pressable>
       </Pressable>
     </>
   );
@@ -274,19 +272,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     overflow: 'hidden',
   },
-  heart: {
-    position: 'absolute',
-    top: -5,
-    right: -5,
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  heart: { position: 'absolute', right: 6, bottom: 4, padding: 2 },
   number: { color: colors.muted, fontSize: 12, fontWeight: '600' },
   main: { flex: 1 },
   site: { color: colors.text, fontSize: 16, fontWeight: '600' },

@@ -120,7 +120,7 @@ export function helpChapters(): HelpChapter[] {
         ),
         h(tr('Ulubione i „do poprawy”')),
         list(
-          tr('Serduszko w rogu miniatury na liście Logbooka (albo na ekranie nurkowania) dodaje nurkowanie do ulubionych jednym stuknięciem. Ulubione ma czerwone serduszko.'),
+          tr('Serduszko w prawym dolnym rogu nurkowania na liście Logbooka (albo na ekranie nurkowania) dodaje je do ulubionych jednym stuknięciem. Ulubione ma czerwone serduszko.'),
           tr('Flaga „Do poprawy” to przypomnienie, że w nurkowaniu jest coś do uzupełnienia albo poprawienia, np. miejsce, godzina czy notatki. Co dokładnie, możesz wpisać w notatkach.'),
           tr('Oba oznaczenia znajdziesz w filtrze Oznaczenia. Są w kopiach na telefonie i na Dysku Google, a przy scalaniu duplikatów przechodzą na zostawione nurkowanie.'),
         ),

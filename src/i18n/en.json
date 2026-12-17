@@ -410,7 +410,7 @@
  "Region": "Region",
  "Rekordy": "Records",
  "Różnica profilu": "Profile difference",
- "SafetyStop · logbook nurkowy\nKomunikacja z komputerami nurkowymi: libdivecomputer (LGPL-2.1)\nMiejsca nurkowe: © OpenStreetMap contributors (ODbL), kraje: Natural Earth\nMapa: Leaflet, kafelki © OpenStreetMap contributors, zdjęcia satelitarne © Esri": "SafetyStop · dive logbook\nDive computer communication: libdivecomputer (LGPL-2.1)\nDive sites: © OpenStreetMap contributors (ODbL), countries: Natural Earth\nMap: Leaflet, tiles © OpenStreetMap contributors, satellite imagery © Esri",
+ "SafetyStop · logbook nurkowy · powstał na Malediwach\nKomunikacja z komputerami nurkowymi: libdivecomputer (LGPL-2.1)\nMiejsca nurkowe: © OpenStreetMap contributors (ODbL), kraje: Natural Earth\nMapa: Leaflet, kafelki © OpenStreetMap contributors, zdjęcia satelitarne © Esri": "SafetyStop · dive logbook · born in the Maldives\nDive computer communication: libdivecomputer (LGPL-2.1)\nDive sites: © OpenStreetMap contributors (ODbL), countries: Natural Earth\nMap: Leaflet, tiles © OpenStreetMap contributors, satellite imagery © Esri",
  "Satelita": "Satellite",
  "Sprawdzam Dysk…": "Checking Drive…",
  "Sprawdzam…": "Checking…",
@@ -1044,5 +1044,11 @@
  "Filtry są pod ikonką lejka: Wyjazd (Obecny wyjazd: miejsca z ostatniego wyjazdu, czyli nurkowań z przerwami najwyżej 3 dni, kończąc na ostatnim), Kraj i Stan w Moich, Kraj i Rodzaj we Wszystkich. Liczba na ikonce mówi, ile filtrów jest włączonych.": "Filters are under the funnel icon: Trip (Current trip: sites of the latest trip, i.e. dives with gaps of at most 3 days, ending at the newest one), Country and State in Mine, Country and Kind in All. The number on the icon says how many filters are on.",
  "Podpowiedzi z nazwy · {country}": "Hints from the name · {country}",
  "Na górze listy są „Podpowiedzi z nazwy”: tylko miejsca, których nazwa ma choć jeden wyraz wspólny z nazwą nurkowania, najlepiej pasujące pierwsze, najwyżej 10. Wyraz z nazwą kraju (po polsku lub angielsku, też odmieniony, np. „Malediwy”, „w Egipcie”) jest pomijany i zawęża podpowiedzi do tego kraju. Szukają w Moich (też z grup), w miejscach od użytkowników i w bazie świata; skąd jest miejsce, widać po ikonce. Pod nimi jest zwykła lista. To tylko podpowiedzi: nic nie zapisze się, póki nie stukniesz.": "“Hints from the name” are at the top of the list: only sites whose name shares at least one word with the dive's name, best match first, at most 10. A word naming a country (Polish or English, also inflected, e.g. “Malediwy”, “w Egipcie”) is left out and narrows the hints to that country. They look in Mine (also from groups), sites from users and the world database; the icon shows where a site comes from. The usual list follows. Only hints: nothing is saved until you tap.",
- "Podpowiedzi z nazwy": "Hints from the name"
+ "Podpowiedzi z nazwy": "Hints from the name",
+ "Malediwy · nurkowe safari · grudzień 2026": "Maldives · dive safari · December 2026",
+ "Powstała na Malediwach": "Born in the Maldives",
+ "SafetyStop powstał na Malediwach, podczas nurkowego safari. Cały kod był pisany promptami na telefonie, na pokładzie łodzi, w przerwach między nurkowaniami.": "SafetyStop was born in the Maldives, on a diving liveaboard safari. All of its code was written with prompts on a phone, on the boat deck, between dives.",
+ "Rano manty krążące nad stacją czyszczenia, w kanale rekiny rafowe, na piasku płaszczki. A między jednym zejściem a drugim, z ręcznikiem na ramionach, kolejna wersja logbooka. Następne nurkowanie było od razu jej testem.": "Mantas circling the cleaning station in the morning, reef sharks in the channel, stingrays on the sand. And between one descent and the next, with a towel over the shoulders, another version of the logbook. The next dive was its first test.",
+ "Skąd wziął się SafetyStop?": "Where does SafetyStop come from?",
+ "Powstał na Malediwach, podczas nurkowego safari: pisany promptami na telefonie, na łodzi, w przerwach między nurkowaniami z mantami, rekinami i płaszczkami. Całą historię i ilustrację znajdziesz w „O aplikacji”.": "It was born in the Maldives, on a dive safari: written with prompts on a phone, on the boat, between dives with mantas, sharks and stingrays. The whole story and the illustration are in “About”."
 }

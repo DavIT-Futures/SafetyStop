@@ -7,6 +7,14 @@ https://davit-futures.github.io/SafetyStop/#wersje
 
 Numeracja: `1.1.x` = build APK 1.1.0 + aktualizacje w tle (x). Pierwsze buildy miały domyślny numer 1.0.0 z szablonu, dlatego 0.2.0 jest późniejsza.
 
+## 1.6.48 — Powstała na Malediwach
+
+_2026-12-17 · aktualizacja w tle_
+
+- Nowa karta „Powstała na Malediwach” w O aplikacji: ilustracja (łódź safari, nurek z telefonem na przystanku 5 m, manta, rekin rafowy, płaszczki) i krótka historia
+- SafetyStop powstał na Malediwach podczas nurkowego safari, pisany promptami na telefonie w przerwach między nurkowaniami
+- Ta sama historia na stronie projektu (sekcja „Historia”), w README i w Pomocy (Problemy i pytania)
+
 ## 1.6.47 — Podpowiedzi tylko ze zgodną nazwą
 
 _2026-12-11 · aktualizacja w tle_

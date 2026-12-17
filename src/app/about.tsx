@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { Alert, Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { versionLabel } from '@/components/UpdateBanner';
+import { MaldivesStory } from '@/components/MaldivesStory';
 import { BrandBlock } from '@/components/brand/BrandTitle';
 import { Row, SectionTitle } from '@/components/ui';
 import { COMPUTER_COUNT } from '@/data/computers';
@@ -49,6 +50,7 @@ export default function AboutScreen() {
       <View style={styles.settings}>
         <BrandBlock />
       </View>
+      <MaldivesStory />
 
       <SectionTitle>{tr('Aktualizacje')}</SectionTitle>
       <View style={styles.group}>
@@ -73,7 +75,7 @@ export default function AboutScreen() {
         <Row icon="map-outline" label={tr('Baza miejsc świata')} value={tr('{count} miejsc, {generated}', { count: catalogInfo().count, generated: catalogInfo().generated })} />
       </View>
 
-      <Text style={styles.footer}>{tr('SafetyStop · logbook nurkowy\nKomunikacja z komputerami nurkowymi: libdivecomputer (LGPL-2.1)\nMiejsca nurkowe: © OpenStreetMap contributors (ODbL), kraje: Natural Earth\nMapa: Leaflet, kafelki © OpenStreetMap contributors, zdjęcia satelitarne © Esri')}</Text>
+      <Text style={styles.footer}>{tr('SafetyStop · logbook nurkowy · powstał na Malediwach\nKomunikacja z komputerami nurkowymi: libdivecomputer (LGPL-2.1)\nMiejsca nurkowe: © OpenStreetMap contributors (ODbL), kraje: Natural Earth\nMapa: Leaflet, kafelki © OpenStreetMap contributors, zdjęcia satelitarne © Esri')}</Text>
     </ScrollView>
   );
 }

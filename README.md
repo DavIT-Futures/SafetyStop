@@ -4,8 +4,15 @@
 
 Cross-platform (Android + iOS) logbook nurkowy dla komputerów Aqualung, alternatywa dla DiverLog+.
 
-## Stan (wersja 1.6.47)
+## Powstała na Malediwach
 
+![Łódź safari o zachodzie słońca, nurek z telefonem na przystanku 5 m, manta, rekin rafowy i płaszczki](https://davit-futures.github.io/SafetyStop/maldives.svg)
+
+SafetyStop nie powstał przy biurku. Urodził się na Malediwach, na pokładzie łodzi nurkowego safari, w grudniu 2026. Cały kod był pisany **promptami na telefonie**, w przerwach między nurkowaniami: z mokrymi włosami, ręcznikiem na ramionach i komputerem nurkowym jeszcze na nadgarstku. Rano **manty** krążące nad stacją czyszczenia, w kanale **rekiny rafowe** stojące w prądzie, na piasku **płaszczki**. Po wynurzeniu nowa wersja, a następne nurkowanie było od razu jej testem: zgrywanie z i330R jeszcze na łodzi, miejsce, profil i przystanek na 5 metrach. Stąd nazwa.
+
+## Stan (wersja 1.6.48)
+
+- ✅ Karta „Powstała na Malediwach” w O aplikacji (ilustracja i historia), sekcja „Historia” na stronie
 - ✅ Filtr Miejsc „Obecny wyjazd” (miejsca z ostatniego wyjazdu)
 - ✅ Podpowiedzi przy wyborze miejsca: tylko miejsca z choć jednym wspólnym wyrazem nazwy (kraj PL/EN pomijany i zawęża), max 10; Moje, od użytkowników i baza świata
 - ✅ Wybór miejsca nurkowania z pełnego ekranu Miejsc (lista, mapa, filtry), dolne menu z 5 zakładkami na każdym ekranie

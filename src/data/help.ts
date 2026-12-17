@@ -377,6 +377,7 @@ export function helpChapters(): HelpChapter[] {
         qa(tr('GPS jest w złym miejscu'), tr('Stuknij „Gdzie to było?” i wybierz miejsce z bazy: nurkowanie dostanie GPS miejsca. Możesz też wskazać pozycję na mapie.')),
         qa(tr('Zmieniam telefon'), tr('Na starym telefonie: Konto i chmura → „Wyślij kopię teraz”. Na nowym: zaloguj się tym samym kontem Google i przywróć kopię z Dysku.')),
         qa(tr('Czy import albo ponowne zgranie nadpisze moje dane?'), tr('Nie. Ręcznie wpisane GPS, miejsca, notatki i wybrane godziny zostają, a przed każdą większą zmianą aplikacja robi kopię.')),
+        qa(tr('Skąd wziął się SafetyStop?'), tr('Powstał na Malediwach, podczas nurkowego safari: pisany promptami na telefonie, na łodzi, w przerwach między nurkowaniami z mantami, rekinami i płaszczkami. Całą historię i ilustrację znajdziesz w „O aplikacji”.')),
         qa(tr('Coś nie działa i chcę to zgłosić'), tr('O aplikacji → Diagnostyka: komunikaty z ostatniego zgrywania i log, który możesz udostępnić. Po awarii na Starcie pojawi się karta z logiem błędu.')),
       ],
     },

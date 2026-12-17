@@ -13,6 +13,8 @@ import { join } from 'node:path';
 const OUT = process.argv[2] ?? 'site';
 const REPO = 'https://github.com/DavIT-Futures/SafetyStop';
 
+// The story illustration lives in the app (src/data/maldivesArt.ts); the site reuses the same SVG.
+const MALDIVES_SVG = readFileSync('src/data/maldivesArt.ts', 'utf8').match(/`(<svg[\s\S]*?<\/svg>)`/)[1];
 const changelog = JSON.parse(readFileSync('src/data/changelog.json', 'utf8'));
 const sites = JSON.parse(readFileSync('src/data/diveSites.json', 'utf8'));
 const computers = JSON.parse(readFileSync('src/data/computers.json', 'utf8'));
@@ -184,7 +186,7 @@ const computersHtml = computers.vendors
 // Section depths: the page is one dive. Descend through the features, reach the
 // bottom at the computers, then ascend through the versions to the 5 m safety stop
 // (download) and surface in the footer.
-const DEPTH = { top: 0, funkcje: 6, ekrany: 9, jak: 12, komputery: 18, wersje: 15, dev: 9, pobierz: 5, foot: 0 };
+const DEPTH = { top: 0, funkcje: 6, ekrany: 9, jak: 12, komputery: 18, wersje: 15, historia: 12, dev: 9, pobierz: 5, foot: 0 };
 const WATER = [
   [0, [31, 132, 160]],
   [5, [21, 104, 134]],
@@ -436,6 +438,13 @@ const html = `<!DOCTYPE html>
   .commits code { color: var(--foam); } .when { color: var(--muted); font: 12px var(--mono); margin: 0 6px; }
   .commits a { text-decoration: none; }
 
+  /* story */
+  .story { display: grid; grid-template-columns: 1.25fr 1fr; gap: 44px; align-items: center; }
+  .story .art { margin: 0; border-radius: 22px; overflow: hidden; box-shadow: 0 0 0 1px rgba(255,255,255,.14), 0 30px 60px -20px rgba(0,0,0,.6); }
+  .story .art svg { display: block; width: 100%; height: auto; }
+  .tale p { color: var(--soft); font-size: 16px; margin: 0 0 14px; } .tale b { color: var(--text); } .tale .kicker { color: var(--foam); }
+  @media (max-width: 900px) { .story { grid-template-columns: 1fr; } }
+
   /* developers */
   .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 28px; }
   pre { margin: 0; background: rgba(0,10,18,.55); border: 1px solid var(--line); border-radius: 14px; padding: 20px; overflow-x: auto; font: 14px/1.7 var(--mono); color: var(--soft); }
@@ -486,7 +495,7 @@ ${lang === 'pl' ? `<script>try{var l=localStorage.getItem('lang');if(l==='en'||(
 <nav id="nav"><div class="wrap">
   <a class="brand" href="#"><img src="${base}icon.png" alt="">SafetyStop</a>
   <div class="right">
-    <div class="links"><a href="#funkcje">${T('Funkcje', 'Features')}</a>${SHOTS.length ? `<a href="#ekrany">${T('Ekrany', 'Screens')}</a>` : ''}<a href="#jak">${T('Jak działa', 'How it works')}</a><a href="#komputery">${T('Komputery', 'Computers')}</a><a href="#wersje">${T('Wersje', 'Versions')}</a><a href="#pobierz">${T('Pobierz', 'Download')}</a><a href="${REPO}">GitHub</a></div>
+    <div class="links"><a href="#funkcje">${T('Funkcje', 'Features')}</a>${SHOTS.length ? `<a href="#ekrany">${T('Ekrany', 'Screens')}</a>` : ''}<a href="#jak">${T('Jak działa', 'How it works')}</a><a href="#komputery">${T('Komputery', 'Computers')}</a><a href="#wersje">${T('Wersje', 'Versions')}</a><a href="#historia">${T('Historia', 'Story')}</a><a href="#pobierz">${T('Pobierz', 'Download')}</a><a href="${REPO}">GitHub</a></div>
     <div class="lang" aria-label="Language">${lang === 'pl' ? '<span>PL</span>' : `<a href="${other.href}" onclick="try{localStorage.setItem('lang','pl')}catch(e){}">PL</a>`}${lang === 'en' ? '<span>EN</span>' : `<a href="${other.href}" onclick="try{localStorage.setItem('lang','en')}catch(e){}">EN</a>`}</div>
   </div>
 </div></nav>
@@ -505,7 +514,7 @@ ${lang === 'pl' ? `<script>try{var l=localStorage.getItem('lang');if(l==='en'||(
         <h1>${T('Każde nurkowanie kończy się na <em>5 metrach</em>.', 'Every dive ends at <em>5 metres</em>.')}</h1>
         <p class="lead">${T(`SafetyStop to logbook Twoich nurkowań. Zgrywa je z komputera przez Bluetooth albo importuje z DiverLog+, pokazuje, gdzie wynurzałeś się za szybko, i do każdego nurkowania sam podpowiada miejsce spośród ${fmt(sites.sites.length)} miejsc na świecie. Kopia trafia na Twój Dysk Google. Bez wpisywania „Manta Point” po raz dziesiąty.`, `SafetyStop is the logbook of your dives. It downloads them from your computer over Bluetooth or imports them from DiverLog+, shows where you ascended too fast and suggests the site of every dive from ${fmt(sites.sites.length)} dive sites worldwide. Backups go to your own Google Drive. No more typing "Manta Point" for the tenth time.`)}</p>
         <div class="cta"><a class="btn primary" href="${APK}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg>${T('Pobierz APK', 'Download APK')}</a><a class="btn ghost" href="#wersje">${T('Co nowego w', 'What\'s new in')} ${esc(changelog.current)}</a></div>
-        <ul class="facts"><li>v<b>${esc(changelog.current)}</b></li><li><b>${computers.count}</b> ${T('komputerów', 'computers')}</li><li><b>${fmt(sites.sites.length)}</b> ${T('miejsc offline', 'sites offline')}</li><li>PL · EN</li><li>open source</li></ul>
+        <ul class="facts"><li>v<b>${esc(changelog.current)}</b></li><li><b>${computers.count}</b> ${T('komputerów', 'computers')}</li><li><b>${fmt(sites.sites.length)}</b> ${T('miejsc offline', 'sites offline')}</li><li>PL · EN</li><li><a href="#historia">${T('made in Maldives', 'made in the Maldives')}</a></li><li>open source</li></ul>
       </div>
       <div class="computer" aria-hidden="true"><div class="lcd">
         <div class="asc"><i></i><i></i><i class="on"></i><i class="on"></i></div>
@@ -573,6 +582,20 @@ ${SHOTS.length ? `<section id="ekrany" data-depth="${DEPTH.ekrany}" style="${sec
   <div class="timeline">${releaseHtml}</div>
 </div></section>
 
+<section id="historia" data-depth="${DEPTH.historia}" style="${sectionBg(10, 10)}"><div class="wrap">
+  ${depthLabel('historia', T('skąd to się wzięło', 'where it came from'))}
+  <h2>${T('Powstała na Malediwach', 'Born in the Maldives')}</h2>
+  <div class="story">
+    <figure class="art">${MALDIVES_SVG.replace('<svg ', `<svg role="img" aria-label="${T('Łódź safari o zachodzie słońca, nurek z telefonem na przystanku 5 m, manta, rekin rafowy i płaszczki na piasku', 'A safari boat at sunset, a diver with a phone on the 5 m stop, a manta, a reef shark and stingrays on the sand')}" `)}</figure>
+    <div class="tale">
+      <p class="kicker">${T('Malediwy · nurkowe safari · grudzień 2026', 'Maldives · dive safari · December 2026')}</p>
+      <p>${T('SafetyStop nie powstał przy biurku. Urodził się na Malediwach, na pokładzie łodzi nurkowego safari, gdzie dzień wyznaczają odprawy, zejścia i przerwy powierzchniowe.', 'SafetyStop was not made at a desk. It was born in the Maldives, on the deck of a dive safari boat, where the day is set by briefings, descents and surface intervals.')}</p>
+      <p>${T('Cały kod był pisany <b>promptami na telefonie</b>, w przerwach między nurkowaniami: z mokrymi włosami, ręcznikiem na ramionach i komputerem nurkowym jeszcze na nadgarstku. Rano <b>manty</b> krążące nad stacją czyszczenia, w kanale <b>rekiny rafowe</b> stojące w prądzie, na piasku <b>płaszczki</b> i orlenie plamiste przelatujące nad rafą.', 'All of the code was written <b>with prompts on a phone</b>, between dives: wet hair, a towel over the shoulders and the dive computer still on the wrist. <b>Mantas</b> circling the cleaning station in the morning, <b>reef sharks</b> holding in the channel current, <b>stingrays</b> on the sand and spotted eagle rays gliding over the reef.')}</p>
+      <p>${T('Po wynurzeniu nowa wersja, a następne nurkowanie było od razu jej testem: zgrywanie z i330R jeszcze na łodzi, miejsce nurkowania, profil i przystanek na 5 metrach. Stąd nazwa.', 'After surfacing, a new version, and the next dive was its first test: download from the i330R still on the boat, the dive site, the profile and the stop at 5 metres. Hence the name.')}</p>
+    </div>
+  </div>
+</div></section>
+
 <section id="dev" data-depth="${DEPTH.dev}" style="${sectionBg(10, 6)}"><div class="wrap">
   ${depthLabel('dev', T('dla deweloperów', 'for developers'))}
   <h2>${T('Kod jest otwarty', 'The code is open')}</h2>
@@ -605,6 +628,7 @@ npx expo run:android    # development build</pre></div>
 
 <footer data-depth="${DEPTH.foot}"><div class="wrap">
   <div class="surf">${T('Powierzchnia. Dobre nurkowanie.', 'Surfaced. Good dive.')}</div>
+  <p>${T('Napisana promptami na telefonie, w przerwach między nurkowaniami na Malediwach.', 'Written with prompts on a phone, between dives in the Maldives.')}</p>
   <p><b>SafetyStop</b> · ${T('logbook nurkowy', 'dive logbook')} · by <a href="https://davit.com.pl">DavIT Futures</a> · <a href="${REPO}">${REPO.replace('https://', '')}</a></p>
   <p>${T('Komunikacja z komputerami: libdivecomputer (LGPL-2.1). Miejsca: © OpenStreetMap contributors (ODbL), GeoNames (CC BY 4.0), Wikidata (CC0), Natural Earth, wyszukiwanie online: Photon (komoot). Mapa: Leaflet, kafelki © OpenStreetMap contributors, zdjęcia satelitarne © Esri.', 'Computer communication: libdivecomputer (LGPL-2.1). Sites: © OpenStreetMap contributors (ODbL), GeoNames (CC BY 4.0), Wikidata (CC0), Natural Earth, online search: Photon (komoot). Map: Leaflet, tiles © OpenStreetMap contributors, satellite imagery © Esri.')}</p>
   <p>${T(`Czas „nie leć przed” to minimalne przerwy wg DAN; zawsze ważniejszy jest czas no-fly z komputera nurkowego. Strona wygenerowana ${new Date().toISOString().slice(0, 10)}.`, `"Don't fly before" uses the DAN minimum intervals; the no-fly time on your dive computer always comes first. Page generated ${new Date().toISOString().slice(0, 10)}.`)}</p>
@@ -706,5 +730,6 @@ writeFileSync(join(OUT, 'index.html'), pl);
 writeFileSync(join(OUT, 'en', 'index.html'), en);
 writeFileSync(join(OUT, '.nojekyll'), '');
 copyFileSync('assets/icon.png', join(OUT, 'icon.png'));
+writeFileSync(join(OUT, 'maldives.svg'), MALDIVES_SVG);
 if (existsSync('assets/screens')) cpSync('assets/screens', join(OUT, 'screens'), { recursive: true });
 console.log(`site: ${join(OUT, 'index.html')} + en/ (${Math.round(pl.length / 1024)} KB, ${commits.length} commits, ${releases.length} releases)`);

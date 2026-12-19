@@ -30,15 +30,24 @@ export default function RootLayout() {
   // system navigation bar (3 buttons or gesture pill). The tab group has its own tab bar; the login screen has no menu.
   const insets = useSafeAreaInsets();
   useEffect(() => {
+    // Only the database is needed to show the app. Daily backups (a VACUUM copy, Google sign-in and a
+    // Drive upload over a slow connection) used to keep the splash screen up for many seconds.
+    const t0 = Date.now();
+    let later: ReturnType<typeof setTimeout> | undefined;
     getDb()
-      .then(() => dailyBackup())
-      .then(() => purgeTrash())
-      .then(() => (googleAvailable() ? dailyDriveBackup() : dailyCloudBackup()))
       .catch((e: Error) => diag('E', `Database: ${e.message}`))
       .finally(() => {
         SplashScreen.hideAsync().catch(() => {});
-        syncCommunity();
+        diag('APP', `Database ready in ${Date.now() - t0} ms`);
+        later = setTimeout(() => {
+          dailyBackup()
+            .then(() => purgeTrash())
+            .then(() => (googleAvailable() ? dailyDriveBackup() : dailyCloudBackup()))
+            .catch((e: Error) => diag('E', `Daily backup: ${e.message}`))
+            .finally(() => syncCommunity());
+        }, 4000);
       });
+    return () => clearTimeout(later);
   }, []);
 
   return (

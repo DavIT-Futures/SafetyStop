@@ -7,6 +7,14 @@ https://davit-futures.github.io/SafetyStop/#wersje
 
 Numeracja: `1.1.x` = build APK 1.1.0 + aktualizacje w tle (x). Pierwsze buildy miały domyślny numer 1.0.0 z szablonu, dlatego 0.2.0 jest późniejsza.
 
+## 1.6.49 — Szybsze uruchamianie
+
+_2026-12-19 · aktualizacja w tle_
+
+- Aplikacja otwiera się od razu po wczytaniu logbooka: codzienna kopia, logowanie Google i wysyłka kopii na Dysk idą w tle kilka sekund później, zamiast trzymać ekran startowy (przy słabym internecie na wyjeździe trwało to kilkanaście sekund)
+- Szukanie duplikatów na Starcie i w Logbooku czyta profil tylko nurkowań o podobnym czasie, głębokości i temperaturze, a nie wszystkich
+- Nurkowania z nieczytelnymi danymi nie są już analizowane od nowa przy każdym starcie
+
 ## 1.6.48 — Powstała na Malediwach
 
 _2026-12-17 · aktualizacja w tle_

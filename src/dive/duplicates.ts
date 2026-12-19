@@ -53,14 +53,42 @@ export function profileRmse(a: [number, number][], b: [number, number][]): numbe
   return best;
 }
 
-export function compareDives(a: ProfileDive, b: ProfileDive): DuplicatePair | null {
-  if (a.durationSec === null || b.durationSec === null || a.maxDepth === null || b.maxDepth === null) return null;
+type DiveMeta = Pick<ProfileDive, 'durationSec' | 'maxDepth' | 'tempMin'>;
+
+/** Cheap check without the profile: duration, depth and water temperature close enough to compare profiles. */
+export function metaMatch(a: DiveMeta, b: DiveMeta): boolean {
+  if (a.durationSec === null || b.durationSec === null || a.maxDepth === null || b.maxDepth === null) return false;
   const durDiff = Math.abs(a.durationSec - b.durationSec) / 60;
   const depthDiff = Math.abs(a.maxDepth - b.maxDepth);
-  if (durDiff > Math.max(4, (Math.max(a.durationSec, b.durationSec) / 60) * 0.12)) return null;
-  if (depthDiff > Math.max(2, Math.max(a.maxDepth, b.maxDepth) * 0.1)) return null;
+  if (durDiff > Math.max(4, (Math.max(a.durationSec, b.durationSec) / 60) * 0.12)) return false;
+  if (depthDiff > Math.max(2, Math.max(a.maxDepth, b.maxDepth) * 0.1)) return false;
+  return !(a.tempMin !== null && b.tempMin !== null && Math.abs(a.tempMin - b.tempMin) > 3);
+}
+
+/** Dives that have at least one possible twin by duration, depth and temperature: only these need a profile. */
+export function candidateIds(dives: ProfileDive[], dismissed?: Set<string>): Set<number> {
+  const ids = new Set<number>();
+  const sorted = [...dives].sort((x, y) => (x.durationSec ?? 0) - (y.durationSec ?? 0));
+  for (let i = 0; i < sorted.length; i++) {
+    for (let j = i + 1; j < sorted.length; j++) {
+      const a = sorted[i];
+      const b = sorted[j];
+      if ((b.durationSec ?? 0) - (a.durationSec ?? 0) > 10 * 60) break;
+      if (dismissed?.has(`${Math.min(a.id, b.id)}-${Math.max(a.id, b.id)}`)) continue;
+      if (metaMatch(a, b)) {
+        ids.add(a.id);
+        ids.add(b.id);
+      }
+    }
+  }
+  return ids;
+}
+
+export function compareDives(a: ProfileDive, b: ProfileDive): DuplicatePair | null {
+  if (!metaMatch(a, b) || a.durationSec === null || b.durationSec === null || a.maxDepth === null || b.maxDepth === null) return null;
+  const durDiff = Math.abs(a.durationSec - b.durationSec) / 60;
+  const depthDiff = Math.abs(a.maxDepth - b.maxDepth);
   const tempDiff = a.tempMin !== null && b.tempMin !== null ? Math.abs(a.tempMin - b.tempMin) : null;
-  if (tempDiff !== null && tempDiff > 3) return null;
 
   const rmse = profileRmse(a.profile, b.profile);
   if (!Number.isFinite(rmse) || rmse > 3) return null;
@@ -112,7 +140,8 @@ export function findDuplicates(dives: ProfileDive[], dismissed: Set<string>): Du
 /** Number of likely duplicate pairs now (for badges). */
 export async function countDuplicates(): Promise<number> {
   const { listDismissedPairs, listProfiles } = await import('@/db/database');
-  const [dives, dismissed] = await Promise.all([listProfiles(), listDismissedPairs()]);
+  const dismissed = await listDismissedPairs();
+  const dives = await listProfiles((ds) => candidateIds(ds, dismissed));
   return findDuplicates(dives, dismissed).length;
 }
 

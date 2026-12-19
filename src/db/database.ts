@@ -274,7 +274,8 @@ async function backfillDeco(conn: SQLite.SQLiteDatabase) {
     try {
       await conn.runAsync('UPDATE dives SET had_deco = ? WHERE id = ?', hadDeco(parseRawDive(r.raw)) ? 1 : 0, r.id);
     } catch {
-      // Unreadable raw data: leave it unknown.
+      // Unreadable raw data: count it as no deco, so it is not parsed again on every start.
+      await conn.runAsync('UPDATE dives SET had_deco = 0 WHERE id = ?', r.id).catch(() => {});
     }
   }
 }
@@ -856,7 +857,7 @@ export async function countTrash(): Promise<number> {
 
 /** A trashed dive with its light profile, to check it against the logbook before restoring. */
 export async function getTrashProfile(id: number): Promise<ProfileDive | null> {
-  const rows = await queryProfiles('d.id = ? AND d.deleted_at IS NOT NULL', id);
+  const rows = await queryProfiles('d.id = ? AND d.deleted_at IS NOT NULL', [id]);
   return rows[0] ?? null;
 }
 
@@ -1384,12 +1385,16 @@ function lightProfile(raw: string): [number, number][] {
   }
 }
 
-/** All dives in the logbook (not hidden, not in the trash) with a light profile for comparisons. */
-export function listProfiles(): Promise<ProfileDive[]> {
-  return queryProfiles('d.duplicate_of IS NULL AND d.deleted_at IS NULL');
+/**
+ * All dives in the logbook (not hidden, not in the trash) with a light profile for comparisons.
+ * Parsing every profile is slow with a big logbook: `only` picks the dives that need one
+ * (the others get an empty profile).
+ */
+export function listProfiles(only?: (dives: ProfileDive[]) => Set<number>): Promise<ProfileDive[]> {
+  return queryProfiles('d.duplicate_of IS NULL AND d.deleted_at IS NULL', [], only);
 }
 
-async function queryProfiles(where: string, ...params: number[]): Promise<ProfileDive[]> {
+async function queryProfiles(where: string, params: number[] = [], only?: (dives: ProfileDive[]) => Set<number>): Promise<ProfileDive[]> {
   const conn = await getDb();
   const rows = await conn.getAllAsync<{
     id: number;
@@ -1412,13 +1417,7 @@ async function queryProfiles(where: string, ...params: number[]): Promise<Profil
      WHERE ${where} ORDER BY d.datetime`,
     ...params,
   );
-  const missing = rows.filter((r) => !profileCache.has(r.id)).map((r) => r.id);
-  for (let i = 0; i < missing.length; i += 50) {
-    const ids = missing.slice(i, i + 50);
-    const raws = await conn.getAllAsync<{ id: number; raw: string }>(`SELECT id, raw FROM dives WHERE id IN (${ids.map(() => '?').join(',')})`, ...ids);
-    for (const r of raws) profileCache.set(r.id, lightProfile(r.raw));
-  }
-  return rows.map((r) => ({
+  const dives: ProfileDive[] = rows.map((r) => ({
     id: r.id,
     deviceId: r.device_id,
     device: r.model ? deviceLabel({ name: r.device_name, model: r.model, serial: r.serial }) : null,
@@ -1430,8 +1429,17 @@ async function queryProfiles(where: string, ...params: number[]): Promise<Profil
     siteName: r.site_name,
     lat: r.lat,
     notes: r.notes,
-    profile: profileCache.get(r.id) ?? [],
+    profile: [],
   }));
+  const wanted = only ? only(dives) : null;
+  const missing = dives.filter((d) => (!wanted || wanted.has(d.id)) && !profileCache.has(d.id)).map((d) => d.id);
+  for (let i = 0; i < missing.length; i += 50) {
+    const ids = missing.slice(i, i + 50);
+    const raws = await conn.getAllAsync<{ id: number; raw: string }>(`SELECT id, raw FROM dives WHERE id IN (${ids.map(() => '?').join(',')})`, ...ids);
+    for (const r of raws) profileCache.set(r.id, lightProfile(r.raw));
+  }
+  for (const d of dives) if (!wanted || wanted.has(d.id)) d.profile = profileCache.get(d.id) ?? [];
+  return dives;
 }
 
 export async function listDismissedPairs(): Promise<Set<string>> {

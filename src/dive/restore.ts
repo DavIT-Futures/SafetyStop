@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { Alert } from 'react-native';
 
 import { getTrashProfile, listProfiles, restoreDive, TRASH_KEEP_DAYS, trashDive } from '@/db/database';
-import { duplicatesOf } from '@/dive/duplicates';
+import { duplicatesOf, metaMatch } from '@/dive/duplicates';
 import { formatDate, formatMinutes, formatTime } from '@/dive/summary';
 
 import { tr } from '@/i18n';
@@ -29,7 +29,8 @@ export function confirmTrash(id: number, onDone?: () => void): void {
  * same profile (e.g. downloaded again or imported meanwhile), asks first.
  */
 export async function confirmRestore(id: number, onDone?: () => void): Promise<void> {
-  const [dive, logbook] = await Promise.all([getTrashProfile(id), listProfiles()]);
+  const dive = await getTrashProfile(id);
+  const logbook = dive ? await listProfiles((ds) => new Set(ds.filter((d) => metaMatch(dive, d)).map((d) => d.id))) : [];
   const restore = async () => {
     await restoreDive(id);
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});

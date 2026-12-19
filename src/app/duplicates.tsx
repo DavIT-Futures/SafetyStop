@@ -14,7 +14,7 @@ import {
   restoreDuplicate,
 } from '@/db/database';
 import { useQuery } from '@/db/store';
-import { DuplicatePair, findDuplicates } from '@/dive/duplicates';
+import { candidateIds, DuplicatePair, findDuplicates } from '@/dive/duplicates';
 import { formatDate, formatMinutes, formatTime } from '@/dive/summary';
 import { colors, space } from '@/theme';
 
@@ -25,7 +25,7 @@ const B_COLOR = colors.warning;
 
 /** Probable duplicates (same dive on two computers or with a broken clock), compared side by side. */
 export default function DuplicatesScreen() {
-  const profiles = useQuery(listProfiles);
+  const profiles = useQuery(() => listProfiles(candidateIds));
   const dismissed = useQuery(listDismissedPairs);
   const hidden = useQuery(listHiddenDuplicates);
   const pairs = useMemo(

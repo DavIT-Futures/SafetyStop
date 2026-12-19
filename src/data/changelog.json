@@ -1,6 +1,24 @@
 {
-  "current": "1.6.48",
+  "current": "1.6.49",
   "releases": [
+    {
+      "version": "1.6.49",
+      "date": "2026-12-19",
+      "kind": "update",
+      "title": "Szybsze uruchamianie",
+      "features": [
+        "Aplikacja otwiera się od razu po wczytaniu logbooka: codzienna kopia, logowanie Google i wysyłka kopii na Dysk idą w tle kilka sekund później, zamiast trzymać ekran startowy (przy słabym internecie na wyjeździe trwało to kilkanaście sekund)",
+        "Szukanie duplikatów na Starcie i w Logbooku czyta profil tylko nurkowań o podobnym czasie, głębokości i temperaturze, a nie wszystkich",
+        "Nurkowania z nieczytelnymi danymi nie są już analizowane od nowa przy każdym starcie"
+      ],
+      "title_en": "Faster start",
+      "features_en": [
+        "The app opens as soon as the logbook is loaded: the daily backup, Google sign-in and Drive upload run in the background a few seconds later instead of holding the splash screen (with a weak connection on a trip it took over ten seconds)",
+        "Duplicate search on Start and in the Logbook reads profiles only of dives with similar duration, depth and temperature, not all of them",
+        "Dives with unreadable data are no longer analysed again on every start"
+      ],
+      "commits": []
+    },
     {
       "version": "1.6.48",
       "date": "2026-12-17",

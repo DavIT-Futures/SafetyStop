@@ -7,6 +7,12 @@ https://davit-futures.github.io/SafetyStop/#wersje
 
 Numeracja: `1.1.x` = build APK 1.1.0 + aktualizacje w tle (x). Pierwsze buildy miały domyślny numer 1.0.0 z szablonu, dlatego 0.2.0 jest późniejsza.
 
+## 1.6.50 — Nazwa PDF z datami nurkowań
+
+_2026-12-19 · aktualizacja w tle_
+
+- Plik logbooka PDF ma w nazwie daty nurkowań, które są w środku (od pierwszego do ostatniego, np. SafetyStop-logbook-2026-12-05_2026-12-12.pdf), a nie dzień eksportu
+
 ## 1.6.49 — Szybsze uruchamianie
 
 _2026-12-19 · aktualizacja w tle_

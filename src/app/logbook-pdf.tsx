@@ -27,6 +27,15 @@ function lastTrip(dives: { datetime: string | null }[]): { from: string; to: str
   return { from: dated[i], to: dated[dated.length - 1] };
 }
 
+/** Dates of the dives in the PDF for its file name: one day, or first_last (not the export day). */
+function fileRange(dives: { datetime: string | null }[]): string {
+  const dated = dives.map((d) => d.datetime?.slice(0, 10)).filter((x): x is string => !!x).sort();
+  if (!dated.length) return new Date().toISOString().slice(0, 10);
+  const from = dated[0];
+  const to = dated[dated.length - 1];
+  return from === to ? from : `${from}_${to}`;
+}
+
 /** Logbook as a PDF to print, stamp at the dive centre or send. */
 export default function LogbookPdfScreen() {
   const dives = useQuery(listDives);
@@ -58,7 +67,7 @@ export default function LogbookPdfScreen() {
       setBusy(tr('Tworzę PDF…'));
       const html = logbookHtml(details, sites, { diver: name.trim(), showGps, stamps, title: tr('Logbook nurkowy') });
       const { uri } = await Print.printToFileAsync({ html, width: 595, height: 842 });
-      const out = new File(Paths.cache, `SafetyStop-logbook-${new Date().toISOString().slice(0, 10)}.pdf`);
+      const out = new File(Paths.cache, `SafetyStop-logbook-${fileRange(chosen)}.pdf`);
       if (out.exists) out.delete();
       new File(uri).move(out);
       setBusy(null);

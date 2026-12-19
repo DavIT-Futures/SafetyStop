@@ -1,6 +1,20 @@
 {
-  "current": "1.6.49",
+  "current": "1.6.50",
   "releases": [
+    {
+      "version": "1.6.50",
+      "date": "2026-12-19",
+      "kind": "update",
+      "title": "Nazwa PDF z datami nurkowań",
+      "features": [
+        "Plik logbooka PDF ma w nazwie daty nurkowań, które są w środku (od pierwszego do ostatniego, np. SafetyStop-logbook-2026-12-05_2026-12-12.pdf), a nie dzień eksportu"
+      ],
+      "title_en": "PDF name with dive dates",
+      "features_en": [
+        "The logbook PDF file is named after the dates of the dives inside (first to last, e.g. SafetyStop-logbook-2026-12-05_2026-12-12.pdf), not the export day"
+      ],
+      "commits": []
+    },
     {
       "version": "1.6.49",
       "date": "2026-12-19",

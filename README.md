@@ -10,8 +10,9 @@ Cross-platform (Android + iOS) logbook nurkowy dla komputerów Aqualung, alterna
 
 SafetyStop nie powstał przy biurku. Urodził się na Malediwach, na pokładzie łodzi nurkowego safari, w grudniu 2026. Cały kod był pisany **promptami na telefonie**, w przerwach między nurkowaniami: z mokrymi włosami, ręcznikiem na ramionach i komputerem nurkowym jeszcze na nadgarstku. Rano **manty** krążące nad stacją czyszczenia, w kanale **rekiny rafowe** stojące w prądzie, na piasku **płaszczki**. Po wynurzeniu nowa wersja, a następne nurkowanie było od razu jej testem: zgrywanie z i330R jeszcze na łodzi, miejsce, profil i przystanek na 5 metrach. Stąd nazwa.
 
-## Stan (wersja 1.6.49)
+## Stan (wersja 1.6.50)
 
+- ✅ Logbook w PDF nazwany datami nurkowań w środku (np. ostatni wyjazd: od pierwszego do ostatniego dnia)
 - ✅ Szybki start: ekran startowy czeka tylko na logbook, kopie i synchronizacja w tle
 - ✅ Karta „Powstała na Malediwach” w O aplikacji (ilustracja i historia), sekcja „Historia” na stronie
 - ✅ Filtr Miejsc „Obecny wyjazd” (miejsca z ostatniego wyjazdu)

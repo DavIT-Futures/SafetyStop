@@ -7,6 +7,14 @@ https://davit-futures.github.io/SafetyStop/#wersje
 
 Numeracja: `1.1.x` = build APK 1.1.0 + aktualizacje w tle (x). Pierwsze buildy miały domyślny numer 1.0.0 z szablonu, dlatego 0.2.0 jest późniejsza.
 
+## 1.6.51 — Mapa okolicy na karcie i w PDF
+
+_2026-12-19 · aktualizacja w tle_
+
+- Karta nurkowania (obrazek) ma na górze zdjęcie satelitarne okolicy: punkt nurkowania na rafie i najbliższa wyspa albo atol z nazwą
+- Logbook w PDF ma przy każdym nurkowaniu z GPS małą mapę: zbliżenie na rafę i najbliższą wyspę z nazwą (nie mapa świata)
+- Przełącznik „Mapa okolicy” na karcie i w PDF; mapy pobierają się z internetu i zostają w pamięci telefonu, bez sieci karta i PDF powstają bez mapy
+
 ## 1.6.50 — Nazwa PDF z datami nurkowań
 
 _2026-12-19 · aktualizacja w tle_

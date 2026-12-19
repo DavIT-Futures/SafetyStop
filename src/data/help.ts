@@ -288,9 +288,11 @@ export function helpChapters(): HelpChapter[] {
       blocks: [
         h(tr('Karta nurkowania')),
         p(tr('Na ekranie nurkowania „Udostępnij kartę nurkowania” tworzy obrazek 1080×1350 z profilem i danymi, w sam raz na Instagram i WhatsApp. Wyłącz „Pokaż GPS na karcie”, jeśli to Twoje tajne miejsce.')),
+        p(tr('Na górze karty jest zdjęcie satelitarne okolicy: punkt nurkowania na rafie i najbliższa wyspa (albo atol) z nazwą. Mapa pobiera się z internetu; bez sieci karta jest bez mapy. Można ją wyłączyć przełącznikiem „Mapa okolicy”.')),
         h(tr('Logbook w PDF')),
         p(tr('Więcej → Logbook w PDF (albo ikona w Logbooku) tworzy plik A4: okładka z podsumowaniem, a potem każde nurkowanie z profilem, miejscem, GPS, notatkami i polem na podpis partnera albo pieczątkę centrum.')),
         list(tr('Wybierz wszystkie nurkowania albo ostatni wyjazd, wpisz imię i nazwisko na okładkę i zdecyduj, czy pokazać GPS i pole na podpis.')),
+        p(tr('Przy każdym nurkowaniu z GPS jest mała mapa okolicy: zbliżenie na rafę i najbliższą wyspę albo atol z nazwą (przełącznik „Mapa okolicy”). Mapy pobierają się przy tworzeniu PDF, więc potrzebny jest internet.')),
       ],
     },
     {

@@ -1,6 +1,24 @@
 {
-  "current": "1.6.50",
+  "current": "1.6.51",
   "releases": [
+    {
+      "version": "1.6.51",
+      "date": "2026-12-19",
+      "kind": "update",
+      "title": "Mapa okolicy na karcie i w PDF",
+      "features": [
+        "Karta nurkowania (obrazek) ma na górze zdjęcie satelitarne okolicy: punkt nurkowania na rafie i najbliższa wyspa albo atol z nazwą",
+        "Logbook w PDF ma przy każdym nurkowaniu z GPS małą mapę: zbliżenie na rafę i najbliższą wyspę z nazwą (nie mapa świata)",
+        "Przełącznik „Mapa okolicy” na karcie i w PDF; mapy pobierają się z internetu i zostają w pamięci telefonu, bez sieci karta i PDF powstają bez mapy"
+      ],
+      "title_en": "Area map on the card and in the PDF",
+      "features_en": [
+        "The dive card picture shows a satellite view of the area at the top: the dive spot on the reef and the nearest island or atoll with its name",
+        "The PDF logbook has a small map for every dive with GPS: a close-up of the reef and the nearest island with its name (not a world map)",
+        "“Area map” switch on the card and in the PDF; maps are downloaded and cached on the phone, offline the card and PDF are made without a map"
+      ],
+      "commits": []
+    },
     {
       "version": "1.6.50",
       "date": "2026-12-19",

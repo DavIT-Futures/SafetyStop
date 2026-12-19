@@ -1,10 +1,11 @@
 import { forwardRef } from 'react';
-import Svg, { Circle, Defs, G, Line, LinearGradient, Path, Rect, Stop, Text, TSpan } from 'react-native-svg';
+import Svg, { Circle, Defs, G, Image, Line, LinearGradient, Mask, Path, Rect, Stop, Text, TSpan } from 'react-native-svg';
 
 import type { DiveDetail } from '@/db/database';
 import type { DiveAnalysis } from '@/dive/analysis';
 import { formatDate, formatTime } from '@/dive/summary';
 import { tr } from '@/i18n';
+import { labelAt, MAP_ATTRIBUTION, type PlaceMap } from '@/share/placeMap';
 
 export const CARD_W = 1080;
 export const CARD_H = 1350;
@@ -56,13 +57,32 @@ export type DiveCardProps = {
   analysis: DiveAnalysis;
   place: string | null;
   showGps: boolean;
+  /** Satellite map of the spot behind the title (CARD_MAP frame), when made. */
+  map?: PlaceMap | null;
 };
+
+/** Frame of the map at the top of the card: the dive spot on the right, the title on the left. */
+export const CARD_MAP = { w: CARD_W, h: 600, anchor: { x: 0.8, y: 0.42 }, pad: 70, closeZoom: 15 };
+
+/** A label on the map: white text on a dark pill. */
+function MapLabel({ x, y, text, size, anchor }: { x: number; y: number; text: string; size: number; anchor: 'start' | 'end' }) {
+  const w = text.length * size * 0.58 + size * 0.8;
+  const left = anchor === 'start' ? x - size * 0.4 : x - w + size * 0.4;
+  return (
+    <G>
+      <Rect x={left} y={y - size * 1.05} width={w} height={size * 1.45} rx={size * 0.35} fill="#03202B" opacity={0.72} />
+      <Text x={x} y={y} fill={INK} fontSize={size} fontWeight="700" textAnchor={anchor}>
+        {text}
+      </Text>
+    </G>
+  );
+}
 
 /**
  * A 1080×1350 (4:5, Instagram) picture of one dive: site, date, the numbers
  * and the profile with the 5 m stop. Rendered as SVG and saved as PNG.
  */
-export const DiveCard = forwardRef<Svg, DiveCardProps & { width: number }>(function DiveCard({ dive, analysis, place, showGps, width }, ref) {
+export const DiveCard = forwardRef<Svg, DiveCardProps & { width: number }>(function DiveCard({ dive, analysis, place, showGps, map, width }, ref) {
   const name = dive.siteName ?? tr('Nurkowanie #{number}', { number: dive.number });
   const nameLines = lines(name, 20);
   const big = nameLines.length === 1 || Math.max(...nameLines.map((l) => l.length)) <= 18;
@@ -111,6 +131,54 @@ export const DiveCard = forwardRef<Svg, DiveCardProps & { width: number }>(funct
         </LinearGradient>
       </Defs>
       <Rect width={CARD_W} height={CARD_H} fill="url(#cardBg)" />
+
+      {/* map of the spot, fading into the card */}
+      {map ? (
+        <G>
+          <Defs>
+            <LinearGradient id="mapFadeV" x1="0" y1="0" x2="0" y2="1">
+              <Stop offset="0" stopColor="#FFFFFF" stopOpacity="1" />
+              <Stop offset="0.62" stopColor="#FFFFFF" stopOpacity="1" />
+              <Stop offset="1" stopColor="#FFFFFF" stopOpacity="0" />
+            </LinearGradient>
+            <LinearGradient id="mapShade" x1="0" y1="0" x2="1" y2="0">
+              <Stop offset="0" stopColor="#03202B" stopOpacity="0.82" />
+              <Stop offset="0.55" stopColor="#03202B" stopOpacity="0.35" />
+              <Stop offset="1" stopColor="#03202B" stopOpacity="0.05" />
+            </LinearGradient>
+            <Mask id="mapMask" maskUnits="userSpaceOnUse" x="0" y="0" width={map.w} height={map.h}>
+              <Rect width={map.w} height={map.h} fill="url(#mapFadeV)" />
+            </Mask>
+          </Defs>
+          <G mask="url(#mapMask)">
+            {map.tiles.map((t, i) => (
+              <Image key={i} href={t.uri} x={t.left} y={t.top} width={t.size + 1} height={t.size + 1} />
+            ))}
+            <Rect width={map.w} height={map.h} fill="url(#mapShade)" />
+          </G>
+          {map.near
+            ? (() => {
+                const l = labelAt(map.near, map.w, 34, map.near.name);
+                return (
+                  <G>
+                    <Circle cx={map.near.x} cy={map.near.y} r={9} fill={INK} stroke="#03202B" strokeWidth={4} />
+                    <MapLabel x={l.x} y={l.y} text={map.near.name} size={34} anchor={l.anchor} />
+                  </G>
+                );
+              })()
+            : null}
+          <Circle cx={map.dive.x} cy={map.dive.y} r={34} fill={ORANGE} opacity={0.3} />
+          <Circle cx={map.dive.x} cy={map.dive.y} r={17} fill={ORANGE} stroke="#03202B" strokeWidth={6} />
+          {map.area ? (
+            <Text x={CARD_W - 64} y={map.h - 74} fill={SOFT} fontSize={26} fontWeight="700" textAnchor="end">
+              {map.area}
+            </Text>
+          ) : null}
+          <Text x={CARD_W - 64} y={map.h - 40} fill={SOFT} fontSize={18} textAnchor="end" opacity={0.7}>
+            {MAP_ATTRIBUTION}
+          </Text>
+        </G>
+      ) : null}
 
       {/* brand */}
       <LogoMark x={64} y={60} size={96} />

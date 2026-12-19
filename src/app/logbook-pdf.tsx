@@ -10,7 +10,8 @@ import { Button, Card, Segmented } from '@/components/ui';
 import { DiveDetail, getDive, listDives, listSites } from '@/db/database';
 import { useQuery } from '@/db/store';
 import { plural, tr } from '@/i18n';
-import { logbookHtml } from '@/share/logbookPdf';
+import { logbookHtml, PDF_MAP, type PdfMaps } from '@/share/logbookPdf';
+import { placeMap, placeMapSvg } from '@/share/placeMap';
 import { colors, radius, space } from '@/theme';
 
 type Range = 'all' | 'trip' | 'year';
@@ -36,6 +37,31 @@ function fileRange(dives: { datetime: string | null }[]): string {
   return from === to ? from : `${from}_${to}`;
 }
 
+/** Maps of the dive spots (one per place), skipped quietly when offline. */
+async function diveMaps(dives: DiveDetail[], progress: (done: number, all: number) => void): Promise<PdfMaps> {
+  const byDive = new Map<number, string>();
+  const places = new Map<string, { lat: number; lon: number; name: string | null }>();
+  for (const d of dives) {
+    const lat = d.lat ?? d.siteLat;
+    const lon = d.lon ?? d.siteLon;
+    if (lat === null || lon === null) continue;
+    const key = `${lat.toFixed(4)},${lon.toFixed(4)}|${d.siteName ?? ''}`;
+    byDive.set(d.id, key);
+    places.set(key, { lat, lon, name: d.siteName });
+  }
+  const defs = new Map<string, string>();
+  let done = 0;
+  let failed = 0;
+  for (const [key, p] of places) {
+    progress(done, places.size);
+    const m = await placeMap(p, PDF_MAP);
+    done++;
+    if (m) defs.set(key, placeMapSvg(m, p.name));
+    else if (++failed >= 3 && !defs.size) break; // no network: don't wait for every place
+  }
+  return { defs, byDive, w: PDF_MAP.w, h: PDF_MAP.h };
+}
+
 /** Logbook as a PDF to print, stamp at the dive centre or send. */
 export default function LogbookPdfScreen() {
   const dives = useQuery(listDives);
@@ -44,6 +70,7 @@ export default function LogbookPdfScreen() {
   const [diver, setDiver] = useState<string | null>(null);
   const [showGps, setShowGps] = useState(true);
   const [stamps, setStamps] = useState(true);
+  const [showMap, setShowMap] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
 
   const all = dives.data ?? [];
@@ -64,8 +91,9 @@ export default function LogbookPdfScreen() {
         if (full) details.push(full);
       }
       const sites = await listSites();
+      const maps = showMap ? await diveMaps(details, (done, all) => setBusy(tr('Pobieram mapy… {done}/{all}', { done, all }))) : undefined;
       setBusy(tr('Tworzę PDF…'));
-      const html = logbookHtml(details, sites, { diver: name.trim(), showGps, stamps, title: tr('Logbook nurkowy') });
+      const html = logbookHtml(details, sites, { diver: name.trim(), showGps, stamps, title: tr('Logbook nurkowy') }, maps);
       const { uri } = await Print.printToFileAsync({ html, width: 595, height: 842 });
       const out = new File(Paths.cache, `SafetyStop-logbook-${fileRange(chosen)}.pdf`);
       if (out.exists) out.delete();
@@ -84,7 +112,7 @@ export default function LogbookPdfScreen() {
       <View style={styles.hero}>
         <Logo size={56} />
         <Text style={styles.heroText}>
-          {tr('Okładka z podsumowaniem, a potem każde nurkowanie z profilem, miejscem, GPS, notatkami i polem na podpis partnera albo pieczątkę centrum. Format A4.')}
+          {tr('Okładka z podsumowaniem, a potem każde nurkowanie z profilem, mapą okolicy, miejscem, GPS, notatkami i polem na podpis partnera albo pieczątkę centrum. Format A4.')}
         </Text>
       </View>
 
@@ -115,6 +143,10 @@ export default function LogbookPdfScreen() {
           <Switch value={showGps} onValueChange={setShowGps} trackColor={{ true: colors.accent, false: colors.border }} thumbColor="#FFFFFF" />
         </View>
         <View style={styles.row}>
+          <Text style={styles.rowText}>{tr('Mapa okolicy (rafa i najbliższa wyspa)')}</Text>
+          <Switch value={showMap} onValueChange={setShowMap} trackColor={{ true: colors.accent, false: colors.border }} thumbColor="#FFFFFF" />
+        </View>
+        <View style={styles.row}>
           <Text style={styles.rowText}>{tr('Pole na podpis / pieczątkę')}</Text>
           <Switch value={stamps} onValueChange={setStamps} trackColor={{ true: colors.accent, false: colors.border }} thumbColor="#FFFFFF" />
         </View>
@@ -143,5 +175,5 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 4 },
-  rowText: { color: colors.text, fontSize: 15 },
+  rowText: { color: colors.text, fontSize: 15, flex: 1, marginRight: space.s },
 });

@@ -13,6 +13,12 @@ import { APP_VERSION } from '@/version';
 
 export type PdfOptions = { diver: string; showGps: boolean; stamps: boolean; title: string };
 
+/** Maps of the dive spots: SVG content per place (shared by dives at the same spot) and the place of each dive. */
+export type PdfMaps = { defs: Map<string, string>; byDive: Map<number, string>; w: number; h: number };
+
+/** Frame of the map in a PDF entry (SVG units), tiles twice as sharp for print. */
+export const PDF_MAP = { w: 240, h: 120, scale: 2 };
+
 const esc = (s: string | null | undefined) =>
   (s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
@@ -37,7 +43,7 @@ function profileSvg(d: DiveDetail): string {
   </svg>`;
 }
 
-function entry(d: DiveDetail, site: Site | undefined, o: PdfOptions): string {
+function entry(d: DiveDetail, site: Site | undefined, o: PdfOptions, maps: PdfMaps | undefined, mapIds: Map<string, string>): string {
   const gas = d.raw.gasmixes[0];
   const place = [site?.region, site?.country ? countryName(site.country) : null].filter(Boolean).join(', ');
   const lat = d.lat ?? d.siteLat;
@@ -52,6 +58,9 @@ function entry(d: DiveDetail, site: Site | undefined, o: PdfOptions): string {
   ];
   if (o.showGps && lat !== null && lon !== null) cells.push(['GPS', `${lat.toFixed(4)}, ${lon.toFixed(4)}`]);
   if (d.buddy) cells.push([tr('Partner (buddy)'), d.buddy]);
+  const mapKey = maps?.byDive.get(d.id);
+  const mapId = mapKey ? mapIds.get(mapKey) : undefined;
+  const map = mapId && maps ? `<svg class="map" viewBox="0 0 ${maps.w} ${maps.h}"><use href="#${mapId}"/></svg>` : '';
   return `<section class="dive">
     <div class="head">
       <div class="num">#${d.number}</div>
@@ -67,13 +76,16 @@ function entry(d: DiveDetail, site: Site | undefined, o: PdfOptions): string {
       </div>
       <div class="right">
         ${profileSvg(d)}
+        ${map}
         ${o.stamps ? `<div class="stamp">${esc(tr('Podpis partnera / pieczątka centrum'))}</div>` : ''}
       </div>
     </div>
   </section>`;
 }
 
-export function logbookHtml(dives: DiveDetail[], sites: Site[], o: PdfOptions): string {
+export function logbookHtml(dives: DiveDetail[], sites: Site[], o: PdfOptions, maps?: PdfMaps): string {
+  const mapIds = new Map([...(maps?.defs.keys() ?? [])].map((k, i) => [k, `m${i}`]));
+  const defs = maps && maps.defs.size ? `<svg class="defs" width="0" height="0"><defs>${[...maps.defs].map(([k, v]) => `<g id="${mapIds.get(k)}">${v}</g>`).join('')}</defs></svg>` : '';
   const byId = new Map(sites.map((s) => [s.id, s]));
   const sorted = [...dives].sort((a, b) => (a.datetime ?? '').localeCompare(b.datetime ?? ''));
   const totalSec = sorted.reduce((n, d) => n + (d.durationSec ?? 0), 0);
@@ -117,9 +129,12 @@ export function logbookHtml(dives: DiveDetail[], sites: Site[], o: PdfOptions): 
   td { padding: .8mm 0; font-weight: 600; }
   .notes { margin: 2.5mm 0 0; font-size: 9.5pt; color: #2B4251; white-space: pre-wrap; }
   .profile { width: 100%; height: 26mm; border: 1px solid #E6EEF3; border-radius: 2mm; }
+  .map { width: 100%; aspect-ratio: 2 / 1; display: block; border-radius: 2mm; overflow: hidden; }
+  .defs { position: absolute; width: 0; height: 0; overflow: hidden; }
   .stamp { flex: 1; min-height: 20mm; border: 1px dashed #A9BAC6; border-radius: 2mm; color: #8FA3B1; font-size: 8pt; padding: 1.5mm 2mm; }
   .foot { text-align: center; color: #8FA3B1; font-size: 8pt; margin-top: 4mm; }
   </style></head><body>
+  ${defs}
   <div class="cover">
     <div class="logo">${LOGO_SVG}</div>
     <h1>${esc(o.title)}</h1>
@@ -129,7 +144,7 @@ export function logbookHtml(dives: DiveDetail[], sites: Site[], o: PdfOptions): 
     ${countries.length ? `<div class="countries">${esc(countries.join(' · '))}</div>` : ''}
     <div class="brand">SafetyStop v${esc(APP_VERSION)} · by <b>DavIT Futures</b> · davit.com.pl · ${esc(tr('wygenerowano {date}', { date: formatDate(new Date().toISOString()) }))}</div>
   </div>
-  ${sorted.map((d) => entry(d, byId.get(d.siteId ?? -1), o)).join('\n')}
+  ${sorted.map((d) => entry(d, byId.get(d.siteId ?? -1), o, maps, mapIds)).join('\n')}
   <div class="foot">SafetyStop · by DavIT Futures · davit.com.pl</div>
   </body></html>`;
 }

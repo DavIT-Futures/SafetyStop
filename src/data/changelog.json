@@ -1,6 +1,20 @@
 {
-  "current": "1.6.51",
+  "current": "1.6.52",
   "releases": [
+    {
+      "version": "1.6.52",
+      "date": "2026-12-19",
+      "kind": "update",
+      "title": "PDF bez pustych pól na podpis",
+      "features": [
+        "Logbook w PDF domyślnie nie ma już pustego pola na podpis partnera / pieczątkę centrum; można je włączyć przełącznikiem, gdy drukujesz logbook do podbicia"
+      ],
+      "title_en": "PDF without empty signature boxes",
+      "features_en": [
+        "The PDF logbook no longer includes the empty box for a buddy signature / dive centre stamp by default; turn it on with the switch when printing the logbook to get it stamped"
+      ],
+      "commits": []
+    },
     {
       "version": "1.6.51",
       "date": "2026-12-19",

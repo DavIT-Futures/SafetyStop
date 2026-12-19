@@ -69,7 +69,7 @@ export default function LogbookPdfScreen() {
   const [range, setRange] = useState<Range>('all');
   const [diver, setDiver] = useState<string | null>(null);
   const [showGps, setShowGps] = useState(true);
-  const [stamps, setStamps] = useState(true);
+  const [stamps, setStamps] = useState(false);
   const [showMap, setShowMap] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
 
@@ -112,7 +112,7 @@ export default function LogbookPdfScreen() {
       <View style={styles.hero}>
         <Logo size={56} />
         <Text style={styles.heroText}>
-          {tr('Okładka z podsumowaniem, a potem każde nurkowanie z profilem, mapą okolicy, miejscem, GPS, notatkami i polem na podpis partnera albo pieczątkę centrum. Format A4.')}
+          {tr('Okładka z podsumowaniem, a potem każde nurkowanie z profilem, mapą okolicy, miejscem, GPS i notatkami. Format A4.')}
         </Text>
       </View>
 
@@ -147,7 +147,7 @@ export default function LogbookPdfScreen() {
           <Switch value={showMap} onValueChange={setShowMap} trackColor={{ true: colors.accent, false: colors.border }} thumbColor="#FFFFFF" />
         </View>
         <View style={styles.row}>
-          <Text style={styles.rowText}>{tr('Pole na podpis / pieczątkę')}</Text>
+          <Text style={styles.rowText}>{tr('Puste pole na podpis / pieczątkę (do druku)')}</Text>
           <Switch value={stamps} onValueChange={setStamps} trackColor={{ true: colors.accent, false: colors.border }} thumbColor="#FFFFFF" />
         </View>
       </Card>

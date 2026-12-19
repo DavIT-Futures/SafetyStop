@@ -7,6 +7,12 @@ https://davit-futures.github.io/SafetyStop/#wersje
 
 Numeracja: `1.1.x` = build APK 1.1.0 + aktualizacje w tle (x). Pierwsze buildy miały domyślny numer 1.0.0 z szablonu, dlatego 0.2.0 jest późniejsza.
 
+## 1.6.52 — PDF bez pustych pól na podpis
+
+_2026-12-19 · aktualizacja w tle_
+
+- Logbook w PDF domyślnie nie ma już pustego pola na podpis partnera / pieczątkę centrum; można je włączyć przełącznikiem, gdy drukujesz logbook do podbicia
+
 ## 1.6.51 — Mapa okolicy na karcie i w PDF
 
 _2026-12-19 · aktualizacja w tle_

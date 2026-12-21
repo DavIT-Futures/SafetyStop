@@ -11,4 +11,12 @@ describe('countOptions', () => {
     ]);
   });
   test('years: newest first', () => expect(countOptions(['2023', '2025', '2024', '2025'], of, true).map((o) => o.key)).toEqual(['2025', '2024', '2023']));
+  test('breaks count ties alphabetically by label and handles empty or null-only input', () => {
+    expect(countOptions(['MV', 'EG', 'PL', 'EG', 'MV'], of)).toEqual([
+      { key: 'EG', label: 'EG', count: 2 },
+      { key: 'MV', label: 'MV', count: 2 },
+      { key: 'PL', label: 'PL', count: 1 },
+    ]);
+    expect(countOptions([null, null], of)).toEqual([]);
+  });
 });

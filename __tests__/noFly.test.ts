@@ -56,6 +56,21 @@ describe('computeNoFly (DAN surface intervals)', () => {
     const nf = computeNoFly([{ datetime: '2024-05-01T10:00:00', durationSec: null, hadDeco: false }], at('2024-05-01T11:00:00'));
     expect(nf!.until).toBe(at('2024-05-01T22:00:00'));
   });
+
+  test('ignores unparseable datetimes and tolerates small forward clock skew up to 1 h', () => {
+    const now = at('2024-05-01T12:00:00');
+    const nf = computeNoFly(
+      [
+        { datetime: 'not-a-date', durationSec: 2700, hadDeco: true },
+        d('2024-05-01T11:45:00', 45, false),
+      ],
+      now
+    );
+    expect(nf).not.toBeNull();
+    expect(nf!.hours).toBe(12);
+    expect(nf!.lastDiveEnd).toBe(at('2024-05-01T12:30:00'));
+    expect(computeNoFly([d('2024-05-01T12:45:00', 45, false)], now)).toBeNull();
+  });
 });
 
 describe('formatCountdown', () => {

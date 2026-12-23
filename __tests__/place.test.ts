@@ -37,4 +37,9 @@ describe('checkImportedPlace', () => {
 describe('placeConflict', () => {
   test('USA GPS for an Egyptian site', () => expect(placeConflict({ ...usa, region: 'Egypt' })).toEqual({ gps: 'US', expected: 'EG' }));
   test('same country: none', () => expect(placeConflict({ ...yolanda, region: 'Egypt' })).toBeNull());
+  test('missing GPS, missing country, or open-sea position returns null', () => {
+    expect(placeConflict({ lat: null, lon: null, region: 'Egypt' })).toBeNull();
+    expect(placeConflict({ ...usa, region: null, country: null })).toBeNull();
+    expect(placeConflict({ lat: 0, lon: 0, region: 'Egypt' })).toBeNull();
+  });
 });

@@ -7,6 +7,12 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      task:
+        description: 'setup = schemat i logowanie, ping = tylko podtrzymanie bazy'
+        type: choice
+        options: [setup, ping]
+        default: setup
   schedule:
     - cron: '17 4 */3 * *'
 
@@ -19,7 +25,7 @@ concurrency:
 
 jobs:
   setup:
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[supabase]'))
+    if: (github.event_name == 'workflow_dispatch' && inputs.task != 'ping') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[supabase]'))
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -42,7 +48,7 @@ jobs:
           git push origin HEAD:main
 
   keepalive:
-    if: github.event_name == 'schedule'
+    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.task == 'ping')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

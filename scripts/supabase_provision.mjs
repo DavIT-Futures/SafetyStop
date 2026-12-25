@@ -115,11 +115,39 @@ async function setupAuth(ref) {
   }
 }
 
+/**
+ * Keep-alive query sent the way the app does it (public key, REST). The Management
+ * API's SQL endpoint sometimes refuses its own "postgres" login (HTTP 500, 28P01).
+ */
+async function pingDatabase() {
+  const { url, publishableKey: apikey } = JSON.parse(readFileSync(CONFIG, 'utf8'));
+  const tries = 5;
+  for (let i = 1; ; i++) {
+    try {
+      const res = await fetch(`${url}/rest/v1/rpc/community_sites_since`, {
+        method: 'POST',
+        headers: { apikey, 'Content-Type': 'application/json' },
+        // A future date: the query runs in the database, but returns no rows.
+        body: JSON.stringify({ since: '2100-01-01T00:00:00Z' }),
+        signal: AbortSignal.timeout(30000),
+      });
+      const text = await res.text();
+      if (!res.ok) throw new Error(`HTTP ${res.status} ${text.slice(0, 300)}`);
+      return;
+    } catch (e) {
+      console.log(`Ping, próba ${i} z ${tries}: ${e.message}`);
+      if (i === tries) throw e;
+      await sleep(i * 15000);
+    }
+  }
+}
+
 const ping = process.argv.includes('--ping');
 const ref = ping ? JSON.parse(readFileSync(CONFIG, 'utf8')).ref : await findProject();
 if (ping) {
-  await waitHealthy(ref);
-  await sql(ref, 'select count(*) from public.backups');
+  // The status check only resumes a paused project; the ping itself does not depend on it.
+  await waitHealthy(ref).catch((e) => console.log(`::warning::Status projektu: ${e.message}`));
+  await pingDatabase();
   console.log(`Ping OK (${ref})`);
   process.exit(0);
 }

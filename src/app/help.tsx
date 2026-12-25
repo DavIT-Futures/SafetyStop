@@ -77,7 +77,7 @@ export default function HelpScreen() {
         );
       })}
 
-      <Text style={styles.footer}>{tr('Brakuje czegoś? Strona projektu: davit-futures.github.io/SafetyStop')}</Text>
+      <Text style={styles.footer}>{tr('Brakuje czegoś? Strona projektu: safetystop.davit.com.pl')}</Text>
     </ScrollView>
   );
 }

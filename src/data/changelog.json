@@ -1,6 +1,20 @@
 {
-  "current": "1.6.52",
+  "current": "1.6.53",
   "releases": [
+    {
+      "version": "1.6.53",
+      "date": "2026-12-25",
+      "kind": "update",
+      "title": "Nowy adres strony: safetystop.davit.com.pl",
+      "features": [
+        "Strona projektu ma własny adres safetystop.davit.com.pl; prowadzą do niego O aplikacji, Pomoc i zaproszenia do grup znajomych (stare linki dalej działają)"
+      ],
+      "title_en": "New website address: safetystop.davit.com.pl",
+      "features_en": [
+        "The project website has its own address, safetystop.davit.com.pl; About, Help and friends’ group invites now link to it (old links still work)"
+      ],
+      "commits": []
+    },
     {
       "version": "1.6.52",
       "date": "2026-12-19",

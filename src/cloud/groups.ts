@@ -17,7 +17,7 @@ import { googleAvailable, googleRestore, refreshSupabaseLink } from './google';
 
 export { planMerge, type MergeItem } from './merge';
 
-export const INVITE_BASE = 'https://davit-futures.github.io/SafetyStop/join/';
+export const INVITE_BASE = 'https://safetystop.davit.com.pl/join/';
 
 export type Group = {
   id: string;

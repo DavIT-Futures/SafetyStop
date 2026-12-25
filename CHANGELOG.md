@@ -7,6 +7,12 @@ https://safetystop.davit.com.pl/#wersje
 
 Numeracja: `1.1.x` = build APK 1.1.0 + aktualizacje w tle (x). Pierwsze buildy miały domyślny numer 1.0.0 z szablonu, dlatego 0.2.0 jest późniejsza.
 
+## 1.6.53 — Nowy adres strony: safetystop.davit.com.pl
+
+_2026-12-25 · aktualizacja w tle_
+
+- Strona projektu ma własny adres safetystop.davit.com.pl; prowadzą do niego O aplikacji, Pomoc i zaproszenia do grup znajomych (stare linki dalej działają)
+
 ## 1.6.52 — PDF bez pustych pól na podpis
 
 _2026-12-19 · aktualizacja w tle_

@@ -874,7 +874,7 @@
  "Aplikacja sama robi kopię całego logbooka: codziennie i przed każdym importem, łączeniem, usuwaniem, przywracaniem i aktualizacją bazy. Kopia obejmuje wszystko, co wpisałeś ręcznie.": "The app backs up the whole logbook by itself: daily and before every import, merge, deletion, restore and database update. A backup includes everything you entered by hand.",
  "Aplikacja widzi na Dysku tylko pliki, które sama utworzyła.": "The app sees only the files on your Drive that it created itself.",
  "Bezpieczeństwo danych": "Data safety",
- "Brakuje czegoś? Strona projektu: davit-futures.github.io/SafetyStop": "Something missing? Project website: davit-futures.github.io/SafetyStop",
+ "Brakuje czegoś? Strona projektu: safetystop.davit.com.pl": "Something missing? Project website: safetystop.davit.com.pl",
  "Coś nie działa i chcę to zgłosić": "Something doesn't work and I want to report it",
  "Czy import albo ponowne zgranie nadpisze moje dane?": "Will an import or a new download overwrite my data?",
  "DiverLog+ (DiveCloud) krok po kroku": "DiverLog+ (DiveCloud) step by step",

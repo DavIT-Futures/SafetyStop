@@ -1,5 +1,5 @@
 # Builds the project website (scripts/build_site.mjs) and publishes it to the
-# gh-pages branch: https://davit-futures.github.io/SafetyStop/
+# gh-pages branch: https://safetystop.davit.com.pl/
 name: Website
 
 on:

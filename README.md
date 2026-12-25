@@ -1,12 +1,12 @@
 # SafetyStop
 
-**Strona projektu:** https://davit-futures.github.io/SafetyStop/ · [Historia wersji](CHANGELOG.md)
+**Strona projektu:** https://safetystop.davit.com.pl/ · [Historia wersji](CHANGELOG.md)
 
 Cross-platform (Android + iOS) logbook nurkowy dla komputerów Aqualung, alternatywa dla DiverLog+.
 
 ## Powstała na Malediwach
 
-![Łódź safari o zachodzie słońca, nurek z telefonem na przystanku 5 m, manta, rekin rafowy i płaszczki](https://davit-futures.github.io/SafetyStop/maldives.svg)
+![Łódź safari o zachodzie słońca, nurek z telefonem na przystanku 5 m, manta, rekin rafowy i płaszczki](https://safetystop.davit.com.pl/maldives.svg)
 
 SafetyStop nie powstał przy biurku. Urodził się na Malediwach, na pokładzie łodzi nurkowego safari, w grudniu 2026. Cały kod był pisany **promptami na telefonie**, w przerwach między nurkowaniami: z mokrymi włosami, ręcznikiem na ramionach i komputerem nurkowym jeszcze na nadgarstku. Rano **manty** krążące nad stacją czyszczenia, w kanale **rekiny rafowe** stojące w prądzie, na piasku **płaszczki**. Po wynurzeniu nowa wersja, a następne nurkowanie było od razu jej testem: zgrywanie z i330R jeszcze na łodzi, miejsce, profil i przystanek na 5 metrach. Stąd nazwa.
 

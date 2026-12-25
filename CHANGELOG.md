@@ -1,7 +1,7 @@
 # Historia wersji
 
 Pełna historia z funkcjami i commitami jest na stronie projektu:
-https://davit-futures.github.io/SafetyStop/#wersje
+https://safetystop.davit.com.pl/#wersje
 
 Źródło danych: [`src/data/changelog.json`](src/data/changelog.json) (ten sam plik zasila ekran „Co nowego” w aplikacji).
 

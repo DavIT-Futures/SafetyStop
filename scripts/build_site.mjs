@@ -12,6 +12,9 @@ import { join } from 'node:path';
 
 const OUT = process.argv[2] ?? 'site';
 const REPO = 'https://github.com/DavIT-Futures/SafetyStop';
+/** Custom domain (GitHub Pages reads it from the CNAME file; github.io redirects here). */
+const DOMAIN = 'safetystop.davit.com.pl';
+const SITE = `https://${DOMAIN}/`;
 
 // The story illustration lives in the app (src/data/maldivesArt.ts); the site reuses the same SVG.
 const MALDIVES_SVG = readFileSync('src/data/maldivesArt.ts', 'utf8').match(/`(<svg[\s\S]*?<\/svg>)`/)[1];
@@ -279,8 +282,9 @@ const html = `<!DOCTYPE html>
 <title>${T('SafetyStop — logbook nurkowy dla komputerów Aqualung', 'SafetyStop — dive logbook for Aqualung computers')}</title>
 <meta name="description" content="${T(`Logbook nurkowań: zgrywanie przez Bluetooth, import z DiverLog+, profil z prędkością wynurzania, statystyki, miejsce i GPS do każdego nurkowania (${fmt(sites.sites.length)} miejsc świata). Open source.`, `Dive logbook: Bluetooth download, DiverLog+ import, profile with ascent rate, statistics, site and GPS for every dive (${fmt(sites.sites.length)} sites worldwide). Open source.`)}">
 <meta name="theme-color" content="${water(0)}">
-<link rel="alternate" hreflang="pl" href="https://davit-futures.github.io/SafetyStop/">
-<link rel="alternate" hreflang="en" href="https://davit-futures.github.io/SafetyStop/en/">
+<link rel="canonical" href="${SITE}${lang === 'en' ? 'en/' : ''}">
+<link rel="alternate" hreflang="pl" href="${SITE}">
+<link rel="alternate" hreflang="en" href="${SITE}en/">
 <link rel="icon" href="${base}icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=JetBrains+Mono:wght@400;600;800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
@@ -729,6 +733,7 @@ const en = page('en');
 writeFileSync(join(OUT, 'index.html'), pl);
 writeFileSync(join(OUT, 'en', 'index.html'), en);
 writeFileSync(join(OUT, '.nojekyll'), '');
+writeFileSync(join(OUT, 'CNAME'), `${DOMAIN}\n`);
 copyFileSync('assets/icon.png', join(OUT, 'icon.png'));
 writeFileSync(join(OUT, 'maldives.svg'), MALDIVES_SVG);
 if (existsSync('assets/screens')) cpSync('assets/screens', join(OUT, 'screens'), { recursive: true });

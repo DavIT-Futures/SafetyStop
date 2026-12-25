@@ -70,7 +70,7 @@ jobs:
           **Instalacja:** pobierz \`SafetyStop.apk\` na telefonie, otwórz plik i zezwól przeglądarce na instalowanie aplikacji z nieznanych źródeł.
           Kolejne funkcje przychodzą same jako aktualizacje w tle, więc nowy APK jest potrzebny tylko przy zmianach natywnych.
 
-          Co nowego: https://davit-futures.github.io/SafetyStop/#wersje
+          Co nowego: https://safetystop.davit.com.pl/#wersje
           NOTES
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" SafetyStop.apk --clobber

@@ -79,4 +79,8 @@ describe('dive values', () => {
     expect(minTemperature(rawDive([], { samples: [{ t: 0, temp: 27 }, { t: 1, temp: 25.5 }, { t: 2 }] }))).toBe(25.5);
     expect(minTemperature(rawDive([], { samples: [{ t: 0, depth: 1 }] }))).toBeUndefined();
   });
+  test('minTemperature preserves 0 C summary and ascentWarnings returns 0 without ascent events', () => {
+    expect(minTemperature(rawDive([], { tempMin: 0, samples: [{ t: 0, temp: 4 }] }))).toBe(0);
+    expect(ascentWarnings(rawDive([[0, 0]], { events: [{ t: 1, type: 'violation', code: 7, flags: 0, value: 0 }] }))).toBe(0);
+  });
 });

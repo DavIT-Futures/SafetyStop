@@ -83,4 +83,11 @@ describe('dive values', () => {
     expect(minTemperature(rawDive([], { tempMin: 0, samples: [{ t: 0, temp: 4 }] }))).toBe(0);
     expect(ascentWarnings(rawDive([[0, 0]], { events: [{ t: 1, type: 'violation', code: 7, flags: 0, value: 0 }] }))).toBe(0);
   });
+
+  test('formatInterval switches cleanly at 10-hour and 48-hour thresholds', () => {
+    expect(formatInterval(0)).toBe('0 min');
+    expect(formatInterval(10 * 60)).toBe('10 h');
+    expect(formatInterval(47 * 60 + 59)).toBe('48 h');
+    expect(formatInterval(48 * 60)).toBe('2 dni');
+  });
 });
